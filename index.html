@@ -1177,7 +1177,7 @@
       </div>
     </div>
 
-    <button type="button" class="buzzer-big-btn" id="mbPressBtn" onclick="triggerMobileBuzz(event)" ontouchstart="triggerMobileBuzz(event)">
+    <button type="button" class="buzzer-big-btn" id="mbPressBtn">
       НАЖАТЬ ДЛЯ ОТВЕТА!
     </button>
 
@@ -2367,6 +2367,72 @@
       updateMobileBuzzerUI();
     }
 
+    let relayEventSource = null;
+    let activeRelayRoom = '';
+    const seenRelayIds = new Set();
+
+    function getRelayTopic(roomCode) {
+      return `svoya-quiz-v4-${String(roomCode || '').trim().toUpperCase()}`;
+    }
+
+    function sendRelayHttp(msg) {
+      try {
+        const topic = getRelayTopic(buzzerState.room);
+        if (!topic || topic.endsWith('-')) return;
+        const envelope = {
+          _rid: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          _src: isBuzzerModeActive() ? 'mobile' : 'host',
+          data: msg
+        };
+        if (envelope._rid) seenRelayIds.add(envelope._rid);
+        fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+          method: 'POST',
+          body: JSON.stringify(envelope),
+          keepalive: true
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
+    function initHttpRelaySync() {
+      const topic = getRelayTopic(buzzerState.room);
+      if (!topic || topic.endsWith('-')) return;
+      if (activeRelayRoom === topic && relayEventSource) return;
+
+      activeRelayRoom = topic;
+      if (relayEventSource) {
+        try { relayEventSource.close(); } catch (e) {}
+        relayEventSource = null;
+      }
+
+      try {
+        const url = `https://ntfy.sh/${encodeURIComponent(topic)}/sse`;
+        const es = new EventSource(url);
+        relayEventSource = es;
+        es.onmessage = (ev) => {
+          try {
+            const outer = JSON.parse(ev.data);
+            const payloadStr = outer && outer.message ? outer.message : ev.data;
+            const envelope = JSON.parse(payloadStr);
+            if (!envelope || !envelope._rid || seenRelayIds.has(envelope._rid)) return;
+            seenRelayIds.add(envelope._rid);
+            if (seenRelayIds.size > 500) seenRelayIds.clear();
+
+            const myRole = isBuzzerModeActive() ? 'mobile' : 'host';
+            if (envelope._src === myRole) return;
+            if (envelope.data) {
+              handleIncomingBuzzerMsg(envelope.data);
+            }
+          } catch (err) {}
+        };
+        es.onerror = () => {
+          const st = document.getElementById('qrSyncStatus');
+          if (st && (!peerInstance || !peerInstance.open)) {
+            st.textContent = '• Ожидание сети (HTTP-ретранслятор)';
+          }
+        };
+      } catch (e) {}
+    }
+
     function sendPeerMessage(msg) {
       peerConnections.forEach(conn => {
         try { if (conn.open) conn.send(msg); } catch (e) {}
@@ -2374,9 +2440,11 @@
       if (hostPeerConn && hostPeerConn.open) {
         try { hostPeerConn.send(msg); } catch (e) {}
       }
+      sendRelayHttp(msg);
     }
 
     function initPeerSync() {
+      initHttpRelaySync();
       if (typeof Peer === 'undefined') return;
       const isMobileMode = isBuzzerModeActive();
       const basePeerId = `svoya-quiz-${buzzerState.room}`;
@@ -2490,8 +2558,18 @@
       if (buzzerState.presses.some(p => p.teamIdx === idx)) return;
 
       const nowPerf = performance.now();
+      const nowEpoch = Date.now();
       const firstEntry = buzzerState.presses[0];
-      const deltaMs = firstEntry ? Math.max(1, Math.round(nowPerf - firstEntry._perf)) : 0;
+      let deltaMs = 0;
+      if (firstEntry) {
+        if (typeof firstEntry._perf === 'number' && !isNaN(firstEntry._perf)) {
+          deltaMs = Math.max(1, Math.round(nowPerf - firstEntry._perf));
+        } else if (typeof firstEntry._ts === 'number' && !isNaN(firstEntry._ts)) {
+          deltaMs = Math.max(1, Math.round(nowEpoch - firstEntry._ts));
+        } else {
+          deltaMs = 1;
+        }
+      }
 
       buzzerState.seq += 1;
       const entry = {
@@ -2502,7 +2580,8 @@
         playerName: (playerName || '').trim(),
         deltaMs,
         timeLabel: new Date().toLocaleTimeString('ru-RU', { hour12: false }),
-        _perf: nowPerf
+        _perf: nowPerf,
+        _ts: nowEpoch
       };
 
       buzzerState.presses.push(entry);
@@ -2991,9 +3070,8 @@
     let lastMobileBuzzTime = 0;
 
     function triggerMobileBuzz(ev) {
-      if (ev && ev.cancelable) ev.preventDefault();
       const now = Date.now();
-      if (now - lastMobileBuzzTime < 180) return;
+      if (now - lastMobileBuzzTime < 150) return;
       lastMobileBuzzTime = now;
 
       const teamIdx = getCurrentMobileTeamIdx();
@@ -3025,12 +3103,20 @@
       }
       if (statusEl) {
         const tLabel = new Date().toLocaleTimeString('ru-RU', { hour12: false });
-        const connState = (hostPeerConn && hostPeerConn.open)
-          ? 'Отправлено ведущему'
-          : 'Зафиксировано локально (подключение к ведущему...)';
-        statusEl.innerHTML = `<strong style="color:#06d6a0;">✓ НАЖАТИЕ ЗАФИКСИРОВАНО!</strong> (${tLabel})<br/><span style="font-size:0.82rem; opacity:0.85;">${connState}</span>`;
+        statusEl.innerHTML = `<strong style="color:#06d6a0;">✓ НАЖАТИЕ ЗАФИКСИРОВАНО!</strong> (${tLabel})<br/><span style="font-size:0.82rem; opacity:0.85;">Отправлено на экран ведущего (комната ${buzzerState.room})</span>`;
       }
     }
+
+    (function bindMobileBuzzButton() {
+      const btn = document.getElementById('mbPressBtn');
+      if (!btn) return;
+      btn.addEventListener('pointerdown', (e) => {
+        triggerMobileBuzz(e);
+      });
+      btn.addEventListener('click', (e) => {
+        triggerMobileBuzz(e);
+      });
+    })();
 
     function updateMobileBuzzerUI() {
       const screen = document.getElementById('mobileBuzzerScreen');
