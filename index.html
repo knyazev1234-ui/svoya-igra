@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
+  <style>
+    :root {
+      --bg-main: #0b132b;
+      --bg-panel: #1c2541;
+      --bg-card: #263359;
+      --bg-card-hover: #3a506b;
+      --accent-gold: #ffd166;
+      --accent-cyan: #5bc0be;
+      --text-light: #f8f9fa;
+      --text-muted: #adb5bd;
+      --team-red: #e63946;
+      --team-blue: #0077b6;
+      --team-yellow: #ffb703;
+      --team-green: #06d6a0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #1c2541 0%, #0b132b 100%);
+      color: var(--text-light);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      gap: 14px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(28, 37, 65, 0.92);
+      border: 1px solid rgba(91, 192, 190, 0.35);
+      border-radius: 12px;
+      padding: 12px 20px;
+      gap: 12px;
+    }
+
+    .title-block h1 {
+      font-size: 1.45rem;
+      color: var(--accent-gold);
+    }
+
+    .title-block span {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      transition: transform 0.1s ease, filter 0.15s ease, background 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary { background: var(--accent-cyan); color: #0b132b; }
+    .btn-gold { background: var(--accent-gold); color: #0b132b; }
+    .btn-danger { background: #d90429; color: #fff; }
+    .btn-secondary { background: #3a506b; color: #fff; }
+    .btn-success { background: #06d6a0; color: #0b132b; }
+
+    /* Табло счета 4 команд */
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    .team-card {
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      border: 2px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .team-red { background: linear-gradient(135deg, #c1121f, #780000); }
+    .team-blue { background: linear-gradient(135deg, #0077b6, #023e8a); }
+    .team-yellow { background: linear-gradient(135deg, #f4a261, #e76f51); color: #111; }
+    .team-green { background: linear-gradient(135deg, #2a9d8f, #1b4332); }
+
+    .team-name {
+      font-size: 1rem;
+      font-weight: 700;
+      background: transparent;
+      border: none;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.5);
+      color: inherit;
+      text-align: center;
+      width: 90%;
+      margin-bottom: 4px;
+    }
+
+    .team-score {
+      font-size: 1.9rem;
+      font-weight: 800;
+      margin: 2px 0;
+    }
+
+    .team-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .team-actions button {
+      padding: 4px 10px;
+      font-size: 0.82rem;
+      background: rgba(0, 0, 0, 0.35);
+      color: #fff;
+    }
+
+    /* Игровая сетка */
+    .board-wrapper {
+      background: var(--bg-panel);
+      border-radius: 14px;
+      padding: 12px;
+      border: 1px solid rgba(91, 192, 190, 0.25);
+      overflow-x: auto;
+      flex: 1;
+    }
+
+    .board-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 6px;
+      min-width: 1020px;
+    }
+
+    .topic-cell {
+      background: #14213d;
+      color: var(--accent-gold);
+      font-weight: 700;
+      font-size: 0.96rem;
+      padding: 11px 14px;
+      border-radius: 10px;
+      text-align: left;
+      width: 245px;
+      border-left: 4px solid var(--accent-cyan);
+    }
+
+    .topic-sub {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 400;
+      margin-top: 2px;
+    }
+
+    .q-btn {
+      width: 100%;
+      height: 54px;
+      background: var(--bg-card);
+      color: var(--accent-gold);
+      font-size: 1.15rem;
+      font-weight: 800;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 209, 102, 0.25);
+      position: relative;
+    }
+
+    .q-btn:hover:not(:disabled) {
+      background: var(--bg-card-hover);
+      border-color: var(--accent-gold);
+    }
+
+    .q-btn.played {
+      background: rgba(11, 19, 43, 0.55);
+      color: rgba(255, 255, 255, 0.18);
+      border-color: transparent;
+      text-decoration: line-through;
+    }
+
+    .q-sub-badge {
+      position: absolute;
+      top: 3px;
+      right: 5px;
+      font-size: 0.62rem;
+      background: rgba(91, 192, 190, 0.25);
+      color: var(--accent-cyan);
+      padding: 1px 5px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+
+    /* Ячейка с подтемами прямо на главном экране (режим 'board') */
+    .board-sub-cell {
+      background: rgba(20, 33, 61, 0.9);
+      border: 1px solid rgba(91, 192, 190, 0.35);
+      border-radius: 9px;
+      padding: 4px 5px;
+      min-height: 54px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .board-sub-cell.played {
+      opacity: 0.35;
+      border-color: transparent;
+    }
+
+    .board-sub-header {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--accent-gold);
+      text-align: center;
+      line-height: 1;
+    }
+
+    .board-sub-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      justify-content: center;
+    }
+
+    .board-mini-btn {
+      padding: 2px 6px;
+      font-size: 0.68rem;
+      border-radius: 5px;
+      background: var(--bg-card);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(91, 192, 190, 0.45);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .board-mini-btn:hover {
+      background: var(--accent-cyan);
+      color: #0b132b;
+      transform: none;
+    }
+
+    /* Модальные окна */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 10, 24, 0.88);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #1c2541;
+      border: 2px solid var(--accent-cyan);
+      border-radius: 16px;
+      max-width: 860px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding-bottom: 10px;
+      gap: 10px;
+    }
+
+    .modal-badge {
+      background: var(--accent-gold);
+      color: #0b132b;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-weight: 800;
+      font-size: 0.92rem;
+    }
+
+    .question-text {
+      font-size: 1.35rem;
+      line-height: 1.45;
+      text-align: center;
+      padding: 18px 14px;
+      background: rgba(11, 19, 43, 0.55);
+      border-radius: 12px;
+      white-space: pre-line;
+    }
+
+    .subtopic-prompt-banner {
+      background: rgba(11, 19, 43, 0.65);
+      border: 2px dashed var(--accent-gold);
+      border-radius: 14px;
+      padding: 28px 18px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .subtopic-prompt-banner h3 {
+      color: var(--accent-gold);
+      font-size: 1.25rem;
+    }
+
+    .sub-subjects {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      align-items: center;
+      background: rgba(11, 19, 43, 0.45);
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px dashed rgba(91, 192, 190, 0.35);
+    }
+
+    .sub-pill {
+      background: #263359;
+      border: 2px solid var(--accent-cyan);
+      color: var(--accent-cyan);
+      padding: 9px 18px;
+      border-radius: 22px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sub-pill.active, .sub-pill:hover {
+      background: var(--accent-cyan);
+      color: #0b132b;
+      transform: scale(1.04);
+    }
+
+    .media-container {
+      text-align: center;
+    }
+
+    .media-container img {
+      max-width: 100%;
+      max-height: 290px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .option-item {
+      background: #263359;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      font-size: 1.02rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .option-item:hover { background: #3a506b; }
+
+    .option-item.correct {
+      background: #1b4332;
+      border-color: #06d6a0;
+      color: #06d6a0;
+    }
+
+    .option-item.wrong {
+      background: #590d22;
+      border-color: #ff4d6d;
+      color: #ffccd5;
+    }
+
+    .feedback-banner {
+      text-align: center;
+      font-weight: 800;
+      font-size: 1.12rem;
+      padding: 10px;
+      border-radius: 10px;
+      display: none;
+    }
+
+    .feedback-ok {
+      background: rgba(6, 214, 160, 0.2);
+      border: 1px solid #06d6a0;
+      color: #06d6a0;
+    }
+
+    .feedback-bad {
+      background: rgba(217, 4, 41, 0.25);
+      border: 1px solid #ff4d6d;
+      color: #ff8fa3;
+    }
+
+    .answer-box {
+      background: rgba(6, 214, 160, 0.15);
+      border: 1px solid #06d6a0;
+      color: #06d6a0;
+      padding: 14px;
+      border-radius: 10px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .award-panel {
+      background: rgba(11, 19, 43, 0.65);
+      padding: 12px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .award-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .award-btn {
+      padding: 9px 6px;
+      font-size: 0.84rem;
+      color: #fff;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 6px;
+    }
+
+    /* Стили визуального редактора */
+    .editor-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 16px;
+      min-height: 440px;
+    }
+
+    @media (max-width: 720px) {
+      .editor-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .editor-sidebar {
+      background: #0b132b;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .ed-topic-btn {
+      text-align: left;
+      background: #1c2541;
+      color: var(--text-light);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ed-topic-btn.active {
+      background: var(--accent-cyan);
+      color: #0b132b;
+      font-weight: 800;
+    }
+
+    .editor-main {
+      background: rgba(11, 19, 43, 0.65);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .ed-points-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ed-pt-btn {
+      padding: 6px 11px;
+      background: #263359;
+      color: var(--accent-gold);
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    .ed-pt-btn.active {
+      background: var(--accent-gold);
+      color: #0b132b;
+    }
+
+    /* Блок подтем в редакторе */
+    .subtopics-editor-box {
+      background: rgba(28, 37, 65, 0.85);
+      border: 1px solid rgba(91, 192, 190, 0.4);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .subtopics-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .sub-tab-btn {
+      padding: 5px 12px;
+      background: #263359;
+      color: var(--accent-cyan);
+      border: 1px solid rgba(91, 192, 190, 0.4);
+      border-radius: 16px;
+      font-size: 0.82rem;
+    }
+
+    .sub-tab-btn.active {
+      background: var(--accent-cyan);
+      color: #0b132b;
+      font-weight: 800;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group label {
+      font-size: 0.82rem;
+      color: var(--accent-cyan);
+      font-weight: 600;
+    }
+
+    .form-control {
+      background: #0b132b;
+      border: 1px solid #3a506b;
+      color: #fff;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      width: 100%;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--accent-gold);
+    }
+
+    .option-edit-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .option-edit-row input[type="radio"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #06d6a0;
+      cursor: pointer;
+    }
+
+    .media-upload-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title-block">
+      <h1>Своя Игра — С днем рождения меня!</h1>
+      <span>Интерактивная викторина с подтемами на табло или внутри карточки</span>
+    </div>
+    <div class="controls">
+      <button class="btn-gold" onclick="openVisualEditor()">✏️ Конструктор вопросов</button>
+      <button class="btn-primary" onclick="openScoreModal()">Очки! (Ручной ввод)</button>
+      <button class="btn-secondary" onclick="exportGameFile()">💾 Скачать игру с правками</button>
+      <button class="btn-danger" onclick="resetGame()">Сбросить прогресс</button>
+    </div>
+  </header>
+
+  <section class="scoreboard" id="scoreboard"></section>
+
+  <main class="board-wrapper">
+    <table class="board-table" id="boardTable"></table>
+  </main>
+
+  <!-- Модальное окно вопроса -->
+  <div class="modal-backdrop" id="questionModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong id="mTopic" style="font-size: 1.18rem; color: var(--accent-cyan);">Тема</strong>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn-secondary" style="padding:4px 10px; font-size:0.8rem;" onclick="editCurrentQuestionFromModal()">✏️ Изменить этот вопрос</button>
+          <span class="modal-badge" id="mPoints">100 очков</span>
+        </div>
+      </div>
+
+      <!-- Баннер выбора подтемы (показывается ДО открытия вопроса, если подтема еще не выбрана) -->
+      <div class="subtopic-prompt-banner" id="mSubtopicGate" style="display:none;">
+        <h3>Выберите подтему, чтобы открыть вопрос:</h3>
+        <div class="sub-subjects" id="mGateButtons" style="background:transparent; border:none; padding:0;"></div>
+      </div>
+
+      <!-- Панель переключения подтем (когда подтема уже выбрана) -->
+      <div class="sub-subjects" id="mSubSubjects" style="display:none;"></div>
+
+      <!-- Основное содержимое вопроса (скрыто до выбора подтемы, если у вопроса есть подтемы) -->
+      <div id="mQuestionBody" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="question-text" id="mQuestion">Текст вопроса</div>
+
+        <div class="media-container" id="mMedia" style="display:none;"></div>
+
+        <div class="options-grid" id="mOptions" style="display:none;"></div>
+
+        <div class="feedback-banner" id="mFeedback"></div>
+
+        <div class="answer-box" id="mAnswer" style="display:none;"></div>
+      </div>
+
+      <div class="award-panel" id="mAwardPanel" style="display:none;">
+        <div style="font-size: 0.88rem; color: var(--text-muted); text-align: center;">
+          Начислить или списать номинал (<span id="mAwardVal">100</span>):
+        </div>
+        <div class="award-buttons" id="mAwardButtons"></div>
+      </div>
+
+      <div class="modal-footer">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;" id="mQuestionActionBtns">
+          <button class="btn-secondary" id="btnShowOptions" onclick="toggleOptions()">Варианты</button>
+          <button class="btn-primary" onclick="revealAnswer()">Ответ</button>
+          <button class="btn-gold" onclick="toggleAwardPanel()">Очки!</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-left:auto;">
+          <button class="btn-secondary" onclick="closeQuestionModal(false)">Закрыть без зачета</button>
+          <button class="btn-danger" onclick="closeQuestionModal(true)">Закрыть и засчитать</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно ручного ввода очков -->
+  <div class="modal-backdrop" id="scoreModal">
+    <div class="modal-box" style="max-width: 520px;">
+      <div class="modal-header">
+        <strong style="font-size: 1.18rem; color: var(--accent-gold);">Счет команд</strong>
+        <button class="btn-secondary" onclick="closeModal('scoreModal')">✕</button>
+      </div>
+      <div id="manualScoreInputs" style="display:flex; flex-direction:column; gap:12px;"></div>
+      <div class="modal-footer" style="justify-content:flex-end;">
+        <button class="btn-primary" onclick="applyManualScores()">Применить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Удобный Визуальный Конструктор тем, подтем, вопросов и вариантов -->
+  <div class="modal-backdrop" id="visualEditorModal">
+    <div class="modal-box" style="max-width: 980px;">
+      <div class="modal-header">
+        <strong style="font-size: 1.2rem; color: var(--accent-gold);">✏️ Визуальный конструктор тем, подтем и вопросов</strong>
+        <button class="btn-secondary" onclick="closeModal('visualEditorModal')">✕</button>
+      </div>
+
+      <div class="editor-layout">
+        <!-- Левая колонка: список тем -->
+        <div class="editor-sidebar">
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:4px;">Выберите тему:</div>
+          <div id="edTopicsList" style="display:flex; flex-direction:column; gap:6px;"></div>
+          <button class="btn-success" style="margin-top:8px;" onclick="addNewTopic()">+ Добавить новую тему</button>
+          <hr style="border-color: rgba(255,255,255,0.1); margin: 8px 0;" />
+          <button class="btn-secondary" onclick="exportJsonBackup()">Экспорт базы в JSON</button>
+          <label class="btn-secondary" style="text-align:center; cursor:pointer; display:block; padding:8px; border-radius:8px; font-size:0.85rem; font-weight:600;">
+            Импорт базы из JSON
+            <input type="file" accept=".json" style="display:none;" onchange="importJsonBackup(event)" />
+          </label>
+          <button class="btn-danger" onclick="restoreDefaultQuestions()">Сбросить к вопросам Excel</button>
+        </div>
+
+        <!-- Правая колонка: редактирование выбранной темы и карточки -->
+        <div class="editor-main">
+          <div style="display:grid; grid-template-columns: 1fr 1fr auto; gap:8px; align-items:end;">
+            <div class="form-group">
+              <label>Название темы:</label>
+              <input type="text" class="form-control" id="edTopicTitle" oninput="updateTopicMeta()" />
+            </div>
+            <div class="form-group">
+              <label>Подзаголовок темы:</label>
+              <input type="text" class="form-control" id="edTopicSub" oninput="updateTopicMeta()" />
+            </div>
+            <button class="btn-danger" id="btnDeleteTopic" onclick="deleteCurrentTopic()" title="Удалить тему">🗑</button>
+          </div>
+
+          <div class="form-group">
+            <label>Выберите номинал вопроса:</label>
+            <div class="ed-points-bar" id="edPointsBar"></div>
+          </div>
+
+          <!-- Панель управления подтемами внутри выбранного вопроса -->
+          <div class="subtopics-editor-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <span style="font-size:0.84rem; color:var(--accent-gold); font-weight:700;">
+                Подтемы (ветки) внутри этого вопроса:
+              </span>
+              <div style="display:flex; gap:6px;">
+                <button class="btn-success" style="padding:4px 10px; font-size:0.78rem;" onclick="addSubtopicToQuestion()">+ Добавить подтему</button>
+                <button class="btn-danger" id="btnRemoveSubtopic" style="padding:4px 10px; font-size:0.78rem; display:none;" onclick="removeCurrentSubtopic()">Удалить подтему</button>
+              </div>
+            </div>
+
+            <!-- Настройка места отображения подтем -->
+            <div class="form-group" id="edSubtopicDisplayWrap" style="display:none;">
+              <label>Где показывать кнопки выбора подтем:</label>
+              <select class="form-control" id="edSubtopicDisplay" onchange="updateSubtopicDisplayMode()" style="padding:6px 10px; font-size:0.86rem;">
+                <option value="modal">Внутри окна вопроса (сначала выбор подтемы, потом сам вопрос)</option>
+                <option value="board">Прямо на главном экране в ячейке таблицы</option>
+              </select>
+            </div>
+
+            <div class="subtopics-tabs" id="edSubtopicsTabs"></div>
+            <div class="form-group" id="edSubtopicNameWrap" style="display:none; margin-top:4px;">
+              <label>Название выбранной подтемы (кнопка выбора, напр. «Физика» или «Парням»):</label>
+              <input type="text" class="form-control" id="edSubtopicName" oninput="updateSubtopicName()" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label id="lblQuestionText">Текст вопроса:</label>
+            <textarea class="form-control" id="edQuestionText" rows="3" oninput="saveCurrentCardEdits()"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label>Варианты ответа (отметьте кружком правильный вариант):</label>
+            <div id="edOptionsList" style="display:flex; flex-direction:column; gap:6px;"></div>
+            <div style="display:flex; gap:8px; margin-top:4px;">
+              <button class="btn-secondary" style="padding:5px 10px; font-size:0.8rem;" onclick="addOptionField()">+ Добавить вариант</button>
+              <button class="btn-secondary" style="padding:5px 10px; font-size:0.8rem;" onclick="clearAllOptions()">Убрать все варианты</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Пояснение / Правильный ответ (показывается по кнопке «Ответ»):</label>
+            <input type="text" class="form-control" id="edAnswerText" oninput="saveCurrentCardEdits()" />
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+            <div class="form-group">
+              <label>Картинка (загрузить файл или вставить ссылку):</label>
+              <div class="media-upload-row">
+                <input type="text" class="form-control" id="edImageUrl" placeholder="URL или загрузите файл..." oninput="saveCurrentCardEdits()" />
+                <label class="btn-primary" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; cursor:pointer; white-space:nowrap;">
+                  📁 Выбрать фото
+                  <input type="file" accept="image/*" style="display:none;" onchange="handleMediaUpload(event, 'image')" />
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Аудио (загрузить MP3/WAV или вставить ссылку):</label>
+              <div class="media-upload-row">
+                <input type="text" class="form-control" id="edAudioUrl" placeholder="URL или загрузите MP3..." oninput="saveCurrentCardEdits()" />
+                <label class="btn-primary" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; cursor:pointer; white-space:nowrap;">
+                  🎵 Выбрать аудио
+                  <input type="file" accept="audio/*" style="display:none;" onchange="handleMediaUpload(event, 'audio')" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+            <span id="edSaveStatus" style="font-size:0.82rem; color:#06d6a0;">✓ Все изменения сохраняются автоматически</span>
+            <button class="btn-gold" onclick="closeModal('visualEditorModal')">Готово — вернуться к игре</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_TEAMS = [
+      { id: 0, name: 'Красная команда', score: 0, colorClass: 'team-red' },
+      { id: 1, name: 'Синяя команда', score: 0, colorClass: 'team-blue' },
+      { id: 2, name: 'Желтая команда', score: 0, colorClass: 'team-yellow' },
+      { id: 3, name: 'Зеленая команда', score: 0, colorClass: 'team-green' }
+    ];
+
+    const FULL_TOPICS_DATA = [
+      {
+        title: 'Я где-то это слышал',
+        sub: 'Угадай мелодию / звук',
+        questions: [
+          { points: 100, q: 'Я где-то это слышал №1!\nВключите аудиофрагмент №1 и угадайте источник звука или композицию.', options: ['Вариант A', 'Вариант B', 'Вариант C', 'Вариант D'], correctIdx: 0, a: 'Аудиофрагмент №1', image: '', audio: '', played: false },
+          { points: 200, q: 'Я где-то это слышал №2!\nВключите аудиофрагмент №2 и назовите произведение.', options: ['Вариант A', 'Вариант B', 'Вариант C', 'Вариант D'], correctIdx: 1, a: 'Аудиофрагмент №2', image: '', audio: '', played: false },
+          { points: 300, q: 'Я где-то это слышал №3!\nВключите аудиофрагмент №3 и угадайте откуда этот звук.', options: ['Вариант A', 'Вариант B', 'Вариант C', 'Вариант D'], correctIdx: 2, a: 'Аудиофрагмент №3', image: '', audio: '', played: false },
+          { points: 400, q: 'Я где-то это слышал №4!\nУгадайте цитату или звуковой эффект по фрагменту №4.', options: ['Вариант A', 'Вариант B', 'Вариант C', 'Вариант D'], correctIdx: 0, a: 'Аудиофрагмент №4', image: '', audio: '', played: false },
+          { points: 500, q: 'Я где-то это слышал №5!\nУгадайте саунд-эффект из игры или фильма (фрагмент №5).', options: ['Вариант A', 'Вариант B', 'Вариант C', 'Вариант D'], correctIdx: 1, a: 'Аудиофрагмент №5', image: '', audio: '', played: false },
+          { points: 600, q: 'Я где-то это слышал №6!\nСложный звуковой ребус №6.', options: ['Вариант A', 'Вариант B', 'Вариант C', 'Вариант D'], correctIdx: 2, a: 'Аудиофрагмент №6', image: '', audio: '', played: false },
+          { points: 700, q: 'Я где-то это слышал №7!\nУгадайте реверс или замедленный трек №7.', options: ['Вариант A', 'Вариант B', 'Вариант C', 'Вариант D'], correctIdx: 3, a: 'Аудиофрагмент №7', image: '', audio: '', played: false },
+          { points: 800, q: 'Я где-то это слышал №8!\nЗвуковой фрагмент повышенной сложности №8.', options: ['Вариант A', 'Вариант B', 'Вариант C', 'Вариант D'], correctIdx: 0, a: 'Аудиофрагмент №8', image: '', audio: '', played: false },
+          { points: 900, q: 'Я где-то это слышал №9!\nФинальный аудио-ребус №9.', options: ['Вариант A', 'Вариант B', 'Вариант C', 'Вариант D'], correctIdx: 1, a: 'Аудиофрагмент №9', image: '', audio: '', played: false }
+        ]
+      },
+      {
+        title: 'Саундтрек',
+        sub: 'Музыка из кино и сериалов',
+        questions: [
+          { points: 100, q: 'Саундтрек 1!\nУгадайте сериал по заставке или главной музыкальной теме.', options: ['1) Теория большого взрыва', '2) Игра Престолов', '3) Друзья', '4) Офис'], correctIdx: 0, a: 'Теория большого взрыва', image: '', audio: '', played: false },
+          { points: 200, q: 'Саундтрек 2!\nВключите трек №2 и назовите фильм или сериал.', options: ['1) Пираты Карибского моря', '2) Гарри Поттер', '3) Властелин колец', '4) Звездные войны'], correctIdx: 0, a: 'Пираты Карибского моря', image: '', audio: '', played: false },
+          { points: 300, q: 'Саундтрек 3!\nВключите трек №3 и назовите произведение.', options: ['1) Интерстеллар', '2) Начало', '3) Темный рыцарь', '4) Дюна'], correctIdx: 1, a: 'Начало', image: '', audio: '', played: false },
+          { points: 400, q: 'Саундтрек 4!\nВключите трек №4 и угадайте фильм.', options: ['1) Матрица', '2) Бойцовский клуб', '3) Криминальное чтиво', '4) Форрест Гамп'], correctIdx: 2, a: 'Криминальное чтиво', image: '', audio: '', played: false },
+          { points: 500, q: 'Саундтрек 5!\nВключите трек №5 и назовите картину.', options: ['1) Гладиатор', '2) Храброе сердце', '3) Троя', '4) Последний самурай'], correctIdx: 0, a: 'Гладиатор', image: '', audio: '', played: false },
+          { points: 600, q: 'Саундтрек 6!\nВключите трек №6 и назовите мультфильм или аниме.', options: ['1) Наруто', '2) Король Лев', '3) Шрек', '4) Мадагаскар'], correctIdx: 3, a: 'Мадагаскар', image: '', audio: '', played: false },
+          { points: 700, q: 'Саундтрек 7!\nВключите трек №7 и угадайте фильм.', options: ['1) Брат 2', '2) Бумер', '3) Жмурки', '4) Бригада'], correctIdx: 0, a: 'Брат 2', image: '', audio: '', played: false },
+          { points: 800, q: 'Какой композитор написал музыку к большинству фильмов Федерико Феллини?', options: ['1) Нино Рота', '2) Эннио Морриконе', '3) Ханс Циммер', '4) Говард Шор'], correctIdx: 0, a: 'Нино Рота', image: '', audio: '', played: false },
+          { points: 900, q: 'Саундтрек 9!\nФинальный музыкальный вопрос из кино.', options: ['1) Реквием по мечте', '2) Пятый элемент', '3) Леон', '4) Такси'], correctIdx: 0, a: 'Реквием по мечте', image: '', audio: '', played: false }
+        ]
+      },
+      {
+        title: 'Где логика?',
+        sub: 'Кино, книги и факты',
+        questions: [
+          { points: 100, q: 'Как называется роман братьев Стругацких, по мотивам которого Андрей Тарковский снял фильм «Сталкер»?', options: ['1) Пикник на обочине', '2) Трудно быть богом', '3) Обитаемый остров', '4) Понедельник начинается в субботу'], correctIdx: 0, a: '«Пикник на обочине»', image: '', audio: '', played: false },
+          { points: 200, q: 'Назовите имя и фамилию режиссера фильма «Бешеные псы».', options: ['1) Квентин Тарантино', '2) Гай Ричи', '3) Мартин Скорсезе', '4) Роберт Родригес'], correctIdx: 0, a: 'Квентин Тарантино', image: '', audio: '', played: false },
+          { points: 300, q: 'Как называется фильм, снятый по мотивам известного романа Стивена Кинга, в котором рассказывается история Энди Дюфрейна и действие которого происходит в тюрьме?', options: ['1) Побег из Шоушенка', '2) Зеленая миля', '3) Мгла', '4) Сияние'], correctIdx: 0, a: '«Побег из Шоушенка»', image: '', audio: '', played: false },
+          { points: 400, q: 'Какой актер сыграл главную роль в фильме «Полицейский из Беверли-Хиллз»?', options: ['1) Эдди Мерфи', '2) Уилл Смит', '3) Мартин Лоуренс', '4) Дензел Вашингтон'], correctIdx: 0, a: 'Эдди Мерфи (Аксель Фоули)', image: '', audio: '', played: false },
+          { points: 500, q: 'Какой фильм всего через девять недель проката собрал быстрее всех остальных фильмов один миллиард долларов США?', options: ['1) Аватар', '2) Титаник', '3) Мстители: Финал', '4) Парк Юрского периода'], correctIdx: 0, a: '«Аватар» (Джеймс Кэмерон)', image: '', audio: '', played: false },
+          { points: 600, q: 'Кто из этих актеров НЕ играл в киновселенной Marvel в роли одного из «Крисов»?', options: ['1) Крис Пайн', '2) Крис Хемсворт', '3) Крис Пратт', '4) Крис Эванс'], correctIdx: 0, a: 'Крис Пайн (он играл в DC — Стива Тревора в «Чудо-женщине»)', image: '', audio: '', played: false },
+          { points: 700, q: 'Логическая связь: Что объединяет яблоко Ньютона, лампочку Эдисона и ванну Архимеда?', options: ['1) Момент научного озарения («Эврика!»)', '2) Все они описаны в трудах Аристотеля', '3) Изобретены в XVII веке', '4) Связаны с оптикой'], correctIdx: 0, a: 'Момент внезапного научного открытия / озарения', image: '', audio: '', played: false },
+          { points: 800, q: 'Какой известный кинозлодей ни разу не появляется в кадре без маски в оригинальной трилогии, но его дыхание стало культовым?', options: ['1) Дарт Вейдер', '2) Ганнибал Лектер', '3) Бэйн', '4) Роршах'], correctIdx: 0, a: 'Дарт Вейдер', image: '', audio: '', played: false },
+          { points: 900, q: 'Какой фильм получил все 5 главных премий «Оскар» (Лучший фильм, режиссер, актер, актриса, сценарий) в 1992 году?', options: ['1) Молчание ягнят', '2) Список Шиндлера', '3) Форрест Гамп', '4) Пролетая над гнездом кукушки'], correctIdx: 0, a: '«Молчание ягнят»', image: '', audio: '', played: false }
+        ]
+      },
+      {
+        title: 'Наука',
+        sub: '4 подтемы на выбор в каждой ячейке!',
+        questions: [
+          {
+            points: 100,
+            played: false,
+            subtopics: [
+              { name: 'География', q: 'Какая планета Солнечной системы является самой большой?', options: ['1) Земля', '2) Марс', '3) Юпитер', '4) Сатурн'], correctIdx: 2, a: 'Юпитер', image: '', audio: '' },
+              { name: 'Химия', q: 'Какой газ необходим для горения и дыхания человека?', options: ['1) Кислород (O₂)', '2) Азот (N₂)', '3) Углекислый газ (CO₂)', '4) Гелий (He)'], correctIdx: 0, a: 'Кислород (O₂)', image: '', audio: '' },
+              { name: 'Физика', q: 'В каких единицах в системе СИ измеряется сила электрического тока?', options: ['1) Ампер (А)', '2) Вольт (В)', '3) Ом (Ом)', '4) Ватт (Вт)'], correctIdx: 0, a: 'Ампер (А)', image: '', audio: '' },
+              { name: 'Математика', q: 'Чему равно число π (Пи) с точностью до двух знаков после запятой?', options: ['1) 3,14', '2) 3,41', '3) 2,71', '4) 1,62'], correctIdx: 0, a: '3,14 (3,14159...)', image: '', audio: '' }
+            ]
+          },
+          {
+            points: 200,
+            played: false,
+            subtopics: [
+              { name: 'Математика', q: 'Бетон и цемент — это одно и то же?', options: ['1) Нет, цемент — вяжущий компонент бетона', '2) Да, это полные синонимы', '3) Бетон делают из гипса', '4) Цемент — это готовая плита'], correctIdx: 0, a: 'Нет! Цемент — это порошок, а бетон — композит из цемента, воды, песка и щебня.', image: '', audio: '' },
+              { name: 'Химия', q: 'Какой металл является самым легким из всех металлов?', options: ['1) Литий', '2) Алюминий', '3) Титан', '4) Магний'], correctIdx: 0, a: 'Литий (Li)', image: '', audio: '' },
+              { name: 'География', q: 'Какая река является самой полноводной в мире?', options: ['1) Амазонка', '2) Нил', '3) Янцзы', '4) Енисей'], correctIdx: 0, a: 'Амазонка', image: '', audio: '' },
+              { name: 'Физика', q: 'Кто сформулировал три основных закона классической механики?', options: ['1) Исаак Ньютон', '2) Альберт Эйнштейн', '3) Галилео Галилей', '4) Никола Тесла'], correctIdx: 0, a: 'Исаак Ньютон', image: '', audio: '' }
+            ]
+          },
+          {
+            points: 300,
+            played: false,
+            subtopics: [
+              { name: 'Литература', q: 'Кто написал роман-эпопею «Война и мир»?', options: ['1) Лев Толстой', '2) Фёдор Достоевский', '3) Антон Чехов', '4) Иван Тургенев'], correctIdx: 0, a: 'Лев Николаевич Толстой', image: '', audio: '' },
+              { name: 'Физика', q: 'Назовите калибр классического автомата Калашникова АК-47.', options: ['1) 7,62 мм', '2) 5,45 мм', '3) 5,56 мм', '4) 9 мм'], correctIdx: 0, a: '7,62 мм (7,62×39 мм)', image: '', audio: '' },
+              { name: 'Математика', q: 'Как называется сторона прямоугольного треугольника, лежащая напротив прямого угла?', options: ['1) Гипотенуза', '2) Катет', '3) Медиана', '4) Биссектриса'], correctIdx: 0, a: 'Гипотенуза', image: '', audio: '' },
+              { name: 'История', q: 'В каком году состоялся первый полет человека в космос (Юрий Гагарин)?', options: ['1) 1961 год', '2) 1957 год', '3) 1969 год', '4) 1965 год'], correctIdx: 0, a: '12 апреля 1961 года', image: '', audio: '' }
+            ]
+          },
+          {
+            points: 400,
+            played: false,
+            subtopics: [
+              { name: 'Физика', q: 'К какому типу (жанру) относится компьютерная игра Dota?', options: ['1) MOBA', '2) MMORPG', '3) Шутер от первого лица', '4) Симулятор'], correctIdx: 0, a: 'MOBA (Multiplayer Online Battle Arena)', image: '', audio: '' },
+              { name: 'Математика', q: 'Чему равен факториал числа 5 (5!)?', options: ['1) 120', '2) 60', '3) 25', '4) 24'], correctIdx: 0, a: '120 (1×2×3×4×5)', image: '', audio: '' },
+              { name: 'История', q: 'Какое чудо света Древнего мира единственное сохранилось до наших дней?', options: ['1) Пирамида Хеопса в Гизе', '2) Висячие сады Семирамиды', '3) Колосс Родосский', '4) Александрийский маяк'], correctIdx: 0, a: 'Пирамида Хеопса', image: '', audio: '' },
+              { name: 'Литература', q: 'Какой псевдоним использовал писатель Сэмюэл Клеменс?', options: ['1) Марк Твен', '2) О. Генри', '3) Джек Лондон', '4) Льюис Кэрролл'], correctIdx: 0, a: 'Марк Твен', image: '', audio: '' }
+            ]
+          },
+          {
+            points: 500,
+            played: false,
+            subtopics: [
+              { name: 'Физика', q: 'Как расшифровывается аббревиатура MMORPG?', options: ['1) Massively Multiplayer Online Role-Playing Game', '2) Multi Mode Online Racing Player Game', '3) Modern Military Online Role Game', '4) Massive Monster Online RPG'], correctIdx: 0, a: 'Massively Multiplayer Online Role-Playing Game', image: '', audio: '' },
+              { name: 'Литература', q: 'Кто автор цикла романов «Песнь Льда и Огня» («Игра престолов»)?', options: ['1) Джордж Р. Р. Мартин', '2) Анджей Сапковский', '3) Джо Аберкромби', '4) Брендон Сандерсон'], correctIdx: 0, a: 'Джордж Р. Р. Мартин', image: '', audio: '' },
+              { name: 'История', q: 'Как называлась знаменитая дорога, связывавшая в древности Китай со Средиземноморьем?', options: ['1) Великий шёлковый путь', '2) Путь из варяг в греки', '3) Дорога специй', '4) Янтарный путь'], correctIdx: 0, a: 'Великий шёлковый путь', image: '', audio: '' },
+              { name: 'Математика', q: 'Сколько нулей в одном миллиарде?', options: ['1) 9 нулей', '2) 6 нулей', '3) 12 нулей', '4) 8 нулей'], correctIdx: 0, a: '9 нулей (10⁹)', image: '', audio: '' }
+            ]
+          },
+          {
+            points: 600,
+            played: false,
+            subtopics: [
+              { name: 'Химия', q: 'Какой химический элемент назван в честь Солнца (Гелиоса)?', options: ['1) Гелий (He)', '2) Селен (Se)', '3) Титан (Ti)', '4) Уран (U)'], correctIdx: 0, a: 'Гелий (Helium)', image: '', audio: '' },
+              { name: 'Литература', q: 'В каком городе разворачивается действие романа Михаила Булгакова «Мастер и Маргарита»?', options: ['1) Москва', '2) Санкт-Петербург', '3) Киев', '4) Одесса'], correctIdx: 0, a: 'Москва (и Ершалаим)', image: '', audio: '' },
+              { name: 'География', q: 'На территории скольких стран расположена пустыня Сахара (приблизительно)?', options: ['1) Более 10 стран', '2) Только в Египте', '3) В 2 странах', '4) В 4 странах'], correctIdx: 0, a: 'Более чем в 10 государствах Северной Африки', image: '', audio: '' },
+              { name: 'История', q: 'Кто был первым императором Всероссийским?', options: ['1) Пётр I', '2) Иван IV Грозный', '3) Александр I', '4) Николай I'], correctIdx: 0, a: 'Пётр I Великий (с 1721 года)', image: '', audio: '' }
+            ]
+          },
+          {
+            points: 700,
+            played: false,
+            subtopics: [
+              { name: 'Химия', q: 'Какая кислота содержится в желудочном соке человека?', options: ['1) Соляная кислота (HCl)', '2) Серная кислота (H₂SO₄)', '3) Азотная кислота (HNO₃)', '4) Уксусная кислота'], correctIdx: 0, a: 'Соляная кислота (HCl)', image: '', audio: '' },
+              { name: 'Математика', q: 'Чему равна сумма углов любого треугольника на евклидовой плоскости?', options: ['1) 180 градусов', '2) 360 градусов', '3) 90 градусов', '4) 270 градусов'], correctIdx: 0, a: '180 градусов', image: '', audio: '' },
+              { name: 'Физика', q: 'Какая скорость называется первой космической для Земли?', options: ['1) 7,9 км/с', '2) 11,2 км/с', '3) 16,7 км/с', '4) 300 000 км/с'], correctIdx: 0, a: '7,91 км/с', image: '', audio: '' },
+              { name: 'География', q: 'Какое озеро является самым глубоким на планете?', options: ['1) Байкал', '2) Танганьика', '3) Каспийское море', '4) Виктория'], correctIdx: 0, a: 'Байкал (1642 метра)', image: '', audio: '' }
+            ]
+          },
+          {
+            points: 800,
+            played: false,
+            subtopics: [
+              { name: 'Химия', q: 'Какой элемент имеет атомный номер 79 и обозначается символом Au?', options: ['1) Золото', '2) Серебро', '3) Платина', '4) Медь'], correctIdx: 0, a: 'Золото (Aurum)', image: '', audio: '' },
+              { name: 'Литература', q: 'Как звали верного оруженосца Дон Кихота?', options: ['1) Санчо Панса', '2) Росинант', '3) Дульсинея', '4) Фигаро'], correctIdx: 0, a: 'Санчо Панса', image: '', audio: '' },
+              { name: 'История', q: 'В каком году пал Константинополь, что ознаменовало конец Византийской империи?', options: ['1) 1453 год', '2) 1204 год', '3) 1492 год', '4) 1380 год'], correctIdx: 0, a: '1453 год', image: '', audio: '' },
+              { name: 'География', q: 'Какой пролив разделяет Азию и Северную Америку?', options: ['1) Берингов пролив', '2) Гибралтарский пролив', '3) Магелланов пролив', '4) Ла-Манш'], correctIdx: 0, a: 'Берингов пролив', image: '', audio: '' }
+            ]
+          },
+          {
+            points: 900,
+            played: false,
+            subtopics: [
+              { name: 'Физика', q: 'Как называется явление огибания волнами препятствий?', options: ['1) Дифракция', '2) Интерференция', '3) Рефракция', '4) Дисперсия'], correctIdx: 0, a: 'Дифракция', image: '', audio: '' },
+              { name: 'Химия', q: 'Кто открыл периодический закон химических элементов в 1869 году?', options: ['1) Дмитрий Менделеев', '2) Михаил Ломоносов', '3) Антуан Лавуазье', '4) Роберт Бойль'], correctIdx: 0, a: 'Дмитрий Иванович Менделеев', image: '', audio: '' },
+              { name: 'История', q: 'Как назывался первый искусственный спутник Земли, запущенный в СССР 4 октября 1957 года?', options: ['1) Спутник-1 (ПС-1)', '2) Восток-1', '3) Луна-1', '4) Мир'], correctIdx: 0, a: 'Спутник-1 (ПС-1)', image: '', audio: '' },
+              { name: 'Литература', q: 'Кто написал трагедию «Гамлет, принц датский»?', options: ['1) Уильям Шекспир', '2) Кристофер Марло', '3) Иоганн Вольфганг Гёте', '4) Мольер'], correctIdx: 0, a: 'Уильям Шекспир', image: '', audio: '' }
+            ]
+          }
+        ]
+      },
+      {
+        title: 'Темная лошадка',
+        sub: 'Угадай персонажа по описанию',
+        questions: [
+          { points: 100, q: 'Угадай персонажа:\n«Есть брат-близнец, носит тапки из лего, вызывает духа огня».', options: ['1) Гриффит', '2) Зик Асакура', '3) Аскелад', '4) Йо Асакура'], correctIdx: 3, a: '4) Йо Асакура (Шаман Кинг)', image: '', audio: '', played: false },
+          { points: 200, q: 'Угадай персонажа:\n«Носит классную бороду, был учителем зельеварения, упал из окна благодаря Брюсу Уиллису».', options: ['1) Ганс Грубер', '2) Карл Врески', '3) Саймон Грубер', '4) Юрий Комаров'], correctIdx: 0, a: '1) Ганс Грубер (актер Алан Рикман)', image: '', audio: '', played: false },
+          { points: 300, q: 'Угадай персонажа:\n«Носит темные очки, был эльфом, сражался с Нео».', options: ['1) Джон Доу', '2) Элронд', '3) Агент Смит', '4) Агент Стил'], correctIdx: 2, a: '3) Агент Смит (актер Хьюго Уивинг)', image: '', audio: '', played: false },
+          { points: 400, q: 'Угадай персонажа:\n«Тот, кого нельзя называть, нет носа, любит змей».', options: ['1) Гарри Поттер', '2) Волан-де-Морт', '3) Том Реддл', '4) Северус Снейп'], correctIdx: 1, a: '2) Волан-де-Морт', image: '', audio: '', played: false },
+          { points: 500, q: 'Угадай персонажа:\n«Обгорелое лицо, перчатка с ножами, модная шляпа, приходит в кошмарах».', options: ['1) Майкл Майерс', '2) Джек Торренс', '3) Джон Крамер', '4) Фредди Крюгер'], correctIdx: 3, a: '4) Фредди Крюгер', image: '', audio: '', played: false },
+          { points: 600, q: 'Угадай персонажа:\n«Лиловый здоровяк, брутальный подбородок, любит перчатки со стразиками».', options: ['1) Апокалипсис', '2) Степной волк', '3) Бэйн', '4) Танос'], correctIdx: 3, a: '4) Танос', image: '', audio: '', played: false },
+          { points: 700, q: 'Угадай персонажа:\n«Носит черный шлем, красный световой меч, в прошлом известен как Энакин Скайуокер».', options: ['1) Кайло Рен', '2) Дарт Сидиус', '3) Реван', '4) Дарт Вейдер'], correctIdx: 3, a: '4) Дарт Вейдер', image: '', audio: '', played: false },
+          { points: 800, q: 'Угадай персонажа:\n«Ест людей, носит стильную маску, Энтони Хопкинс».', options: ['1) Фредди Крюгер', '2) Джейсон', '3) Гомер', '4) Ганнибал Лектер'], correctIdx: 3, a: '4) Ганнибал Лектер!', image: '', audio: '', played: false },
+          { points: 900, q: 'Угадай по подсказке:\n«Это дает силу Супермену (а в зеленом виде смертельно опасно для него)».', options: ['1) Желтое солнце / Криптонит', '2) Вибраниум', '3) Адамантий', '4) Энергон'], correctIdx: 0, a: 'Желтое солнце Земли (и Криптонит)', image: '', audio: '', played: false }
+        ]
+      },
+      {
+        title: 'Тяжелый выбор',
+        sub: 'Каверзные вопросы и ставки',
+        questions: [
+          { points: 100, q: 'Плоская, крестообразная, шестигранная — о чем идет речь?', options: ['1) Отвёртка', '2) Гайка', '3) Пила', '4) Стамеска'], correctIdx: 0, a: 'Отвёртка (шлицы отвёрток)', image: '', audio: '', played: false },
+          { points: 200, q: 'Каким фруктом иногда в армии называют тип ручной осколочной гранаты?', options: ['1) Лимон («лимонка» Ф-1)', '2) Ананас', '3) Яблоко', '4) Гранат'], correctIdx: 0, a: 'Лимон (граната Ф-1 «лимонка»)', image: '', audio: '', played: false },
+          { points: 300, q: 'Какое родовое имя (фамилию) носил король Артур из Камелота?', options: ['1) Пендрагон', '2) Плантагенет', '3) Тюдор', '4) Стюарт'], correctIdx: 0, a: 'Пендрагон (Артур Пендрагон)', image: '', audio: '', played: false },
+          { points: 400, q: 'Вопрос с выбором ставки: если команда отвечает верно — очки удваиваются, если неверно — сгорают!', options: ['1) Принять риск', '2) Сыграть по номиналу'], correctIdx: 0, a: 'Раунд повышенного риска', image: '', audio: '', played: false },
+          { points: 500, q: 'Тактический ход: передайте этот вопрос команде соперников или ответьте сами!', options: ['1) Отвечаем сами', '2) Передаем соперникам'], correctIdx: 0, a: 'Раунд тактического выбора', image: '', audio: '', played: false },
+          { points: 600, q: 'Какой металл при комнатной температуре находится в жидком состоянии?', options: ['1) Ртуть', '2) Галлий', '3) Цезий', '4) Свинец'], correctIdx: 0, a: 'Ртуть (Hg)', image: '', audio: '', played: false },
+          { points: 700, q: 'Сколько граней у классического икосаэдра (кубика d20)?', options: ['1) 20 граней', '2) 12 граней', '3) 16 граней', '4) 24 грани'], correctIdx: 0, a: '20 граней', image: '', audio: '', played: false },
+          { points: 800, q: 'Какая страна подарила США Статую Свободы?', options: ['1) Франция', '2) Великобритания', '3) Испания', '4) Италия'], correctIdx: 0, a: 'Франция', image: '', audio: '', played: false },
+          { points: 900, q: 'Секретный лот: можно забрать 900 очков за точный ответ без вариантов!', options: ['1) Дать точный ответ'], correctIdx: 0, a: 'Финальный вопрос блока «Тяжелый выбор»', image: '', audio: '', played: false }
+        ]
+      },
+      {
+        title: 'Битва полов',
+        sub: '2 подтемы: Парням / Девушкам (или Вызов!)',
+        questions: [
+          {
+            points: 100,
+            played: false,
+            subtopics: [
+              { name: 'Девушкам', q: 'Вопрос девушкам:\n«Бюстгальтер и лифчик — это одно и то же?»', options: ['1) Да, в современном языке это синонимы', '2) Нет, это принципиально разные вещи', '3) Лифчик бывает только детским', '4) Бюстгальтер — только с косточками'], correctIdx: 0, a: 'Да! В современном обиходе это одно и то же.', image: '', audio: '' },
+              { name: 'Парням', q: 'Вопрос парням:\nДля чего в механической коробке передач автомобиля нужно сцепление?', options: ['1) Кратковременно отсоединяет двигатель от трансмиссии при переключении передач', '2) Охлаждает радиатор', '3) Повышает давление в шинах', '4) Увеличивает мощность фар'], correctIdx: 0, a: 'Кратковременно разъединяет двигатель и КПП для плавного переключения передач', image: '', audio: '' }
+            ]
+          },
+          {
+            points: 200,
+            played: false,
+            subtopics: [
+              { name: 'Девушкам', q: 'Вопрос девушкам:\nКак называется техника окрашивания волос с плавным переходом от темных корней к светлым кончикам?', options: ['1) Омбре / Балаяж', '2) Мелирование фольгой', '3) Ламинирование', '4) Карвинг'], correctIdx: 0, a: 'Омбре / Балаяж', image: '', audio: '' },
+              { name: 'Парням', q: 'Вызов принят! — «Повторить танец»:\nУчастник должен максимально точно повторить танцевальные движения с экрана!', options: ['1) Испытание пройдено (+200)', '2) Испытание провалено (0)'], correctIdx: 0, a: 'Оценивают ведущий и зал!', image: '', audio: '' }
+            ]
+          },
+          {
+            points: 300,
+            played: false,
+            subtopics: [
+              { name: 'Девушкам', q: 'Вопрос девушкам:\nКакой инструмент в маникюре называется «бафом»?', options: ['1) Мягкий объемный брусок для шлифовки и полировки ногтевой пластины', '2) Кусачки для кутикулы', '3) УФ-лампа для сушки гель-лака', '4) Тонкая кисть для дизайна'], correctIdx: 0, a: 'Полировочный брусок для ногтей', image: '', audio: '' },
+              { name: 'Парням', q: 'Вызов принят! — «Нарисуй музыку!»:\nОдин игрок в наушниках слушает песню и рисует её смысл на листе, команда должна угадать трек.', options: ['1) Команда угадала (+300)', '2) Не угадали (0)'], correctIdx: 0, a: 'Победа при угадывании песни за 1 минуту!', image: '', audio: '' }
+            ]
+          },
+          {
+            points: 400,
+            played: false,
+            subtopics: [
+              { name: 'Девушкам', q: 'Вопрос девушкам:\nЧто такое «консилер» в косметичке?', options: ['1) Средство для точечной маскировки несовершенств кожи и кругов под глазами', '2) Бальзам для объема губ', '3) Фиксатор для бровей', '4) Спрей для термозащиты волос'], correctIdx: 0, a: 'Маскирующее тональное средство', image: '', audio: '' },
+              { name: 'Парням', q: 'Вызов принят! — «Танцевальная битва»:\n«Два участника сходятся в танцевальной битве. Кто лучше станцует лезгинку — тот и победил. Победитель определяется оставшимися командами и ведущими».', options: ['1) Победил участник команды (+400)', '2) Победил соперник'], correctIdx: 0, a: 'Голосование зала и ведущих!', image: '', audio: '' }
+            ]
+          },
+          {
+            points: 500,
+            played: false,
+            subtopics: [
+              { name: 'Девушкам', q: 'Вызов принят! — «Игра в кальмара!»:\n«Вырежьте фигуру из печеньки с помощью иголки. Если фигура сломается — вы проиграли. Участник, первым вырезавший фигуру, выигрывает».', options: ['1) Фигура вырезана первой! (+500)', '2) Печенька сломалась (-500)'], correctIdx: 0, a: 'Итоги испытания «Сахарные соты»!', image: '', audio: '' },
+              { name: 'Парням', q: 'Вопрос парням:\nДля чего в автомобиле нужен дифференциал?', options: ['1) Позволяет ведущим колесам вращаться с разной угловой скоростью в повороте', '2) Охлаждает тормозные диски', '3) Регулирует подачу топлива в цилиндры', '4) Уменьшает шум выхлопа'], correctIdx: 0, a: 'Позволяет колесам одной оси вращаться с разной скоростью при прохождении поворотов', image: '', audio: '' }
+            ]
+          },
+          {
+            points: 600,
+            played: false,
+            subtopics: [
+              { name: 'Девушкам', q: 'Вопрос девушкам:\nЧто в макияже называют «хайлайтером»?', options: ['1) Средство для придания коже сияния и выделения отдельных зон лица', '2) Матирующая пудра', '3) База под тушь для ресниц', '4) Средство для снятия лака'], correctIdx: 0, a: 'Косметическое средство для высветления и придания сияния', image: '', audio: '' },
+              { name: 'Парням', q: 'Вопрос парням:\nКакой инструмент используют для нарезания внутренней резьбы в отверстии?', options: ['1) Метчик', '2) Плашка (лерка)', '3) Зенкер', '4) Развертка'], correctIdx: 0, a: 'Метчик (плашка — для наружной резьбы)', image: '', audio: '' }
+            ]
+          },
+          {
+            points: 700,
+            played: false,
+            subtopics: [
+              { name: 'Девушкам', q: 'Вопрос девушкам:\nКак называется фасон юбки или платья, плотно облегающий бедра и сужающийся книзу до колен?', options: ['1) Карандаш', '2) Солнце', '3) Тюльпан', '4) Годе'], correctIdx: 0, a: 'Юбка-карандаш', image: '', audio: '' },
+              { name: 'Парням', q: 'Вопрос парням:\nЧем отличается анкерный болт от обычного пластикового дюбеля с саморезом?', options: ['1) Анкер расклинивается в бетоне металлической гильзой и держит высокие нагрузки', '2) Анкер вкручивается только в дерево', '3) Дюбель выдерживает больший вес', '4) Это одно и то же'], correctIdx: 0, a: 'Анкер имеет металлическую распорную конструкцию для тяжелых конструкций в бетоне/кирпиче', image: '', audio: '' }
+            ]
+          },
+          {
+            points: 800,
+            played: false,
+            subtopics: [
+              { name: 'Девушкам', q: 'Вопрос девушкам:\nКак называется сумочка небольшого размера на длинном ремешке или цепочке, которую носят через плечо?', options: ['1) Кросс-боди (Crossbody)', '2) Тоут (Tote)', '3) Шоппер', '4) Саквояж'], correctIdx: 0, a: 'Кросс-боди (Crossbody)', image: '', audio: '' },
+              { name: 'Парням', q: 'Вопрос парням:\nКакой цикл работы двигателя внутреннего сгорания идет сразу после такта сжатия?', options: ['1) Рабочий ход (расширение)', '2) Впуск', '3) Выпуск', '4) Продувка'], correctIdx: 0, a: 'Рабочий ход', image: '', audio: '' }
+            ]
+          },
+          {
+            points: 900,
+            played: false,
+            subtopics: [
+              { name: 'Девушкам', q: 'Финал «Битвы полов» (Девушкам):\nДуэль капитанов или блиц-вопрос на 900 очков!', options: ['1) Победа девушек (+900)', '2) Поражение'], correctIdx: 0, a: 'Решающий раунд «Битвы полов»!', image: '', audio: '' },
+              { name: 'Парням', q: 'Финал «Битвы полов» (Парням):\nДуэль капитанов или блиц-вопрос на 900 очков!', options: ['1) Победа парней (+900)', '2) Поражение'], correctIdx: 0, a: 'Решающий раунд «Битвы полов»!', image: '', audio: '' }
+            ]
+          }
+        ]
+      },
+      {
+        title: 'С днем рождения меня!',
+        sub: 'Праздничный раунд именинника',
+        questions: [
+          { points: 100, q: 'Факт об имениннике №1:\nВо сколько баллов оценивается знание главных привычек и любимых фраз именинника?', options: ['1) Верный ответ команды', '2) Почти угадали'], correctIdx: 0, a: 'Праздничный вопрос №1 об имениннике!', image: '', audio: '', played: false },
+          { points: 200, q: 'Факт об имениннике №2:\nКакой любимый напиток или блюдо именинника спасет любой вечер?', options: ['1) Вариант 1', '2) Вариант 2', '3) Вариант 3', '4) Вариант 4'], correctIdx: 0, a: 'Праздничный вопрос №2 об имениннике!', image: '', audio: '', played: false },
+          { points: 300, q: 'Факт об имениннике №3:\nУгадайте любимый фильм, сериал или игру именинника по подсказке!', options: ['1) Вариант 1', '2) Вариант 2', '3) Вариант 3', '4) Вариант 4'], correctIdx: 0, a: 'Праздничный вопрос №3 об имениннике!', image: '', audio: '', played: false },
+          { points: 400, q: 'Факт об имениннике №4:\nИсторическая справка: какое событие произошло в год или день рождения именинника?', options: ['1) Вариант 1', '2) Вариант 2', '3) Вариант 3', '4) Вариант 4'], correctIdx: 0, a: 'Праздничный вопрос №4!', image: '', audio: '', played: false },
+          { points: 500, q: 'Факт об имениннике №5:\nБлиц-вопрос из жизни именинника!', options: ['1) Вариант 1', '2) Вариант 2', '3) Вариант 3', '4) Вариант 4'], correctIdx: 0, a: 'Праздничный вопрос №5!', image: '', audio: '', played: false },
+          { points: 600, q: 'Факт об имениннике №6:\nСамая эпичная история из путешествий или посиделок с друзьями!', options: ['1) Вариант 1', '2) Вариант 2', '3) Вариант 3', '4) Вариант 4'], correctIdx: 0, a: 'Праздничный вопрос №6!', image: '', audio: '', played: false },
+          { points: 700, q: 'Факт об имениннике №7:\nМузыкальный или фото-вопрос из личного архива именинника!', options: ['1) Вариант 1', '2) Вариант 2', '3) Вариант 3', '4) Вариант 4'], correctIdx: 0, a: 'Праздничный вопрос №7!', image: '', audio: '', played: false },
+          { points: 800, q: 'Факт об имениннике №8:\nВопрос на интуицию: что выберет именинник в сложной ситуации?', options: ['1) Вариант 1', '2) Вариант 2', '3) Вариант 3', '4) Вариант 4'], correctIdx: 0, a: 'Праздничный вопрос №8!', image: '', audio: '', played: false },
+          { points: 900, q: 'Супер-финал «С днем рождения меня!»:\nГлавный тост и финальный вопрос вечера!', options: ['1) Ура! С днем рождения!'], correctIdx: 0, a: 'С днем рождения! Всем по бокалу!', image: '', audio: '', played: false }
+        ]
+      }
+    ];
+
+    // По умолчанию для «Битва полов» зададим отображение подтем прямо на главном экране (board),
+    // а для «Науки» — внутри окна вопроса (modal) для наглядности обоих режимов.
+    FULL_TOPICS_DATA.forEach(t => {
+      if (t.title === 'Битва полов') {
+        t.questions.forEach(q => { q.subtopicDisplay = 'board'; });
+      }
+    });
+
+    let state = {
+      teams: JSON.parse(localStorage.getItem('svoya_v4_teams')) || DEFAULT_TEAMS,
+      topics: JSON.parse(localStorage.getItem('svoya_v4_topics')) || JSON.parse(JSON.stringify(FULL_TOPICS_DATA))
+    };
+
+    let currentCell = null; // { tIdx, qIdx, subIdx } — subIdx === null означает, что подтема еще не выбрана!
+    let edTopicIdx = 0;
+    let edQuestionIdx = 0;
+    let edSubtopicIdx = 0;
+
+    function saveState() {
+      try {
+        localStorage.setItem('svoya_v4_teams', JSON.stringify(state.teams));
+        localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics));
+      } catch (e) {
+        alert('Внимание: локальное хранилище браузера переполнено (слишком большие медиафайлы). Используйте кнопку «Скачать игру с правками», чтобы сохранить игру в файл!');
+      }
+    }
+
+    function hasSubtopics(qObj) {
+      return Array.isArray(qObj.subtopics) && qObj.subtopics.length > 0;
+    }
+
+    function getActiveCardData(qObj, subIdx) {
+      if (hasSubtopics(qObj)) {
+        const safeIdx = Math.min(Math.max(0, subIdx || 0), qObj.subtopics.length - 1);
+        return qObj.subtopics[safeIdx];
+      }
+      return qObj;
+    }
+
+    function renderScoreboard() {
+      const container = document.getElementById('scoreboard');
+      container.innerHTML = '';
+      state.teams.forEach((team, idx) => {
+        const card = document.createElement('div');
+        card.className = `team-card ${team.colorClass}`;
+        card.innerHTML = `
+          <input class="team-name" value="${team.name}" onchange="renameTeam(${idx}, this.value)" />
+          <div class="team-score">${team.score}</div>
+          <div class="team-actions">
+            <button onclick="changeScore(${idx}, -100)">-100</button>
+            <button onclick="changeScore(${idx}, 100)">+100</button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderBoard() {
+      const table = document.getElementById('boardTable');
+      table.innerHTML = '';
+
+      state.topics.forEach((topic, tIdx) => {
+        const tr = document.createElement('tr');
+        const tdTopic = document.createElement('td');
+        tdTopic.className = 'topic-cell';
+        tdTopic.innerHTML = `${topic.title}<span class="topic-sub">${topic.sub || ''}</span>`;
+        tr.appendChild(tdTopic);
+
+        topic.questions.forEach((qObj, qIdx) => {
+          const td = document.createElement('td');
+
+          // Если у вопроса есть подтемы и выбран режим отображения 'board' (на главном экране)
+          if (hasSubtopics(qObj) && qObj.subtopicDisplay === 'board') {
+            const box = document.createElement('div');
+            box.className = `board-sub-cell ${qObj.played ? 'played' : ''}`;
+
+            const ptsHeader = document.createElement('div');
+            ptsHeader.className = 'board-sub-header';
+            ptsHeader.textContent = qObj.points;
+            box.appendChild(ptsHeader);
+
+            const pillsWrap = document.createElement('div');
+            pillsWrap.className = 'board-sub-pills';
+
+            qObj.subtopics.forEach((subItem, sIdx) => {
+              const miniBtn = document.createElement('button');
+              miniBtn.className = 'board-mini-btn';
+              miniBtn.textContent = subItem.name || `Подт. ${sIdx + 1}`;
+              miniBtn.onclick = (e) => {
+                e.stopPropagation();
+                openQuestionModal(tIdx, qIdx, sIdx);
+              };
+              pillsWrap.appendChild(miniBtn);
+            });
+
+            box.appendChild(pillsWrap);
+            td.appendChild(box);
+          } else {
+            // Обычная кнопка номинала (если подтемы в режиме 'modal', открываем с subIdx = null)
+            const btn = document.createElement('button');
+            btn.className = `q-btn ${qObj.played ? 'played' : ''}`;
+            btn.innerHTML = `${qObj.points}${hasSubtopics(qObj) ? `<span class="q-sub-badge">${qObj.subtopics.length} подт.</span>` : ''}`;
+            btn.onclick = () => {
+              const initialSubIdx = hasSubtopics(qObj) ? null : 0;
+              openQuestionModal(tIdx, qIdx, initialSubIdx);
+            };
+            td.appendChild(btn);
+          }
+
+          tr.appendChild(td);
+        });
+
+        table.appendChild(tr);
+      });
+    }
+
+    function renameTeam(idx, newName) {
+      state.teams[idx].name = newName;
+      saveState();
+    }
+
+    function changeScore(idx, delta) {
+      state.teams[idx].score += delta;
+      saveState();
+      renderScoreboard();
+    }
+
+    function openQuestionModal(tIdx, qIdx, subIdx = null) {
+      const topic = state.topics[tIdx];
+      const qObj = topic.questions[qIdx];
+      const hasSubs = hasSubtopics(qObj);
+
+      // Если есть подтемы и subIdx === null (не выбрана), скрываем вопрос и показываем экран выбора подтемы
+      const isSubSelected = !hasSubs || (typeof subIdx === 'number' && subIdx >= 0 && subIdx < qObj.subtopics.length);
+      currentCell = { tIdx, qIdx, subIdx: isSubSelected ? (subIdx || 0) : null };
+
+      document.getElementById('mPoints').textContent = `${qObj.points} очков`;
+
+      const gateEl = document.getElementById('mSubtopicGate');
+      const gateBtns = document.getElementById('mGateButtons');
+      const subBarEl = document.getElementById('mSubSubjects');
+      const qBodyEl = document.getElementById('mQuestionBody');
+      const qActionsEl = document.getElementById('mQuestionActionBtns');
+      const awardPanel = document.getElementById('mAwardPanel');
+
+      awardPanel.style.display = 'none';
+      document.getElementById('mAwardVal').textContent = qObj.points;
+      const awardBtns = document.getElementById('mAwardButtons');
+      awardBtns.innerHTML = '';
+      state.teams.forEach((team, idx) => {
+        const wrap = document.createElement('div');
+        wrap.style.display = 'flex';
+        wrap.style.flexDirection = 'column';
+        wrap.style.gap = '4px';
+
+        const plusBtn = document.createElement('button');
+        plusBtn.className = `award-btn ${team.colorClass}`;
+        plusBtn.textContent = `+${qObj.points} ${team.name}`;
+        plusBtn.onclick = () => changeScore(idx, qObj.points);
+
+        const minusBtn = document.createElement('button');
+        minusBtn.className = 'award-btn btn-secondary';
+        minusBtn.textContent = `-${qObj.points}`;
+        minusBtn.onclick = () => changeScore(idx, -qObj.points);
+
+        wrap.appendChild(plusBtn);
+        wrap.appendChild(minusBtn);
+        awardBtns.appendChild(wrap);
+      });
+
+      if (hasSubs && !isSubSelected) {
+        // Режим ожидания выбора подтемы: сам вопрос НЕ показываем!
+        document.getElementById('mTopic').textContent = `${topic.title} — Выбор подтемы`;
+        gateEl.style.display = 'flex';
+        subBarEl.style.display = 'none';
+        qBodyEl.style.display = 'none';
+        qActionsEl.style.display = 'none';
+
+        gateBtns.innerHTML = '';
+        qObj.subtopics.forEach((subItem, i) => {
+          const pill = document.createElement('button');
+          pill.className = 'sub-pill';
+          pill.textContent = subItem.name || `Подтема ${i + 1}`;
+          pill.onclick = () => openQuestionModal(tIdx, qIdx, i);
+          gateBtns.appendChild(pill);
+        });
+
+        document.getElementById('questionModal').classList.add('active');
+        return;
+      }
+
+      // Подтема выбрана (или вопрос одиночный) — показываем содержимое вопроса
+      gateEl.style.display = 'none';
+      qBodyEl.style.display = 'flex';
+      qActionsEl.style.display = 'flex';
+
+      const safeSubIdx = hasSubs ? currentCell.subIdx : 0;
+      const card = getActiveCardData(qObj, safeSubIdx);
+
+      document.getElementById('mTopic').textContent = hasSubs
+        ? `${topic.title} — ${card.name}`
+        : topic.title;
+      document.getElementById('mQuestion').textContent = card.q || '';
+
+      if (hasSubs) {
+        subBarEl.innerHTML = '<span style="font-size:0.82rem; color:var(--text-muted); margin-right:4px;">Подтема:</span>';
+        qObj.subtopics.forEach((subItem, i) => {
+          const pill = document.createElement('span');
+          pill.className = `sub-pill ${i === safeSubIdx ? 'active' : ''}`;
+          pill.style.padding = '5px 13px';
+          pill.style.fontSize = '0.88rem';
+          pill.textContent = subItem.name || `Подтема ${i + 1}`;
+          pill.onclick = () => openQuestionModal(tIdx, qIdx, i);
+          subBarEl.appendChild(pill);
+        });
+        subBarEl.style.display = 'flex';
+      } else {
+        subBarEl.style.display = 'none';
+      }
+
+      const mediaEl = document.getElementById('mMedia');
+      mediaEl.innerHTML = '';
+      mediaEl.style.display = 'none';
+      if (card.image) {
+        mediaEl.innerHTML += `<img src="${card.image}" alt="Картинка к вопросу" />`;
+        mediaEl.style.display = 'block';
+      }
+      if (card.audio) {
+        mediaEl.innerHTML += `<audio controls src="${card.audio}" style="margin-top:8px; width:100%;"></audio>`;
+        mediaEl.style.display = 'block';
+      }
+
+      const fbEl = document.getElementById('mFeedback');
+      fbEl.style.display = 'none';
+      fbEl.className = 'feedback-banner';
+
+      const optEl = document.getElementById('mOptions');
+      const btnOpt = document.getElementById('btnShowOptions');
+      optEl.style.display = 'none';
+      optEl.innerHTML = '';
+      if (card.options && card.options.length > 0) {
+        btnOpt.style.display = 'inline-block';
+        card.options.forEach((optText, oIdx) => {
+          const div = document.createElement('div');
+          div.className = 'option-item';
+          div.textContent = optText;
+          div.onclick = () => {
+            if (typeof card.correctIdx === 'number' && oIdx === card.correctIdx) {
+              div.classList.add('correct');
+              fbEl.textContent = 'Красавчики, это было верное решение!!!';
+              fbEl.className = 'feedback-banner feedback-ok';
+              fbEl.style.display = 'block';
+            } else {
+              div.classList.add('wrong');
+              fbEl.textContent = 'Это был не правильный выбор!!!';
+              fbEl.className = 'feedback-banner feedback-bad';
+              fbEl.style.display = 'block';
+            }
+          };
+          optEl.appendChild(div);
+        });
+      } else {
+        btnOpt.style.display = 'none';
+      }
+
+      const ansEl = document.getElementById('mAnswer');
+      ansEl.style.display = 'none';
+      ansEl.textContent = `Ответ: ${card.a || ''}`;
+
+      document.getElementById('questionModal').classList.add('active');
+    }
+
+    function editCurrentQuestionFromModal() {
+      if (!currentCell) return;
+      edTopicIdx = currentCell.tIdx;
+      edQuestionIdx = currentCell.qIdx;
+      edSubtopicIdx = typeof currentCell.subIdx === 'number' ? currentCell.subIdx : 0;
+      closeQuestionModal(false);
+      openVisualEditor();
+    }
+
+    function toggleOptions() {
+      const optEl = document.getElementById('mOptions');
+      optEl.style.display = optEl.style.display === 'none' ? 'grid' : 'none';
+    }
+
+    function revealAnswer() {
+      document.getElementById('mAnswer').style.display = 'block';
+    }
+
+    function toggleAwardPanel() {
+      const p = document.getElementById('mAwardPanel');
+      p.style.display = p.style.display === 'none' ? 'flex' : 'none';
+    }
+
+    function closeQuestionModal(markPlayed) {
+      if (markPlayed && currentCell) {
+        state.topics[currentCell.tIdx].questions[currentCell.qIdx].played = true;
+        saveState();
+        renderBoard();
+      }
+      document.getElementById('questionModal').classList.remove('active');
+      currentCell = null;
+    }
+
+    function openScoreModal() {
+      const container = document.getElementById('manualScoreInputs');
+      container.innerHTML = '';
+      state.teams.forEach((team, idx) => {
+        const row = document.createElement('div');
+        row.style.display = 'flex';
+        row.style.justifyContent = 'space-between';
+        row.style.alignItems = 'center';
+        row.style.gap = '10px';
+        row.innerHTML = `
+          <span><strong>${team.name}</strong> (сейчас: ${team.score})</span>
+          <input type="number" id="deltaInput_${idx}" placeholder="+/- очки" style="width:120px; padding:6px; border-radius:6px; border:none;" />
+        `;
+        container.appendChild(row);
+      });
+      document.getElementById('scoreModal').classList.add('active');
+    }
+
+    function applyManualScores() {
+      state.teams.forEach((team, idx) => {
+        const val = Number(document.getElementById(`deltaInput_${idx}`).value);
+        if (!isNaN(val) && val !== 0) {
+          team.score += val;
+        }
+      });
+      saveState();
+      renderScoreboard();
+      closeModal('scoreModal');
+    }
+
+    /* ================= ВИЗУАЛЬНЫЙ КОНСТРУКТОР ================= */
+    function openVisualEditor() {
+      if (edTopicIdx >= state.topics.length) edTopicIdx = 0;
+      if (edQuestionIdx >= state.topics[edTopicIdx].questions.length) edQuestionIdx = 0;
+      renderEditorSidebar();
+      loadEditorForm();
+      document.getElementById('visualEditorModal').classList.add('active');
+    }
+
+    function renderEditorSidebar() {
+      const list = document.getElementById('edTopicsList');
+      list.innerHTML = '';
+      state.topics.forEach((topic, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `ed-topic-btn ${idx === edTopicIdx ? 'active' : ''}`;
+        btn.innerHTML = `<span>${idx + 1}. ${topic.title}</span><span style="font-size:0.75rem; opacity:0.75;">${topic.questions.length} вопр.</span>`;
+        btn.onclick = () => {
+          edTopicIdx = idx;
+          edQuestionIdx = 0;
+          edSubtopicIdx = 0;
+          renderEditorSidebar();
+          loadEditorForm();
+        };
+        list.appendChild(btn);
+      });
+    }
+
+    function loadEditorForm() {
+      const topic = state.topics[edTopicIdx];
+      document.getElementById('edTopicTitle').value = topic.title;
+      document.getElementById('edTopicSub').value = topic.sub || '';
+      document.getElementById('btnDeleteTopic').disabled = state.topics.length <= 1;
+
+      const ptBar = document.getElementById('edPointsBar');
+      ptBar.innerHTML = '';
+      topic.questions.forEach((qObj, idx) => {
+        const b = document.createElement('button');
+        b.className = `ed-pt-btn ${idx === edQuestionIdx ? 'active' : ''}`;
+        b.textContent = hasSubtopics(qObj) ? `${qObj.points} (${qObj.subtopics.length})` : qObj.points;
+        b.onclick = () => {
+          edQuestionIdx = idx;
+          edSubtopicIdx = 0;
+          loadEditorForm();
+        };
+        ptBar.appendChild(b);
+      });
+
+      const qObj = topic.questions[edQuestionIdx];
+      const tabsWrap = document.getElementById('edSubtopicsTabs');
+      const nameWrap = document.getElementById('edSubtopicNameWrap');
+      const displayWrap = document.getElementById('edSubtopicDisplayWrap');
+      const btnRemoveSub = document.getElementById('btnRemoveSubtopic');
+      const lblQ = document.getElementById('lblQuestionText');
+
+      tabsWrap.innerHTML = '';
+
+      if (hasSubtopics(qObj)) {
+        if (edSubtopicIdx >= qObj.subtopics.length) edSubtopicIdx = 0;
+        qObj.subtopics.forEach((subItem, sIdx) => {
+          const tab = document.createElement('button');
+          tab.className = `sub-tab-btn ${sIdx === edSubtopicIdx ? 'active' : ''}`;
+          tab.textContent = subItem.name || `Подтема ${sIdx + 1}`;
+          tab.onclick = () => {
+            edSubtopicIdx = sIdx;
+            loadEditorForm();
+          };
+          tabsWrap.appendChild(tab);
+        });
+        displayWrap.style.display = 'flex';
+        document.getElementById('edSubtopicDisplay').value = qObj.subtopicDisplay || 'modal';
+        nameWrap.style.display = 'flex';
+        btnRemoveSub.style.display = 'inline-block';
+        const activeSub = qObj.subtopics[edSubtopicIdx];
+        document.getElementById('edSubtopicName').value = activeSub.name || '';
+        lblQ.textContent = `Текст вопроса для подтемы «${activeSub.name || 'Без названия'}»:`;
+      } else {
+        tabsWrap.innerHTML = '<span style="font-size:0.8rem; color:var(--text-muted);">Обычный вопрос (1 вариант). Нажмите «+ Добавить подтему», чтобы разбить вопрос на несколько подтем (например 2 или 4).</span>';
+        displayWrap.style.display = 'none';
+        nameWrap.style.display = 'none';
+        btnRemoveSub.style.display = 'none';
+        lblQ.textContent = 'Текст вопроса:';
+      }
+
+      const card = getActiveCardData(qObj, edSubtopicIdx);
+      document.getElementById('edQuestionText').value = card.q || '';
+      document.getElementById('edAnswerText').value = card.a || '';
+      document.getElementById('edImageUrl').value = card.image || '';
+      document.getElementById('edAudioUrl').value = card.audio || '';
+
+      renderEditorOptions();
+    }
+
+    function updateSubtopicDisplayMode() {
+      const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
+      qObj.subtopicDisplay = document.getElementById('edSubtopicDisplay').value;
+      saveState();
+      renderBoard();
+    }
+
+    function addSubtopicToQuestion() {
+      const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
+      if (!hasSubtopics(qObj)) {
+        qObj.subtopicDisplay = 'modal';
+        qObj.subtopics = [
+          {
+            name: 'Подтема 1',
+            q: qObj.q || '',
+            options: Array.isArray(qObj.options) ? [...qObj.options] : ['1) Вариант 1', '2) Вариант 2'],
+            correctIdx: typeof qObj.correctIdx === 'number' ? qObj.correctIdx : 0,
+            a: qObj.a || '',
+            image: qObj.image || '',
+            audio: qObj.audio || ''
+          },
+          {
+            name: 'Подтема 2',
+            q: `Вопрос для второй подтемы (${qObj.points} очков)`,
+            options: ['1) Вариант 1', '2) Вариант 2', '3) Вариант 3', '4) Вариант 4'],
+            correctIdx: 0,
+            a: 'Правильный ответ',
+            image: '',
+            audio: ''
+          }
+        ];
+        edSubtopicIdx = 1;
+      } else {
+        const nextNum = qObj.subtopics.length + 1;
+        qObj.subtopics.push({
+          name: `Подтема ${nextNum}`,
+          q: `Вопрос для подтемы ${nextNum} (${qObj.points} очков)`,
+          options: ['1) Вариант 1', '2) Вариант 2', '3) Вариант 3', '4) Вариант 4'],
+          correctIdx: 0,
+          a: 'Правильный ответ',
+          image: '',
+          audio: ''
+        });
+        edSubtopicIdx = qObj.subtopics.length - 1;
+      }
+      saveState();
+      loadEditorForm();
+      renderBoard();
+    }
+
+    function removeCurrentSubtopic() {
+      const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
+      if (!hasSubtopics(qObj)) return;
+
+      if (qObj.subtopics.length <= 1) {
+        const last = qObj.subtopics[0];
+        qObj.q = last.q;
+        qObj.options = last.options;
+        qObj.correctIdx = last.correctIdx;
+        qObj.a = last.a;
+        qObj.image = last.image;
+        qObj.audio = last.audio;
+        delete qObj.subtopics;
+        delete qObj.subtopicDisplay;
+        edSubtopicIdx = 0;
+      } else {
+        qObj.subtopics.splice(edSubtopicIdx, 1);
+        edSubtopicIdx = Math.max(0, edSubtopicIdx - 1);
+      }
+      saveState();
+      loadEditorForm();
+      renderBoard();
+    }
+
+    function updateSubtopicName() {
+      const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
+      if (!hasSubtopics(qObj)) return;
+      const newName = document.getElementById('edSubtopicName').value;
+      qObj.subtopics[edSubtopicIdx].name = newName;
+      document.getElementById('lblQuestionText').textContent = `Текст вопроса для подтемы «${newName || 'Без названия'}»:`;
+      const tabs = document.getElementById('edSubtopicsTabs').querySelectorAll('.sub-tab-btn');
+      if (tabs[edSubtopicIdx]) {
+        tabs[edSubtopicIdx].textContent = newName || `Подтема ${edSubtopicIdx + 1}`;
+      }
+      saveState();
+      if (qObj.subtopicDisplay === 'board') {
+        renderBoard();
+      }
+    }
+
+    function renderEditorOptions() {
+      const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
+      const card = getActiveCardData(qObj, edSubtopicIdx);
+      if (!Array.isArray(card.options)) card.options = [];
+      const container = document.getElementById('edOptionsList');
+      container.innerHTML = '';
+
+      card.options.forEach((optText, idx) => {
+        const row = document.createElement('div');
+        row.className = 'option-edit-row';
+
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'correctOptionRadio';
+        radio.checked = card.correctIdx === idx;
+        radio.title = 'Отметить как правильный ответ';
+        radio.onchange = () => {
+          card.correctIdx = idx;
+          saveState();
+        };
+
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'form-control';
+        inp.value = optText;
+        inp.placeholder = `Вариант ${idx + 1}`;
+        inp.oninput = () => {
+          card.options[idx] = inp.value;
+          saveState();
+        };
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'btn-danger';
+        delBtn.style.padding = '6px 10px';
+        delBtn.textContent = '✕';
+        delBtn.title = 'Удалить этот вариант';
+        delBtn.onclick = () => {
+          card.options.splice(idx, 1);
+          if (card.correctIdx >= card.options.length) {
+            card.correctIdx = Math.max(0, card.options.length - 1);
+          }
+          saveState();
+          renderEditorOptions();
+        };
+
+        row.appendChild(radio);
+        row.appendChild(inp);
+        row.appendChild(delBtn);
+        container.appendChild(row);
+      });
+    }
+
+    function addOptionField() {
+      const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
+      const card = getActiveCardData(qObj, edSubtopicIdx);
+      if (!Array.isArray(card.options)) card.options = [];
+      const nextNum = card.options.length + 1;
+      card.options.push(`${nextNum}) Новый вариант`);
+      if (typeof card.correctIdx !== 'number') card.correctIdx = 0;
+      saveState();
+      renderEditorOptions();
+    }
+
+    function clearAllOptions() {
+      const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
+      const card = getActiveCardData(qObj, edSubtopicIdx);
+      card.options = [];
+      saveState();
+      renderEditorOptions();
+    }
+
+    function updateTopicMeta() {
+      const topic = state.topics[edTopicIdx];
+      topic.title = document.getElementById('edTopicTitle').value;
+      topic.sub = document.getElementById('edTopicSub').value;
+      saveState();
+      renderEditorSidebar();
+      renderBoard();
+    }
+
+    function saveCurrentCardEdits() {
+      const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
+      const card = getActiveCardData(qObj, edSubtopicIdx);
+      card.q = document.getElementById('edQuestionText').value;
+      card.a = document.getElementById('edAnswerText').value;
+      card.image = document.getElementById('edImageUrl').value;
+      card.audio = document.getElementById('edAudioUrl').value;
+      saveState();
+    }
+
+    function handleMediaUpload(event, type) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
+        const card = getActiveCardData(qObj, edSubtopicIdx);
+        if (type === 'image') {
+          card.image = e.target.result;
+          document.getElementById('edImageUrl').value = '[Встроенное изображение загружено]';
+        } else {
+          card.audio = e.target.result;
+          document.getElementById('edAudioUrl').value = '[Встроенное аудио загружено]';
+        }
+        saveState();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function addNewTopic() {
+      const pts = [100, 200, 300, 400, 500, 600, 700, 800, 900];
+      const newTopic = {
+        title: `Новая тема ${state.topics.length + 1}`,
+        sub: 'Описание новой категории',
+        questions: pts.map(p => ({
+          points: p,
+          q: `Вопрос на ${p} очков`,
+          options: ['1) Вариант 1', '2) Вариант 2', '3) Вариант 3', '4) Вариант 4'],
+          correctIdx: 0,
+          a: 'Правильный ответ',
+          image: '',
+          audio: '',
+          played: false
+        }))
+      };
+      state.topics.push(newTopic);
+      edTopicIdx = state.topics.length - 1;
+      edQuestionIdx = 0;
+      edSubtopicIdx = 0;
+      saveState();
+      renderEditorSidebar();
+      loadEditorForm();
+      renderBoard();
+    }
+
+    function deleteCurrentTopic() {
+      if (state.topics.length <= 1) return;
+      if (confirm(`Удалить тему «${state.topics[edTopicIdx].title}»?`)) {
+        state.topics.splice(edTopicIdx, 1);
+        edTopicIdx = Math.max(0, edTopicIdx - 1);
+        edQuestionIdx = 0;
+        edSubtopicIdx = 0;
+        saveState();
+        renderEditorSidebar();
+        loadEditorForm();
+        renderBoard();
+      }
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(state.topics, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'quiz_questions_backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importJsonBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed)) throw new Error('Неверный формат файла');
+          state.topics = parsed;
+          edTopicIdx = 0;
+          edQuestionIdx = 0;
+          edSubtopicIdx = 0;
+          saveState();
+          renderEditorSidebar();
+          loadEditorForm();
+          renderBoard();
+          alert('База вопросов успешно загружена!');
+        } catch (err) {
+          alert('Ошибка загрузки JSON: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function exportGameFile() {
+      const docClone = document.documentElement.cloneNode(true);
+      const scriptTags = docClone.querySelectorAll('script');
+      const mainScript = scriptTags[scriptTags.length - 1];
+      const serializedTopics = JSON.stringify(state.topics);
+      mainScript.textContent = mainScript.textContent.replace(
+        /const FULL_TOPICS_DATA = \[[\s\S]*?\];\s*\/\/ По умолчанию/,
+        `const FULL_TOPICS_DATA = ${serializedTopics};\n\n    // По умолчанию`
+      );
+      const fullHtml = '<!DOCTYPE html>\n' + docClone.outerHTML;
+      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Своя_Игра_Моя_версия.html';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function restoreDefaultQuestions() {
+      if (confirm('Вернуть исходные вопросы? Все ваши правки в конструкторе будут сброшены.')) {
+        state.topics = JSON.parse(JSON.stringify(FULL_TOPICS_DATA));
+        edTopicIdx = 0;
+        edQuestionIdx = 0;
+        edSubtopicIdx = 0;
+        saveState();
+        renderEditorSidebar();
+        loadEditorForm();
+        renderBoard();
+      }
+    }
+
+    function resetGame() {
+      if (confirm('Обнулить очки всех команд и открыть все ячейки?')) {
+        state.teams.forEach(t => t.score = 0);
+        state.topics.forEach(topic => topic.questions.forEach(q => q.played = false));
+        saveState();
+        renderScoreboard();
+        renderBoard();
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+
+    renderScoreboard();
+    renderBoard();
+  </script>
+</body>
+</html>
