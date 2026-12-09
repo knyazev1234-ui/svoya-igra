@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=t7WW-FlbPBvleBzyBwYwyRsC3bgMoQT82vKG4mqLbKvDK8qeN8hTCoccVrg_Db9ZYnUOETpqp-OSxGkwSVAhZ3FwfURZ1YGX83aUzjIsgf2w-bvZUd7BjlTErxIM7c1v7yimO5x-r7osbfaEHIvB71mJpiPxY2S1L8fX2bjqextjpBJmQrKXAt10gLuRXAasQ9tn8lq9UOllBp6OmovyA3DEqN2LRciiQYhMqHYb9I2sNHEU6IMjKJMYDdEwd9V3_mViUwcG3vHTfrAxLOK-7lxNv0cWyDFjZ8HdFVo5sPdLln5ZBvTovL_TKKy1MEVonFgiHGQIO51Bx3urUUT8IPMxAB93vtzKLWML7Zu6OUU" charset="UTF-8"></script><style>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=m8zdzBSE9sBX8HfOkjE2_hyMKA8rYHvYUL_eBgCy3hMpqnt4udnh0LvjM8LgQn8XvMCuR5yllO7yHlOHzOC3qrYnJHH4o3L6EfUcV_335gtaElfBj0P1Q5P-mzsDGh5biUaOa3lEaO0XGAxdwNmKqCAaUwXDxXJehy6TKS39jZ84fhQQS46nqWar0rL9w9zq6HkBHWHM6cjf1prBnGRs-dSrXUu10XChGw8h_Vawc6TsXkVz-f-HrUl856dtmOVJIMZ8jrJv2O_zfXnP4Xj57Q1NqTgLvQG-x1egcEZlkyMjmJzjerQcUTuymrqo4w9qObYj-JjV7BmObdSNdlOcwL7q7vBYYI26uPoBFhNcmKM" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBM1lXSm1PREUyTnpRNFlUTTNZalJrTURBd05qWXlNell3TnpWa09XVmxaVEF6TnpNeU5tUXpOR1F4TUdFMlpXSVNDeElIRU1mSTlfSFpCUmdCJmZpbGVuYW1lPXF1aXpfd2l0aF90ZWFtX2NvdW50XzItdjRfNi5odG1sJm9waT0xMDMxMzUwNTA"/><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -2331,35 +2331,42 @@
       return code;
     }
 
+    function generatePressId() {
+      return `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
     let buzzerState = loadBuzzerState();
     let peerInstance = null;
     let peerConnections = [];
     let hostPeerConn = null;
     let buzzerSessionStart = performance.now();
+    let lastHttpSendStatus = 'ожидание';
 
     function loadBuzzerState() {
       try {
         const raw = JSON.parse(localStorage.getItem(BUZZER_STORAGE_KEY));
         if (raw && raw.room) {
           return {
-            room: String(raw.room),
+            room: String(raw.room).toUpperCase(),
             seq: Number(raw.seq) || 0,
             presses: Array.isArray(raw.presses) ? raw.presses : []
           };
         }
       } catch (e) {}
       const fresh = { room: generateRoomCode(), seq: 0, presses: [] };
-      localStorage.setItem(BUZZER_STORAGE_KEY, JSON.stringify(fresh));
+      try { localStorage.setItem(BUZZER_STORAGE_KEY, JSON.stringify(fresh)); } catch (e) {}
       return fresh;
     }
 
-    function saveBuzzerState(broadcast = true) {
+    function saveBuzzerState(broadcast = true, syncMsg = null) {
       try {
         localStorage.setItem(BUZZER_STORAGE_KEY, JSON.stringify(buzzerState));
       } catch (e) {}
       if (broadcast) {
-        const msg = { type: 'BUZZER_SYNC', payload: buzzerState };
-        if (bcChannel) bcChannel.postMessage(msg);
+        const msg = syncMsg || { type: 'BUZZER_SYNC', payload: buzzerState };
+        if (bcChannel) {
+          try { bcChannel.postMessage(msg); } catch (e) {}
+        }
         sendPeerMessage(msg);
       }
       renderBuzzerLiveBar();
@@ -2371,34 +2378,84 @@
     let relayPollTimer = null;
     let activeRelayRoom = '';
     const seenRelayIds = new Set();
+    const seenPressIds = new Set();
 
     function getRelayTopic(roomCode) {
-      return `svoya-quiz-v4-${String(roomCode || '').trim().toUpperCase()}`;
+      const clean = String(roomCode || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      return clean ? `svoya-quiz-v4-${clean}` : '';
     }
 
-    function sendRelayHttp(msg) {
+    function updateSyncStatusLabel(text, isError = false) {
+      const st = document.getElementById('qrSyncStatus');
+      if (st) {
+        st.textContent = text;
+        st.style.color = isError ? '#ff6b6b' : 'var(--accent-cyan)';
+      }
+    }
+
+    function sendRelayHttp(msg, onResult = null) {
+      const topic = getRelayTopic(buzzerState.room);
+      if (!topic) {
+        if (onResult) onResult(false, 'Нет кода комнаты');
+        return;
+      }
       try {
-        const topic = getRelayTopic(buzzerState.room);
-        if (!topic || topic.endsWith('-')) return;
         const envelope = {
           _rid: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           _src: isBuzzerModeActive() ? 'mobile' : 'host',
+          _room: buzzerState.room,
           data: msg
         };
-        if (envelope._rid) seenRelayIds.add(envelope._rid);
+        seenRelayIds.add(envelope._rid);
+        if (seenRelayIds.size > 800) seenRelayIds.clear();
+
         fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
           body: JSON.stringify(envelope),
           keepalive: true
-        }).catch(() => {});
-      } catch (e) {}
+        })
+          .then(res => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            lastHttpSendStatus = `OK (${new Date().toLocaleTimeString('ru-RU', { hour12: false })})`;
+            if (onResult) onResult(true, lastHttpSendStatus);
+          })
+          .catch(err => {
+            lastHttpSendStatus = `Ошибка сети (${err && err.message ? err.message : 'fetch'})`;
+            updateSyncStatusLabel(`• Ошибка канала связи: ${lastHttpSendStatus}`, true);
+            if (onResult) onResult(false, lastHttpSendStatus);
+          });
+      } catch (e) {
+        lastHttpSendStatus = 'Ошибка отправки';
+        if (onResult) onResult(false, lastHttpSendStatus);
+      }
+    }
+
+    function processRelayRawLine(line) {
+      if (!line || !line.trim()) return;
+      try {
+        const outer = JSON.parse(line);
+        if (outer && outer.event && outer.event !== 'message') return;
+        const payloadStr = outer && typeof outer.message === 'string' ? outer.message : line;
+        const envelope = JSON.parse(payloadStr);
+        if (!envelope || !envelope._rid || seenRelayIds.has(envelope._rid)) return;
+        seenRelayIds.add(envelope._rid);
+        if (seenRelayIds.size > 800) seenRelayIds.clear();
+
+        if (envelope._room && String(envelope._room).toUpperCase() !== buzzerState.room) return;
+
+        const myRole = isBuzzerModeActive() ? 'mobile' : 'host';
+        if (envelope._src === myRole) return;
+        if (envelope.data) {
+          handleIncomingBuzzerMsg(envelope.data);
+        }
+      } catch (err) {}
     }
 
     function initHttpRelaySync() {
       const topic = getRelayTopic(buzzerState.room);
-      if (!topic || topic.endsWith('-')) return;
-      if (activeRelayRoom === topic && relayEventSource) return;
+      if (!topic) return;
+      if (activeRelayRoom === topic && relayPollTimer) return;
 
       activeRelayRoom = topic;
       if (relayEventSource) {
@@ -2410,44 +2467,32 @@
         relayPollTimer = null;
       }
 
+      updateSyncStatusLabel(`• Подключение к облаку (${buzzerState.room})...`, false);
+
       try {
-        const url = `https://ntfy.sh/${encodeURIComponent(topic)}/sse`;
-        const es = new EventSource(url);
+        const sseUrl = `https://ntfy.sh/${encodeURIComponent(topic)}/sse`;
+        const es = new EventSource(sseUrl);
         relayEventSource = es;
+        es.onopen = () => {
+          updateSyncStatusLabel(`• Облачный канал подключён (комната ${buzzerState.room})`, false);
+        };
         es.onmessage = (ev) => {
           processRelayRawLine(ev.data);
         };
         es.onerror = () => {
-          const st = document.getElementById('qrSyncStatus');
-          if (st && (!peerInstance || !peerInstance.open)) {
-            st.textContent = '• Облачный канал (опрос каждые 1.2 сек)';
+          if (!peerInstance || !peerInstance.open) {
+            updateSyncStatusLabel('• Резервный опрос каждые 0.8 сек', false);
           }
         };
       } catch (e) {}
 
-      const processRelayRawLine = (line) => {
-        if (!line || !line.trim()) return;
-        try {
-          const outer = JSON.parse(line);
-          if (outer && outer.event && outer.event !== 'message') return;
-          const payloadStr = outer && typeof outer.message === 'string' ? outer.message : line;
-          const envelope = JSON.parse(payloadStr);
-          if (!envelope || !envelope._rid || seenRelayIds.has(envelope._rid)) return;
-          seenRelayIds.add(envelope._rid);
-          if (seenRelayIds.size > 500) seenRelayIds.clear();
-
-          const myRole = isBuzzerModeActive() ? 'mobile' : 'host';
-          if (envelope._src === myRole) return;
-          if (envelope.data) {
-            handleIncomingBuzzerMsg(envelope.data);
-          }
-        } catch (err) {}
-      };
-
       const pollOnce = () => {
         if (activeRelayRoom !== topic) return;
-        fetch(`https://ntfy.sh/${encodeURIComponent(topic)}/json?poll=1&since=2m`, { cache: 'no-store' })
-          .then(r => r.ok ? r.text() : '')
+        fetch(`https://ntfy.sh/${encodeURIComponent(topic)}/json?poll=1&since=5m`, { cache: 'no-store' })
+          .then(r => {
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return r.text();
+          })
           .then(txt => {
             if (!txt) return;
             txt.split('\n').forEach(processRelayRawLine);
@@ -2456,17 +2501,17 @@
       };
 
       pollOnce();
-      relayPollTimer = setInterval(pollOnce, 1200);
+      relayPollTimer = setInterval(pollOnce, 800);
     }
 
-    function sendPeerMessage(msg) {
+    function sendPeerMessage(msg, onHttpResult = null) {
       peerConnections.forEach(conn => {
         try { if (conn.open) conn.send(msg); } catch (e) {}
       });
       if (hostPeerConn && hostPeerConn.open) {
         try { hostPeerConn.send(msg); } catch (e) {}
       }
-      sendRelayHttp(msg);
+      sendRelayHttp(msg, onHttpResult);
     }
 
     function initPeerSync() {
@@ -2492,18 +2537,11 @@
         };
         peerInstance = peerId ? new Peer(peerId, peerOpts) : new Peer(peerOpts);
         peerInstance.on('open', () => {
-          const st = document.getElementById('qrSyncStatus');
-          if (st) st.textContent = '• BroadcastChannel + PeerJS активны';
+          updateSyncStatusLabel(`• P2P + Облако активны (${buzzerState.room})`, false);
           if (isMobileMode) {
             hostPeerConn = peerInstance.connect(basePeerId, { reliable: true });
             hostPeerConn.on('open', () => {
               updateMobileBuzzerUI();
-              const myPress = buzzerState.presses.find(p => p.teamIdx === getCurrentMobileTeamIdx());
-              if (myPress) {
-                try {
-                  hostPeerConn.send({ type: 'BUZZ_PRESS', teamIdx: myPress.teamIdx, playerName: myPress.playerName || '' });
-                } catch (e) {}
-              }
             });
             hostPeerConn.on('data', handleIncomingBuzzerMsg);
           }
@@ -2518,24 +2556,83 @@
       } catch (e) {}
     }
 
+    function applyPressEntry(rawEntry) {
+      if (!rawEntry) return false;
+      const pressId = rawEntry.pressId || `${rawEntry.teamIdx}_${rawEntry._ts || Date.now()}`;
+      if (seenPressIds.has(pressId)) return false;
+      seenPressIds.add(pressId);
+      if (seenPressIds.size > 1000) seenPressIds.clear();
+
+      const parsed = parseInt(rawEntry.teamIdx, 10);
+      const idx = isNaN(parsed) ? 0 : Math.max(0, Math.min(11, parsed));
+      const team = ensureTeamSlotForIndex(idx);
+      if (!team) return false;
+
+      if (buzzerState.presses.some(p => p.teamIdx === idx)) return false;
+
+      const nowPerf = performance.now();
+      const nowEpoch = typeof rawEntry._ts === 'number' ? rawEntry._ts : Date.now();
+      const firstEntry = buzzerState.presses[0];
+      let deltaMs = 0;
+      if (firstEntry) {
+        if (typeof firstEntry._ts === 'number' && !isNaN(firstEntry._ts)) {
+          deltaMs = Math.max(1, Math.round(nowEpoch - firstEntry._ts));
+        } else if (typeof firstEntry._perf === 'number' && !isNaN(firstEntry._perf)) {
+          deltaMs = Math.max(1, Math.round(nowPerf - firstEntry._perf));
+        } else {
+          deltaMs = 1;
+        }
+      }
+
+      buzzerState.seq += 1;
+      const entry = {
+        pressId,
+        order: buzzerState.seq,
+        teamIdx: idx,
+        teamName: team.name,
+        color: team.color || '#ffd166',
+        playerName: (rawEntry.playerName || '').trim(),
+        deltaMs,
+        timeLabel: rawEntry.timeLabel || new Date(nowEpoch).toLocaleTimeString('ru-RU', { hour12: false }),
+        _perf: nowPerf,
+        _ts: nowEpoch
+      };
+
+      buzzerState.presses.push(entry);
+      buzzerState.presses.sort((a, b) => a.order - b.order);
+      return true;
+    }
+
     function handleIncomingBuzzerMsg(msg) {
       if (!msg || typeof msg !== 'object') return;
-      if (msg.type === 'BUZZER_SYNC' && msg.payload) {
-        if (msg.payload.room === buzzerState.room) {
-          buzzerState = {
-            room: msg.payload.room,
-            seq: Math.max(buzzerState.seq, Number(msg.payload.seq) || 0),
-            presses: Array.isArray(msg.payload.presses) ? msg.payload.presses : []
-          };
-          localStorage.setItem(BUZZER_STORAGE_KEY, JSON.stringify(buzzerState));
-          renderBuzzerLiveBar();
-          highlightFirstTeamCard();
-          updateMobileBuzzerUI();
+      if (msg.type === 'BUZZ_PRESS' && msg.entry) {
+        if (msg.room && String(msg.room).toUpperCase() !== buzzerState.room) return;
+        const added = applyPressEntry(msg.entry);
+        if (added) {
+          saveBuzzerState(false);
         }
       } else if (msg.type === 'BUZZ_PRESS' && msg.teamIdx !== undefined) {
-        recordTeamPress(msg.teamIdx, msg.playerName || '');
+        const added = applyPressEntry({
+          pressId: msg.pressId || generatePressId(),
+          teamIdx: msg.teamIdx,
+          playerName: msg.playerName || '',
+          _ts: msg._ts || Date.now()
+        });
+        if (added) {
+          saveBuzzerState(false);
+        }
       } else if (msg.type === 'BUZZ_RESET') {
         resetBuzzerRound(false);
+      } else if (msg.type === 'BUZZER_SYNC' && msg.payload) {
+        if (String(msg.payload.room || '').toUpperCase() === buzzerState.room && Array.isArray(msg.payload.presses)) {
+          let changed = false;
+          msg.payload.presses.forEach(p => {
+            if (applyPressEntry(p)) changed = true;
+          });
+          if (changed) {
+            saveBuzzerState(false);
+          }
+        }
       }
     }
 
@@ -2547,8 +2644,8 @@
       if (ev.key === BUZZER_STORAGE_KEY && ev.newValue) {
         try {
           const parsed = JSON.parse(ev.newValue);
-          if (parsed && parsed.room === buzzerState.room) {
-            buzzerState = parsed;
+          if (parsed && String(parsed.room || '').toUpperCase() === buzzerState.room && Array.isArray(parsed.presses)) {
+            parsed.presses.forEach(p => applyPressEntry(p));
             renderBuzzerLiveBar();
             highlightFirstTeamCard();
             updateMobileBuzzerUI();
@@ -2574,58 +2671,60 @@
       return state.teams[idx];
     }
 
-    function recordTeamPress(teamIdx, playerName = '') {
+    function recordTeamPress(teamIdx, playerName = '', onSent = null) {
       const parsed = parseInt(teamIdx, 10);
       const idx = isNaN(parsed) ? 0 : Math.max(0, Math.min(11, parsed));
       const team = ensureTeamSlotForIndex(idx);
       if (!team) return;
 
-      // Не допускаем дублирующего нажатия от той же команды в текущем раунде
-      if (buzzerState.presses.some(p => p.teamIdx === idx)) return;
-
-      const nowPerf = performance.now();
       const nowEpoch = Date.now();
-      const firstEntry = buzzerState.presses[0];
-      let deltaMs = 0;
-      if (firstEntry) {
-        if (typeof firstEntry._perf === 'number' && !isNaN(firstEntry._perf)) {
-          deltaMs = Math.max(1, Math.round(nowPerf - firstEntry._perf));
-        } else if (typeof firstEntry._ts === 'number' && !isNaN(firstEntry._ts)) {
-          deltaMs = Math.max(1, Math.round(nowEpoch - firstEntry._ts));
-        } else {
-          deltaMs = 1;
-        }
-      }
-
-      buzzerState.seq += 1;
-      const entry = {
-        order: buzzerState.seq,
+      const pressEntry = {
+        pressId: generatePressId(),
         teamIdx: idx,
         teamName: team.name,
         color: team.color || '#ffd166',
         playerName: (playerName || '').trim(),
-        deltaMs,
-        timeLabel: new Date().toLocaleTimeString('ru-RU', { hour12: false }),
-        _perf: nowPerf,
+        timeLabel: new Date(nowEpoch).toLocaleTimeString('ru-RU', { hour12: false }),
         _ts: nowEpoch
       };
 
-      buzzerState.presses.push(entry);
-      buzzerState.presses.sort((a, b) => a.order - b.order);
+      // Всегда записываем локально (если ещё не нажимала эта команда) и отправляем событие BUZZ_PRESS
+      applyPressEntry(pressEntry);
+      try {
+        localStorage.setItem(BUZZER_STORAGE_KEY, JSON.stringify(buzzerState));
+      } catch (e) {}
+      renderBuzzerLiveBar();
+      highlightFirstTeamCard();
+      updateMobileBuzzerUI();
 
-      if (isBuzzerModeActive() && hostPeerConn && hostPeerConn.open) {
-        hostPeerConn.send({ type: 'BUZZ_PRESS', teamIdx: idx, playerName: entry.playerName });
+      const pressMsg = {
+        type: 'BUZZ_PRESS',
+        room: buzzerState.room,
+        entry: pressEntry
+      };
+
+      if (bcChannel) {
+        try { bcChannel.postMessage(pressMsg); } catch (e) {}
       }
-      saveBuzzerState(true);
+      peerConnections.forEach(conn => {
+        try { if (conn.open) conn.send(pressMsg); } catch (e) {}
+      });
+      if (hostPeerConn && hostPeerConn.open) {
+        try { hostPeerConn.send(pressMsg); } catch (e) {}
+      }
+      sendRelayHttp(pressMsg, onSent);
     }
 
     function resetBuzzerRound(broadcast = true) {
       buzzerState.seq = 0;
       buzzerState.presses = [];
+      seenPressIds.clear();
       buzzerSessionStart = performance.now();
       if (broadcast) {
-        const msg = { type: 'BUZZ_RESET' };
-        if (bcChannel) bcChannel.postMessage(msg);
+        const msg = { type: 'BUZZ_RESET', room: buzzerState.room };
+        if (bcChannel) {
+          try { bcChannel.postMessage(msg); } catch (e) {}
+        }
         sendPeerMessage(msg);
       }
       saveBuzzerState(false);
@@ -2633,7 +2732,8 @@
 
     function regenerateRoomCode() {
       buzzerState = { room: generateRoomCode(), seq: 0, presses: [] };
-      saveBuzzerState(true);
+      seenPressIds.clear();
+      saveBuzzerState(false);
       initPeerSync();
       renderQrBuzzerModal();
     }
@@ -2642,8 +2742,9 @@
       const available = state.teams
         .map((_, i) => i)
         .filter(i => !buzzerState.presses.some(p => p.teamIdx === i));
-      if (!available.length) return;
-      const pick = available[Math.floor(Math.random() * available.length)];
+      const pool = available.length ? available : state.teams.map((_, i) => i);
+      if (!pool.length) return;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
       recordTeamPress(pick, 'Тест');
     }
 
@@ -2691,7 +2792,7 @@
       if (loc && (loc.protocol === 'http:' || loc.protocol === 'https:')) {
         return `${loc.origin}${loc.pathname}`;
       }
-      return 'https://knyazev1234-ui.github.io/svoya-igra/quiz_with_team_count_2.html';
+      return 'https://knyazev1234-ui.github.io/svoya-igra/';
     }
 
     function autoFillBaseUrl() {
@@ -2712,13 +2813,11 @@
 
     function buildTeamBuzzerUrl(teamIdx) {
       const baseRaw = (document.getElementById('qrBaseUrlInput')?.value || getDefaultBaseUrl()).trim();
-      const cleanBase = baseRaw || 'https://knyazev1234-ui.github.io/svoya-igra/quiz_with_team_count_2.html';
+      const cleanBase = baseRaw || 'https://knyazev1234-ui.github.io/svoya-igra/';
       const sep = cleanBase.includes('?') ? '&' : '?';
-      // Короткая ссылка без лишней кириллицы: QR-код будет крупнее и легче сканируется камерой
       return `${cleanBase}${sep}buzzer=1&room=${encodeURIComponent(buzzerState.room)}&team=${teamIdx}#buzzerView`;
     }
 
-    // Надежный генератор QR-кодов с использованием qrcodejs и резервным чистым JS-генератором
     function drawQrIntoElement(container, text, size = 160) {
       container.innerHTML = '';
       if (typeof QRCode !== 'undefined') {
@@ -2735,7 +2834,6 @@
         } catch (e) {}
       }
 
-      // Резервный чистый JS-генератор QR (версии 1..10, байтовый режим, маска 0, ECC L)
       const fallbackCanvas = renderFallbackQrCanvas(text, size);
       if (fallbackCanvas) {
         container.appendChild(fallbackCanvas);
@@ -2744,13 +2842,11 @@
       }
     }
 
-    // Чистый JS QR-генератор (без внешних зависимостей, поддержка до ~250 байт)
     function renderFallbackQrCanvas(text, size = 160) {
       try {
         const bytes = new TextEncoder().encode(text);
         if (!bytes.length || bytes.length > 240) return null;
 
-        // Подбираем подходящую версию QR (1..10) для byte mode + ECC L
         const capacitiesL = [0, 17, 32, 53, 78, 106, 134, 154, 192, 230, 271];
         let ver = 1;
         while (ver <= 10 && bytes.length > capacitiesL[ver]) ver++;
@@ -2784,14 +2880,12 @@
         drawFinder(0, n - 7);
         drawFinder(n - 7, 0);
 
-        // Timing patterns
         for (let i = 8; i < n - 8; i++) {
           setFunc(6, i, i % 2 === 0);
           setFunc(i, 6, i % 2 === 0);
         }
         setFunc(ver * 4 + 9, 8, true);
 
-        // Reserve format info cells
         for (let i = 0; i < 8; i++) {
           if (i !== 6) {
             isFunction[8][i] = true;
@@ -2803,7 +2897,6 @@
           isFunction[n - 1 - i][8] = true;
         }
 
-        // Build bit stream: mode 0100 (4 bits) + length (8 bits) + data + terminator
         const bits = [];
         const pushBits = (val, len) => {
           for (let b = len - 1; b >= 0; b--) bits.push((val >> b) & 1);
@@ -2825,7 +2918,6 @@
           padIdx++;
         }
 
-        // Reed-Solomon over GF(256) with primitive poly 0x11d
         const gfExp = new Array(512).fill(0);
         const gfLog = new Array(256).fill(0);
         let x = 1;
@@ -2909,7 +3001,6 @@
           for (let k = l - 1; k >= 0; k--) arr.push((v >> k) & 1);
         }
 
-        // Place bits in upward/downward 2-column zig-zag
         let bitPtr = 0;
         let dirUp = true;
         for (let c = n - 1; c >= 1; c -= 2) {
@@ -2920,7 +3011,6 @@
               const cc = c - dc;
               if (!isFunction[r][cc]) {
                 const rawBit = bitPtr < finalStream.length ? finalStream[bitPtr++] : 0;
-                // Mask 0: (r + c) % 2 === 0
                 const masked = ((r + cc) % 2 === 0) ? (rawBit ^ 1) : rawBit;
                 grid[r][cc] = masked === 1;
               }
@@ -2929,7 +3019,6 @@
           dirUp = !dirUp;
         }
 
-        // Format bits for ECC L (01) and Mask 0 (000) -> 01000 -> BCH (1335) -> 0x5412
         const fmtData = 0b01000;
         let rem = fmtData << 10;
         const poly = 0b10100110111;
@@ -3097,7 +3186,7 @@
 
     function triggerMobileBuzz(ev) {
       const now = Date.now();
-      if (now - lastMobileBuzzTime < 150) return;
+      if (now - lastMobileBuzzTime < 200) return;
       lastMobileBuzzTime = now;
 
       const teamIdx = getCurrentMobileTeamIdx();
@@ -3105,14 +3194,6 @@
 
       try {
         if (navigator.vibrate) navigator.vibrate(60);
-      } catch (e) {}
-
-      recordTeamPress(teamIdx, pName);
-
-      try {
-        if (hostPeerConn && hostPeerConn.open) {
-          hostPeerConn.send({ type: 'BUZZ_PRESS', teamIdx, playerName: pName });
-        }
       } catch (e) {}
 
       const btnEl = document.getElementById('mbPressBtn');
@@ -3127,18 +3208,25 @@
           }
         }, 350);
       }
+
+      const tLabel = new Date().toLocaleTimeString('ru-RU', { hour12: false });
       if (statusEl) {
-        const tLabel = new Date().toLocaleTimeString('ru-RU', { hour12: false });
-        statusEl.innerHTML = `<strong style="color:#06d6a0;">✓ НАЖАТИЕ ЗАФИКСИРОВАНО!</strong> (${tLabel})<br/><span style="font-size:0.82rem; opacity:0.85;">Отправлено на экран ведущего (комната ${buzzerState.room})</span>`;
+        statusEl.innerHTML = `<strong style="color:#ffd166;">⏳ Отправка нажатия...</strong> (${tLabel})<br/><span style="font-size:0.82rem; opacity:0.85;">Комната ${buzzerState.room}</span>`;
       }
+
+      recordTeamPress(teamIdx, pName, (ok, info) => {
+        if (!statusEl) return;
+        if (ok) {
+          statusEl.innerHTML = `<strong style="color:#06d6a0;">✓ ОТПРАВЛЕНО НА ЭКРАН ВЕДУЩЕГО!</strong> (${tLabel})<br/><span style="font-size:0.82rem; opacity:0.85;">Комната ${buzzerState.room} • ${info}</span>`;
+        } else {
+          statusEl.innerHTML = `<strong style="color:#ff6b6b;">✕ ОШИБКА ОТПРАВКИ!</strong> (${info})<br/><span style="font-size:0.82rem; opacity:0.85;">Проверьте интернет/доступ к ntfy.sh и нажмите ещё раз</span>`;
+        }
+      });
     }
 
     (function bindMobileBuzzButton() {
       const btn = document.getElementById('mbPressBtn');
       if (!btn) return;
-      btn.addEventListener('pointerdown', (e) => {
-        triggerMobileBuzz(e);
-      });
       btn.addEventListener('click', (e) => {
         triggerMobileBuzz(e);
       });
@@ -3167,13 +3255,12 @@
       const myPress = buzzerState.presses.find(p => p.teamIdx === teamIdx);
       const firstPress = buzzerState.presses[0];
 
-      // Кнопка всегда доступна для нажатия, чтобы игрок не застревал при рассинхроне состояния
       if (btnEl) {
         btnEl.disabled = false;
         btnEl.textContent = myPress ? 'НАЖАТО! (НАЖМИТЕ ЕЩЁ РАЗ ПРИ НУЖДЕ)' : 'НАЖАТЬ ДЛЯ ОТВЕТА!';
       }
 
-      const connState = (hostPeerConn && hostPeerConn.open) ? 'Связь с ведущим: онлайн' : 'Связь: локальная / подключается...';
+      const connState = `Канал: ${lastHttpSendStatus}`;
 
       if (!statusEl) return;
       if (myPress && myPress.teamIdx === firstPress?.teamIdx) {
@@ -3198,8 +3285,12 @@
     function checkAndInitMobileBuzzerView() {
       const qRoom = getQueryParam('room');
       if (qRoom && qRoom.trim()) {
-        buzzerState.room = qRoom.trim().toUpperCase();
-        saveBuzzerState(false);
+        const nextRoom = qRoom.trim().toUpperCase();
+        if (buzzerState.room !== nextRoom) {
+          buzzerState = { room: nextRoom, seq: 0, presses: [] };
+          seenPressIds.clear();
+          saveBuzzerState(false);
+        }
       }
       const savedName = localStorage.getItem('svoya_v4_buzzer_player_name') || '';
       const nameInput = document.getElementById('mbPlayerName');
