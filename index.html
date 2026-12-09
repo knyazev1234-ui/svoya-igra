@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=DvudcaCIDcb3kd_hhfooBNUDDOM-Xf4zHcfflSWkD6M6n-gZfcTm4zB2Uu1S6YKe9lebbbzTIZOraGmO-O7Xks2d6qnItMOA0qsh3bYruKtWAy17uRgUW5hfziufvA_T7DDhW6Fk-tiiWvMgEqTRMckfyeN_fs3Ctv9mr6Sl30CB0hF-c6WghlJpKaxDO1IH3LI4DZfV8HzfVmEipb9F6N_pACGSqVite_Hc0HC5b3klXbJgeQ_J1ZH9qEKfU2bHUTEapT3kZAQ6OfeOBYmbFKYhbaJYJiJuM4FxZYTgyCGbqZELPf5Dzi4zmBHC1-BLxDXh-fZkr8TXO3OEDT_rCQ" charset="UTF-8"></script><style>
+  <style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -847,7 +847,7 @@
       flex: 1;
       min-height: 220px;
       border-radius: 24px;
-      font-size: 2rem;
+      font-size: 1.85rem;
       font-weight: 900;
       letter-spacing: 0.03em;
       background: linear-gradient(145deg, #ffd166, #f4a261);
@@ -855,6 +855,14 @@
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
       border: 3px solid rgba(255, 255, 255, 0.35);
       text-transform: uppercase;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .buzzer-big-btn:active {
+      transform: scale(0.98);
+      filter: brightness(1.08);
     }
 
     .buzzer-big-btn:disabled {
@@ -2379,12 +2387,30 @@
           peerInstance.destroy();
           peerInstance = null;
         }
-        peerInstance = peerId ? new Peer(peerId) : new Peer();
+        const peerOpts = {
+          debug: 0,
+          config: {
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:stun1.l.google.com:19302' }
+            ]
+          }
+        };
+        peerInstance = peerId ? new Peer(peerId, peerOpts) : new Peer(peerOpts);
         peerInstance.on('open', () => {
           const st = document.getElementById('qrSyncStatus');
           if (st) st.textContent = '• BroadcastChannel + PeerJS активны';
           if (isMobileMode) {
-            hostPeerConn = peerInstance.connect(basePeerId);
+            hostPeerConn = peerInstance.connect(basePeerId, { reliable: true });
+            hostPeerConn.on('open', () => {
+              updateMobileBuzzerUI();
+              const myPress = buzzerState.presses.find(p => p.teamIdx === getCurrentMobileTeamIdx());
+              if (myPress) {
+                try {
+                  hostPeerConn.send({ type: 'BUZZ_PRESS', teamIdx: myPress.teamIdx, playerName: myPress.playerName || '' });
+                } catch (e) {}
+              }
+            });
             hostPeerConn.on('data', handleIncomingBuzzerMsg);
           }
         });
@@ -2437,9 +2463,27 @@
       }
     });
 
+    function ensureTeamSlotForIndex(idx) {
+      while (state.teams.length <= idx && state.teams.length < 12) {
+        state.teams.push(makeTeamSlot(state.teams.length));
+      }
+      if (!state.teams[idx]) {
+        const preset = TEAM_PRESETS[idx % TEAM_PRESETS.length];
+        return {
+          id: idx,
+          name: preset ? preset.name : `Команда ${idx + 1}`,
+          score: 0,
+          colorClass: preset ? preset.colorClass : 'team-blue',
+          color: preset ? preset.color : '#0077b6'
+        };
+      }
+      return state.teams[idx];
+    }
+
     function recordTeamPress(teamIdx, playerName = '') {
-      const idx = Math.max(0, Math.min(state.teams.length - 1, Number(teamIdx) || 0));
-      const team = state.teams[idx];
+      const parsed = parseInt(teamIdx, 10);
+      const idx = isNaN(parsed) ? 0 : Math.max(0, Math.min(11, parsed));
+      const team = ensureTeamSlotForIndex(idx);
       if (!team) return;
 
       // Не допускаем дублирующего нажатия от той же команды в текущем раунде
@@ -2938,18 +2982,30 @@
       } catch (e) {}
     }
 
+    function getCurrentMobileTeamIdx() {
+      const raw = getQueryParam('team');
+      const parsed = parseInt(raw === null ? '0' : raw, 10);
+      return isNaN(parsed) ? 0 : Math.max(0, Math.min(11, parsed));
+    }
+
     function triggerMobileBuzz() {
-      const teamIdx = Math.max(0, Math.min(state.teams.length - 1, parseInt(getQueryParam('team') || '0', 10) || 0));
+      const teamIdx = getCurrentMobileTeamIdx();
       const pName = document.getElementById('mbPlayerName')?.value || '';
       recordTeamPress(teamIdx, pName);
+      // Повторно отправляем через PeerJS, если соединение открылось чуть позже нажатия
+      if (hostPeerConn && hostPeerConn.open) {
+        try {
+          hostPeerConn.send({ type: 'BUZZ_PRESS', teamIdx, playerName: (pName || '').trim() });
+        } catch (e) {}
+      }
     }
 
     function updateMobileBuzzerUI() {
       const screen = document.getElementById('mobileBuzzerScreen');
       if (!screen || !screen.classList.contains('active')) return;
 
-      const teamIdx = Math.max(0, Math.min(state.teams.length - 1, parseInt(getQueryParam('team') || '0', 10) || 0));
-      const team = state.teams[teamIdx] || state.teams[0];
+      const teamIdx = getCurrentMobileTeamIdx();
+      const team = ensureTeamSlotForIndex(teamIdx);
       const topCard = document.getElementById('mbTeamCard');
       const nameEl = document.getElementById('mbTeamName');
       const roomEl = document.getElementById('mbRoomCode');
@@ -2967,17 +3023,23 @@
       const myPress = buzzerState.presses.find(p => p.teamIdx === teamIdx);
       const firstPress = buzzerState.presses[0];
 
-      if (btnEl) btnEl.disabled = Boolean(myPress);
+      // Кнопка всегда доступна для нажатия, чтобы игрок не застревал при рассинхроне состояния
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = myPress ? 'НАЖАТО! (НАЖМИТЕ ЕЩЁ РАЗ ПРИ НУЖДЕ)' : 'НАЖАТЬ ДЛЯ ОТВЕТА!';
+      }
+
+      const connState = (hostPeerConn && hostPeerConn.open) ? 'Связь с ведущим: онлайн' : 'Связь: локальная / подключается...';
 
       if (!statusEl) return;
       if (myPress && myPress.teamIdx === firstPress?.teamIdx) {
-        statusEl.innerHTML = `<strong style="color:#06d6a0;">🏆 ВЫ НАЖАЛИ ПЕРВЫМ!</strong><br/>Позиция #1 • Время: ${myPress.timeLabel}`;
+        statusEl.innerHTML = `<strong style="color:#06d6a0;">🏆 ВЫ НАЖАЛИ ПЕРВЫМ!</strong><br/>Позиция #1 • Время: ${myPress.timeLabel}<br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
       } else if (myPress) {
-        statusEl.innerHTML = `<strong style="color:#ffd166;">Нажато (#${myPress.order}, +${myPress.deltaMs} мс)</strong><br/>Первый нажал: <strong>${firstPress.teamName}</strong>`;
+        statusEl.innerHTML = `<strong style="color:#ffd166;">Нажато (#${myPress.order}, +${myPress.deltaMs} мс)</strong><br/>Первый нажал: <strong>${firstPress.teamName}</strong><br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
       } else if (firstPress) {
-        statusEl.innerHTML = `Первый нажал: <strong style="color:#ffd166;">${firstPress.teamName}</strong> (${firstPress.timeLabel}). Ожидайте сброса раунда.`;
+        statusEl.innerHTML = `Первый нажал: <strong style="color:#ffd166;">${firstPress.teamName}</strong> (${firstPress.timeLabel}).<br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
       } else {
-        statusEl.textContent = 'Готов к нажатию. Нажмите кнопку первым, чтобы занять очередь!';
+        statusEl.innerHTML = `Готов к нажатию. Нажмите кнопку первым, чтобы занять очередь!<br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
       }
     }
 
@@ -3011,9 +3073,19 @@
 
     window.addEventListener('hashchange', checkAndInitMobileBuzzerView);
 
-    renderScoreboard();
-    renderBoard();
-    checkAndInitMobileBuzzerView();
+    if (isBuzzerModeActive()) {
+      const screen = document.getElementById('mobileBuzzerScreen');
+      if (screen) screen.classList.add('active');
+      checkAndInitMobileBuzzerView();
+      setTimeout(() => {
+        renderScoreboard();
+        renderBoard();
+      }, 0);
+    } else {
+      renderScoreboard();
+      renderBoard();
+      checkAndInitMobileBuzzerView();
+    }
   </script>
 </body>
 </html>
