@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <style>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=t7WW-FlbPBvleBzyBwYwyRsC3bgMoQT82vKG4mqLbKvDK8qeN8hTCoccVrg_Db9ZYnUOETpqp-OSxGkwSVAhZ3FwfURZ1YGX83aUzjIsgf2w-bvZUd7BjlTErxIM7c1v7yimO5x-r7osbfaEHIvB71mJpiPxY2S1L8fX2bjqextjpBJmQrKXAt10gLuRXAasQ9tn8lq9UOllBp6OmovyA3DEqN2LRciiQYhMqHYb9I2sNHEU6IMjKJMYDdEwd9V3_mViUwcG3vHTfrAxLOK-7lxNv0cWyDFjZ8HdFVo5sPdLln5ZBvTovL_TKKy1MEVonFgiHGQIO51Bx3urUUT8IPMxAB93vtzKLWML7Zu6OUU" charset="UTF-8"></script><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -2368,6 +2368,7 @@
     }
 
     let relayEventSource = null;
+    let relayPollTimer = null;
     let activeRelayRoom = '';
     const seenRelayIds = new Set();
 
@@ -2387,6 +2388,7 @@
         if (envelope._rid) seenRelayIds.add(envelope._rid);
         fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
           method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
           body: JSON.stringify(envelope),
           keepalive: true
         }).catch(() => {});
@@ -2403,34 +2405,58 @@
         try { relayEventSource.close(); } catch (e) {}
         relayEventSource = null;
       }
+      if (relayPollTimer) {
+        clearInterval(relayPollTimer);
+        relayPollTimer = null;
+      }
 
       try {
         const url = `https://ntfy.sh/${encodeURIComponent(topic)}/sse`;
         const es = new EventSource(url);
         relayEventSource = es;
         es.onmessage = (ev) => {
-          try {
-            const outer = JSON.parse(ev.data);
-            const payloadStr = outer && outer.message ? outer.message : ev.data;
-            const envelope = JSON.parse(payloadStr);
-            if (!envelope || !envelope._rid || seenRelayIds.has(envelope._rid)) return;
-            seenRelayIds.add(envelope._rid);
-            if (seenRelayIds.size > 500) seenRelayIds.clear();
-
-            const myRole = isBuzzerModeActive() ? 'mobile' : 'host';
-            if (envelope._src === myRole) return;
-            if (envelope.data) {
-              handleIncomingBuzzerMsg(envelope.data);
-            }
-          } catch (err) {}
+          processRelayRawLine(ev.data);
         };
         es.onerror = () => {
           const st = document.getElementById('qrSyncStatus');
           if (st && (!peerInstance || !peerInstance.open)) {
-            st.textContent = '• Ожидание сети (HTTP-ретранслятор)';
+            st.textContent = '• Облачный канал (опрос каждые 1.2 сек)';
           }
         };
       } catch (e) {}
+
+      const processRelayRawLine = (line) => {
+        if (!line || !line.trim()) return;
+        try {
+          const outer = JSON.parse(line);
+          if (outer && outer.event && outer.event !== 'message') return;
+          const payloadStr = outer && typeof outer.message === 'string' ? outer.message : line;
+          const envelope = JSON.parse(payloadStr);
+          if (!envelope || !envelope._rid || seenRelayIds.has(envelope._rid)) return;
+          seenRelayIds.add(envelope._rid);
+          if (seenRelayIds.size > 500) seenRelayIds.clear();
+
+          const myRole = isBuzzerModeActive() ? 'mobile' : 'host';
+          if (envelope._src === myRole) return;
+          if (envelope.data) {
+            handleIncomingBuzzerMsg(envelope.data);
+          }
+        } catch (err) {}
+      };
+
+      const pollOnce = () => {
+        if (activeRelayRoom !== topic) return;
+        fetch(`https://ntfy.sh/${encodeURIComponent(topic)}/json?poll=1&since=2m`, { cache: 'no-store' })
+          .then(r => r.ok ? r.text() : '')
+          .then(txt => {
+            if (!txt) return;
+            txt.split('\n').forEach(processRelayRawLine);
+          })
+          .catch(() => {});
+      };
+
+      pollOnce();
+      relayPollTimer = setInterval(pollOnce, 1200);
     }
 
     function sendPeerMessage(msg) {
@@ -2672,7 +2698,7 @@
       const loc = window.location;
       const url = (loc && (loc.protocol === 'http:' || loc.protocol === 'https:'))
         ? `${loc.origin}${loc.pathname}`
-        : 'https://knyazev1234-ui.github.io/svoya-igra/quiz_with_team_count_2.html';
+        : 'https://knyazev1234-ui.github.io/svoya-igra/';
       localStorage.setItem(BUZZER_BASE_URL_KEY, url);
       const inp = document.getElementById('qrBaseUrlInput');
       if (inp) inp.value = url;
