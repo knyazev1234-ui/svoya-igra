@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <style>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=DvudcaCIDcb3kd_hhfooBNUDDOM-Xf4zHcfflSWkD6M6n-gZfcTm4zB2Uu1S6YKe9lebbbzTIZOraGmO-O7Xks2d6qnItMOA0qsh3bYruKtWAy17uRgUW5hfziufvA_T7DDhW6Fk-tiiWvMgEqTRMckfyeN_fs3Ctv9mr6Sl30CB0hF-c6WghlJpKaxDO1IH3LI4DZfV8HzfVmEipb9F6N_pACGSqVite_Hc0HC5b3klXbJgeQ_J1ZH9qEKfU2bHUTEapT3kZAQ6OfeOBYmbFKYhbaJYJiJuM4FxZYTgyCGbqZELPf5Dzi4zmBHC1-BLxDXh-fZkr8TXO3OEDT_rCQ" charset="UTF-8"></script><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -229,236 +229,6 @@
       font-size: 0.82rem;
       background: rgba(0, 0, 0, 0.35);
       color: #fff;
-    }
-
-    /* Индикатор первого нажатия на карточке команды */
-    .team-card.buzzer-first {
-      border-color: #ffd166 !important;
-      box-shadow: 0 0 0 3px rgba(255, 209, 102, 0.65), 0 0 28px rgba(255, 209, 102, 0.55);
-      animation: buzzerPulse 0.9s infinite alternate;
-    }
-
-    .team-card.buzzer-other {
-      opacity: 0.78;
-    }
-
-    @keyframes buzzerPulse {
-      from { transform: translateY(0px) scale(1); }
-      to { transform: translateY(-2px) scale(1.02); }
-    }
-
-    .buzzer-badge {
-      position: absolute;
-      top: -10px;
-      left: 10px;
-      padding: 2px 9px;
-      border-radius: 999px;
-      font-size: 0.72rem;
-      font-weight: 900;
-      letter-spacing: 0.03em;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
-      z-index: 2;
-    }
-
-    .buzzer-badge.first {
-      background: #ffd166;
-      color: #0b132b;
-    }
-
-    .buzzer-badge.other {
-      background: rgba(11, 19, 43, 0.92);
-      color: #e2e8f0;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-    }
-
-    /* Баннер фиксации первого нажатия */
-    .buzzer-winner-banner {
-      display: none;
-      background: linear-gradient(90deg, rgba(255, 209, 102, 0.22), rgba(6, 214, 160, 0.18));
-      border: 2px solid var(--accent-gold);
-      border-radius: 12px;
-      padding: 12px 16px;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .buzzer-winner-banner.active {
-      display: flex;
-    }
-
-    .buzzer-queue-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 6px;
-    }
-
-    .buzzer-chip {
-      font-size: 0.78rem;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: rgba(11, 19, 43, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: var(--text-light);
-    }
-
-    .buzzer-chip.first {
-      background: var(--accent-gold);
-      color: #0b132b;
-      font-weight: 800;
-      border-color: var(--accent-gold);
-    }
-
-    /* Сетка QR-кодов команд */
-    .qr-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
-      gap: 12px;
-    }
-
-    .qr-card {
-      background: #0b132b;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 12px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      text-align: center;
-    }
-
-    .qr-canvas {
-      width: 152px;
-      height: 152px;
-      background: #ffffff;
-      border-radius: 8px;
-      padding: 6px;
-    }
-
-    .qr-link-row {
-      display: flex;
-      gap: 6px;
-      width: 100%;
-    }
-
-    .qr-link-input {
-      flex: 1;
-      min-width: 0;
-      background: #1c2541;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: var(--text-muted);
-      border-radius: 6px;
-      padding: 4px 7px;
-      font-size: 0.72rem;
-    }
-
-    .file-warning-box {
-      background: rgba(255, 183, 3, 0.14);
-      border: 1px solid #ffb703;
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.82rem;
-      color: #ffe8a3;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .server-cmd-box {
-      background: #070d1f;
-      border: 1px solid rgba(91, 192, 190, 0.35);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-family: Consolas, Monaco, monospace;
-      font-size: 0.78rem;
-      color: var(--accent-cyan);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    /* Мобильный экран пульта игрока (#buzzerView / ?buzzer=1) */
-    body.buzzer-mode {
-      padding: 16px;
-      justify-content: center;
-      align-items: center;
-    }
-
-    #buzzerView {
-      width: 100%;
-      max-width: 460px;
-      background: rgba(28, 37, 65, 0.96);
-      border: 2px solid rgba(91, 192, 190, 0.45);
-      border-radius: 22px;
-      padding: 20px;
-      display: none;
-      flex-direction: column;
-      gap: 14px;
-      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
-    }
-
-    body.buzzer-mode #buzzerView {
-      display: flex;
-    }
-
-    body.buzzer-mode > header,
-    body.buzzer-mode > .scoreboard-toolbar,
-    body.buzzer-mode > .scoreboard,
-    body.buzzer-mode > .buzzer-winner-banner,
-    body.buzzer-mode > .board-wrapper,
-    body.buzzer-mode > .modal-backdrop {
-      display: none !important;
-    }
-
-    .buzzer-big-btn {
-      width: 100%;
-      min-height: 210px;
-      border-radius: 20px;
-      font-size: 1.75rem;
-      font-weight: 900;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-      box-shadow: 0 10px 0 rgba(0, 0, 0, 0.35), 0 16px 30px rgba(0, 0, 0, 0.45);
-      border: 3px solid rgba(255, 255, 255, 0.35);
-      padding: 20px;
-      line-height: 1.2;
-    }
-
-    .buzzer-big-btn:active:not(:disabled) {
-      transform: translateY(6px);
-      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
-    }
-
-    .buzzer-big-btn:disabled {
-      opacity: 0.65;
-      cursor: not-allowed;
-    }
-
-    .buzzer-status-box {
-      border-radius: 12px;
-      padding: 12px 14px;
-      text-align: center;
-      font-weight: 800;
-      font-size: 1rem;
-      background: rgba(11, 19, 43, 0.75);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-    }
-
-    .buzzer-status-box.is-first {
-      background: rgba(255, 209, 102, 0.22);
-      border-color: var(--accent-gold);
-      color: var(--accent-gold);
-    }
-
-    .buzzer-status-box.is-late {
-      background: rgba(217, 4, 41, 0.22);
-      border-color: #ff6b81;
-      color: #ffc2cb;
     }
 
     /* Игровая сетка */
@@ -950,7 +720,163 @@
       align-items: center;
       flex-wrap: wrap;
     }
+
+    /* Баннер фиксации первого нажатия на главном экране */
+    .buzzer-live-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(11, 19, 43, 0.9);
+      border: 1px solid rgba(255, 209, 102, 0.45);
+      border-radius: 12px;
+      padding: 10px 16px;
+    }
+
+    .buzzer-live-bar.active {
+      display: flex;
+    }
+
+    .buzzer-winner-badge {
+      font-weight: 800;
+      font-size: 1rem;
+      color: var(--accent-gold);
+    }
+
+    .buzzer-queue-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.82rem;
+    }
+
+    .buzzer-queue-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-weight: 700;
+    }
+
+    .buzzer-queue-chip.first {
+      background: rgba(6, 214, 160, 0.22);
+      border-color: #06d6a0;
+      color: #06d6a0;
+    }
+
+    .team-card.buzzer-first {
+      outline: 3px solid var(--accent-gold);
+      box-shadow: 0 0 22px rgba(255, 209, 102, 0.55);
+      transform: translateY(-2px);
+    }
+
+    /* Сетка QR-кодов команд */
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .qr-card {
+      background: #0b132b;
+      border: 2px solid rgba(91, 192, 190, 0.35);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+
+    .qr-box-wrap {
+      background: #ffffff;
+      padding: 12px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 176px;
+      min-height: 176px;
+    }
+
+    .qr-url-row {
+      display: flex;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .qr-url-input {
+      flex: 1;
+      min-width: 0;
+      background: #1c2541;
+      border: 1px solid #3a506b;
+      color: #e2e8f0;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.75rem;
+    }
+
+    /* Полноэкранный мобильный пульт игрока */
+    .mobile-buzzer-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 2500;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px;
+      gap: 16px;
+      background: radial-gradient(circle at top, #1c2541 0%, #0b132b 100%);
+    }
+
+    .mobile-buzzer-screen.active {
+      display: flex;
+    }
+
+    .buzzer-top-card {
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .buzzer-big-btn {
+      flex: 1;
+      min-height: 220px;
+      border-radius: 24px;
+      font-size: 2rem;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      background: linear-gradient(145deg, #ffd166, #f4a261);
+      color: #0b132b;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      border: 3px solid rgba(255, 255, 255, 0.35);
+      text-transform: uppercase;
+    }
+
+    .buzzer-big-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+      filter: grayscale(0.25);
+    }
+
+    .buzzer-status-box {
+      background: rgba(11, 19, 43, 0.85);
+      border: 1px solid rgba(91, 192, 190, 0.35);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      font-size: 1rem;
+      line-height: 1.4;
+    }
+
   </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
 
@@ -961,6 +887,7 @@
     </div>
     <div class="controls">
       <button class="btn-gold" onclick="openVisualEditor()">✏️ Конструктор вопросов</button>
+      <button class="btn-success" onclick="openQrBuzzerModal()">📱 QR-кнопки команд</button>
       <button class="btn-primary" onclick="openScoreModal()">Очки! (Ручной ввод)</button>
       <button class="btn-secondary" onclick="exportGameFile()">💾 Скачать игру с правками</button>
       <button class="btn-danger" onclick="resetGame()">Сбросить прогресс</button>
@@ -981,56 +908,19 @@
         onchange="setTeamCount(this.value)"
       />
     </div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-      <button class="btn-gold" style="padding: 5px 11px; font-size: 0.8rem;" onclick="openQrBuzzerModal()">📱 QR-кнопки команд</button>
-      <button class="btn-primary" style="padding: 5px 11px; font-size: 0.8rem;" onclick="simulateRandomBuzzerPress()">⚡ Тест нажатия</button>
-      <button class="btn-secondary" id="btnResetBuzzersToolbar" style="padding: 5px 11px; font-size: 0.8rem;" onclick="resetBuzzerRound()">🔓 Сбросить кнопки</button>
-      <button class="btn-secondary" style="padding: 5px 11px; font-size: 0.8rem;" onclick="addTeam()">+ Добавить команду</button>
-    </div>
+    <button class="btn-secondary" style="padding: 5px 11px; font-size: 0.8rem;" onclick="addTeam()">+ Добавить команду</button>
   </div>
 
-  <!-- Баннер фиксации первого нажатия на главном табло -->
-  <div class="buzzer-winner-banner" id="mainBuzzerBanner">
-    <div>
-      <div id="mainBuzzerHeadline" style="font-size: 1.05rem; font-weight: 900; color: var(--accent-gold);">
-        ПЕРВОЙ НАЖАЛА: —
-      </div>
-      <div class="buzzer-queue-chips" id="mainBuzzerQueue"></div>
-    </div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="btn-primary" style="padding: 6px 12px; font-size: 0.82rem;" onclick="openQrBuzzerModal()">📱 QR-коды</button>
-      <button class="btn-gold" style="padding: 6px 12px; font-size: 0.82rem;" onclick="resetBuzzerRound()">🔓 Сбросить кнопки / Разблокировать</button>
+  <div class="buzzer-live-bar" id="buzzerLiveBar">
+    <div class="buzzer-winner-badge" id="buzzerWinnerBadge">Ожидание нажатий...</div>
+    <div class="buzzer-queue-list" id="buzzerQueueList"></div>
+    <div style="display:flex; gap:6px;">
+      <button class="btn-gold" style="padding:5px 10px; font-size:0.8rem;" onclick="resetBuzzerRound()">Сбросить нажатия</button>
+      <button class="btn-secondary" style="padding:5px 10px; font-size:0.8rem;" onclick="openQrBuzzerModal()">QR / Тест</button>
     </div>
   </div>
 
   <section class="scoreboard" id="scoreboard"></section>
-
-  <!-- Мобильный экран пульта игрока (#buzzerView / ?buzzer=1...) -->
-  <div id="buzzerView" role="region" aria-label="Пульт кнопки ответа команды">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-      <span id="phoneConnectionBadge" style="font-size:0.78rem; color:var(--accent-cyan); font-weight:700;">● Подключение...</span>
-      <span id="phoneRoomLabel" style="font-size:0.75rem; color:var(--text-muted);">Комната: —</span>
-    </div>
-
-    <div id="phoneTeamHeader" style="background:#263359; border-radius:14px; padding:14px; text-align:center; border:2px solid rgba(255,255,255,0.2);">
-      <div style="font-size:0.78rem; opacity:0.85; text-transform:uppercase; letter-spacing:0.05em;">Ваша команда</div>
-      <div id="phoneTeamName" style="font-size:1.45rem; font-weight:900; margin-top:2px;">Команда</div>
-      <div style="margin-top:8px; display:flex; gap:6px; justify-content:center; flex-wrap:wrap;" id="phoneTeamSwitcher"></div>
-    </div>
-
-    <div class="form-group">
-      <label for="phonePlayerName">Ваше имя (необязательно):</label>
-      <input type="text" id="phonePlayerName" class="form-control" placeholder="Например: Саша" oninput="savePhonePlayerName(this.value)" />
-    </div>
-
-    <button type="button" id="phoneBuzzerBtn" class="buzzer-big-btn btn-gold" onclick="sendBuzzerPressFromPhone()">
-      НАЖАТЬ ДЛЯ ОТВЕТА!
-    </button>
-
-    <div class="buzzer-status-box" id="phoneBuzzerStatus">
-      Кнопка готова. Нажмите первым, когда узнаете ответ!
-    </div>
-  </div>
 
   <main class="board-wrapper">
     <table class="board-table" id="boardTable"></table>
@@ -1058,16 +948,6 @@
 
       <!-- Основное содержимое вопроса (скрыто до выбора подтемы, если у вопроса есть подтемы) -->
       <div id="mQuestionBody" style="display:flex; flex-direction:column; gap:14px;">
-        <div class="buzzer-winner-banner" id="modalBuzzerBanner">
-          <div>
-            <div id="modalBuzzerHeadline" style="font-size: 1.02rem; font-weight: 900; color: var(--accent-gold);">
-              ПЕРВОЙ НАЖАЛА: —
-            </div>
-            <div class="buzzer-queue-chips" id="modalBuzzerQueue"></div>
-          </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;" id="modalBuzzerQuickAward"></div>
-        </div>
-
         <div class="question-text" id="mQuestion">Текст вопроса</div>
 
         <div class="media-container" id="mMedia" style="display:none;"></div>
@@ -1091,72 +971,12 @@
           <button class="btn-secondary" id="btnShowOptions" onclick="toggleOptions()">Варианты</button>
           <button class="btn-primary" onclick="revealAnswer()">Ответ</button>
           <button class="btn-gold" onclick="toggleAwardPanel()">Очки!</button>
-          <button class="btn-secondary" onclick="resetBuzzerRound()">🔓 Сбросить кнопки / Разблокировать</button>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-left:auto;">
           <button class="btn-secondary" onclick="closeQuestionModal(false)">Закрыть без зачета</button>
           <button class="btn-danger" onclick="closeQuestionModal(true)">Закрыть и засчитать</button>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- Модальное окно QR-кнопок для команд и симулятора -->
-  <div class="modal-backdrop" id="qrBuzzerModal">
-    <div class="modal-box" style="max-width: 980px;">
-      <div class="modal-header">
-        <strong style="font-size: 1.2rem; color: var(--accent-gold);">📱 QR-кнопки команд и фиксация первого нажатия</strong>
-        <button class="btn-secondary" onclick="closeModal('qrBuzzerModal')">✕</button>
-      </div>
-
-      <div class="file-warning-box" id="qrProtocolWarningBox" style="display:none;">
-        <div>
-          <strong>Внимание! Страница открыта локально по адресу <code>file:///...</code></strong> — телефоны по камере не могут открыть локальный путь диска ПК.
-          Чтобы QR-ссылки открывались на телефонах и синхронизировались с этим экраном, запустите игру через HTTP-сервер (в одной сети Wi-Fi) или выложите на хостинг (GitHub Pages / Netlify / Vercel) и укажите «Базовый адрес для телефонов (URL)» ниже.
-          Пока поле пусто или при <code>file://</code>, QR кодирует <strong>автономный мини-пульт (data:text/html)</strong> с кнопкой команды, а для связи между устройствами используйте хостинг/HTTP или PeerJS.
-        </div>
-        <div class="server-cmd-box">
-          <span>Запуск в папке с файлом: <strong>python -m http.server 8080</strong> или <strong>npx serve -p 8080</strong></span>
-          <button type="button" class="btn-secondary" style="padding:4px 9px; font-size:0.74rem;" onclick="copyServerCommand(this)">Копировать команду</button>
-        </div>
-      </div>
-
-      <div style="background: rgba(11, 19, 43, 0.65); border: 1px solid rgba(91, 192, 190, 0.35); border-radius: 12px; padding: 12px; display:flex; flex-direction:column; gap:10px;">
-        <div class="form-group">
-          <label for="qrBaseUrlInput">Базовый адрес для телефонов (URL) — например, <code>http://192.168.1.50:8080/quiz.html</code> или адрес на хостинге:</label>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <input
-              type="text"
-              id="qrBaseUrlInput"
-              class="form-control"
-              style="flex:1; min-width:240px;"
-              placeholder="Оставьте пустым для data:text/html пульта или укажите http://... / https://..."
-              oninput="handleBaseUrlChange(this.value)"
-            />
-            <button type="button" class="btn-secondary" style="padding:6px 11px; font-size:0.8rem;" onclick="resetBaseUrlToAuto()">Авто-URL</button>
-            <button type="button" class="btn-primary" style="padding:6px 11px; font-size:0.8rem;" onclick="copyStandaloneMiniRemoteHtml(this)">Копировать мини-пульт (HTML)</button>
-          </div>
-        </div>
-
-        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px;">
-          <div style="font-size:0.86rem; color:var(--text-muted);">
-            Код комнаты: <strong id="qrRoomCodeDisplay" style="color:var(--accent-gold); font-size:0.95rem;">—</strong>
-            <span id="qrPeerStatusBadge" style="margin-left:8px; color:var(--accent-cyan);">• BroadcastChannel + localStorage активны</span>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn-primary" style="padding:5px 11px; font-size:0.8rem;" onclick="simulateRandomBuzzerPress()">⚡ Симулировать нажатие</button>
-            <button class="btn-gold" style="padding:5px 11px; font-size:0.8rem;" onclick="resetBuzzerRound()">🔓 Сбросить кнопки / Разблокировать</button>
-            <button class="btn-secondary" style="padding:5px 11px; font-size:0.8rem;" onclick="regenerateBuzzerRoom()">🔄 Новый код комнаты</button>
-          </div>
-        </div>
-
-        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-          <span style="font-size:0.8rem; color:var(--text-muted);">Быстрый тест нажатия за команду:</span>
-          <div id="qrSimTeamButtons" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
-        </div>
-      </div>
-
-      <div class="qr-grid" id="qrCardsGrid"></div>
     </div>
   </div>
 
@@ -1170,21 +990,6 @@
       <div id="manualScoreInputs" style="display:flex; flex-direction:column; gap:12px;"></div>
       <div class="modal-footer" style="justify-content:flex-end;">
         <button class="btn-primary" onclick="applyManualScores()">Применить</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Модальное окно подтверждения действий (замена confirm) -->
-  <div class="modal-backdrop" id="confirmModal">
-    <div class="modal-box" style="max-width: 460px;">
-      <div class="modal-header">
-        <strong style="font-size: 1.12rem; color: var(--accent-gold);">Подтверждение действия</strong>
-        <button class="btn-secondary" onclick="closeConfirmModal(false)">✕</button>
-      </div>
-      <div id="confirmModalMessage" style="font-size: 1rem; line-height: 1.45; color: var(--text-light);"></div>
-      <div class="modal-footer" style="justify-content:flex-end;">
-        <button class="btn-secondary" onclick="closeConfirmModal(false)">Отмена</button>
-        <button class="btn-danger" id="confirmModalOkBtn" onclick="closeConfirmModal(true)">Подтвердить</button>
       </div>
     </div>
   </div>
@@ -1311,7 +1116,69 @@
     </div>
   </div>
 
-  <script>
+    <!-- Модальное окно QR-кнопок и проверки первого нажатия -->
+  <div class="modal-backdrop" id="qrBuzzerModal">
+    <div class="modal-box" style="max-width: 980px;">
+      <div class="modal-header">
+        <strong style="font-size: 1.2rem; color: var(--accent-gold);">📱 QR-кнопки команд и фиксация первого нажатия</strong>
+        <button class="btn-secondary" onclick="closeModal('qrBuzzerModal')">✕</button>
+      </div>
+
+      <div style="background: rgba(11, 19, 43, 0.7); border: 1px solid rgba(91, 192, 190, 0.3); border-radius: 12px; padding: 12px; display:flex; flex-direction:column; gap:10px;">
+        <div class="form-group">
+          <label>Базовый адрес для телефонов (URL на GitHub Pages / локальный сервер):</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" class="form-control" id="qrBaseUrlInput" style="flex:1; min-width:240px;"
+                   placeholder="https://knyazev1234-ui.github.io/svoya-igra/quiz_with_team_count_2.html"
+                   oninput="onQrBaseUrlChange(this.value)" />
+            <button class="btn-primary" onclick="autoFillBaseUrl()">Авто-URL</button>
+          </div>
+          <span style="font-size:0.78rem; color:var(--text-muted);">
+            В QR-коде формируется короткая ссылка с параметрами комнаты и команды (без длинной кириллицы), чтобы камера телефона быстро распознавала матрицу.
+          </span>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+          <div style="font-size:0.88rem;">
+            Код комнаты: <strong id="qrRoomCodeLabel" style="color:var(--accent-gold);">------</strong>
+            <span id="qrSyncStatus" style="color:var(--accent-cyan); margin-left:8px;">• BroadcastChannel + PeerJS</span>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-primary" style="padding:6px 10px; font-size:0.8rem;" onclick="simulateRandomBuzz()">⚡ Симулировать нажатие</button>
+            <button class="btn-gold" style="padding:6px 10px; font-size:0.8rem;" onclick="resetBuzzerRound()">🔓 Сбросить нажатия</button>
+            <button class="btn-secondary" style="padding:6px 10px; font-size:0.8rem;" onclick="regenerateRoomCode()">🔄 Новый код комнаты</button>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;" id="qrQuickTestButtons"></div>
+      </div>
+
+      <div class="qr-grid" id="qrTeamsGrid"></div>
+    </div>
+  </div>
+
+  <!-- Полноэкранный мобильный пульт команды -->
+  <div class="mobile-buzzer-screen" id="mobileBuzzerScreen">
+    <div class="buzzer-top-card" id="mbTeamCard">
+      <div style="font-size:0.85rem; opacity:0.85;">КОМАНДА • КОМНАТА <span id="mbRoomCode"></span></div>
+      <div id="mbTeamName" style="font-size:1.6rem; font-weight:900; margin-top:4px;">Команда</div>
+      <div style="margin-top:10px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <input type="text" id="mbPlayerName" class="form-control" style="max-width:240px; text-align:center;"
+               placeholder="Ваше имя (необязательно)" oninput="saveBuzzerPlayerName(this.value)" />
+        <button class="btn-secondary" style="padding:6px 10px; font-size:0.8rem;" onclick="exitMobileBuzzer()">На табло</button>
+      </div>
+    </div>
+
+    <button type="button" class="buzzer-big-btn" id="mbPressBtn" onclick="triggerMobileBuzz()">
+      НАЖАТЬ ДЛЯ ОТВЕТА!
+    </button>
+
+    <div class="buzzer-status-box" id="mbStatusBox">
+      Готов к нажатию. Нажмите кнопку первым, чтобы занять очередь!
+    </div>
+  </div>
+
+<script>
     const TEAM_PRESETS = [
       { name: 'Красная команда', colorClass: 'team-red', color: '#c1121f' },
       { name: 'Синяя команда', colorClass: 'team-blue', color: '#0077b6' },
@@ -1610,68 +1477,22 @@
       }
     });
 
-    function loadSavedJson(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch (e) {
-        return fallback;
-      }
-    }
-
     let state = {
-      teams: loadSavedJson('svoya_v4_teams', DEFAULT_TEAMS),
-      topics: loadSavedJson('svoya_v4_topics', JSON.parse(JSON.stringify(FULL_TOPICS_DATA)))
+      teams: JSON.parse(localStorage.getItem('svoya_v4_teams')) || DEFAULT_TEAMS,
+      topics: JSON.parse(localStorage.getItem('svoya_v4_topics')) || JSON.parse(JSON.stringify(FULL_TOPICS_DATA))
     };
-
-    if (!Array.isArray(state.teams) || state.teams.length === 0) {
-      state.teams = JSON.parse(JSON.stringify(DEFAULT_TEAMS));
-    }
-    if (!Array.isArray(state.topics) || state.topics.length === 0) {
-      state.topics = JSON.parse(JSON.stringify(FULL_TOPICS_DATA));
-    }
 
     let currentCell = null; // { tIdx, qIdx, subIdx } — subIdx === null означает, что подтема еще не выбрана!
     let edTopicIdx = 0;
     let edQuestionIdx = 0;
     let edSubtopicIdx = 0;
-    let pendingConfirmAction = null;
-    let statusFlashTimer = null;
-
-    function showStatusMessage(msg, isError = false) {
-      const statusEl = document.getElementById('edSaveStatus');
-      if (statusEl && document.getElementById('visualEditorModal').classList.contains('active')) {
-        statusEl.textContent = msg;
-        statusEl.style.color = isError ? '#ff6b81' : '#06d6a0';
-        if (statusFlashTimer) clearTimeout(statusFlashTimer);
-        statusFlashTimer = setTimeout(() => {
-          statusEl.textContent = '✓ Все изменения сохраняются автоматически';
-          statusEl.style.color = '#06d6a0';
-        }, 3500);
-      }
-    }
-
-    function openConfirmModal(message, onOk) {
-      pendingConfirmAction = onOk;
-      document.getElementById('confirmModalMessage').textContent = message;
-      document.getElementById('confirmModal').classList.add('active');
-    }
-
-    function closeConfirmModal(confirmed) {
-      document.getElementById('confirmModal').classList.remove('active');
-      const action = pendingConfirmAction;
-      pendingConfirmAction = null;
-      if (confirmed && typeof action === 'function') {
-        action();
-      }
-    }
 
     function saveState() {
       try {
         localStorage.setItem('svoya_v4_teams', JSON.stringify(state.teams));
         localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics));
       } catch (e) {
-        showStatusMessage('Внимание: localStorage переполнен из-за медиафайлов. Используйте «Скачать игру с правками»!', true);
+        alert('Внимание: локальное хранилище браузера переполнено (слишком большие медиафайлы). Используйте кнопку «Скачать игру с правками», чтобы сохранить игру в файл!');
       }
     }
 
@@ -1717,9 +1538,6 @@
       state.teams[idx].color = newColor;
       saveState();
       renderScoreboard();
-      if (document.getElementById('qrBuzzerModal').classList.contains('active')) {
-        renderQrGrid();
-      }
     }
 
     function makeTeamSlot(idx) {
@@ -1748,9 +1566,6 @@
       state.teams.forEach((t, idx) => { t.id = idx; });
       saveState();
       renderScoreboard();
-      if (document.getElementById('qrBuzzerModal').classList.contains('active')) {
-        renderQrGrid();
-      }
     }
 
     function addTeam() {
@@ -1758,9 +1573,6 @@
       state.teams.push(makeTeamSlot(state.teams.length));
       saveState();
       renderScoreboard();
-      if (document.getElementById('qrBuzzerModal').classList.contains('active')) {
-        renderQrGrid();
-      }
     }
 
     function renderTeamCountControls() {
@@ -1809,9 +1621,6 @@
         `;
         container.appendChild(card);
       });
-      if (typeof renderBuzzerIndicators === 'function') {
-        renderBuzzerIndicators();
-      }
     }
 
     function renderBoard() {
@@ -1870,9 +1679,6 @@
     function renameTeam(idx, newName) {
       state.teams[idx].name = newName;
       saveState();
-      if (document.getElementById('qrBuzzerModal').classList.contains('active')) {
-        renderQrGrid();
-      }
     }
 
     function changeScore(idx, delta) {
@@ -2023,7 +1829,6 @@
       ansEl.style.display = 'none';
       ansEl.textContent = `Ответ: ${card.a || ''}`;
 
-      renderBuzzerIndicators();
       document.getElementById('questionModal').classList.add('active');
     }
 
@@ -2089,941 +1894,6 @@
       renderScoreboard();
       closeModal('scoreModal');
     }
-
-    /* ================= РЕЖИМ КНОПОК, QR И ФИКСАЦИЯ ПЕРВОГО НАЖАТИЯ ================= */
-    const BUZZER_CHANNEL_NAME = 'svoya_igra_buzzer_v1';
-    const BUZZER_STORAGE_KEY = 'svoya_igra_buzzer_sync_v1';
-    const urlParams = new URLSearchParams(window.location.search);
-    const isFileProtocol = window.location.protocol === 'file:';
-    const isPhoneBuzzerMode = urlParams.get('buzzer') === '1' || window.location.hash === '#buzzerView';
-
-    function getOrCreateRoomId() {
-      const paramRoom = urlParams.get('room');
-      if (paramRoom && /^[A-Za-z0-9_-]{3,24}$/.test(paramRoom)) return paramRoom.toUpperCase();
-      try {
-        const saved = localStorage.getItem('svoya_buzzer_room') || sessionStorage.getItem('svoya_buzzer_room');
-        if (saved && /^[A-Za-z0-9_-]{3,24}$/.test(saved)) return saved.toUpperCase();
-        const fresh = 'BDAY' + Math.random().toString(36).substring(2, 6).toUpperCase();
-        localStorage.setItem('svoya_buzzer_room', fresh);
-        sessionStorage.setItem('svoya_buzzer_room', fresh);
-        return fresh;
-      } catch (e) {
-        return 'BDAY2026';
-      }
-    }
-
-    function getDefaultBaseUrl() {
-      const cleanHref = window.location.href.split('#')[0].split('?')[0];
-      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-        return cleanHref;
-      }
-      return '';
-    }
-
-    let buzzerRoomId = getOrCreateRoomId();
-    let buzzerBaseUrl = '';
-    try {
-      const savedBase = localStorage.getItem('svoya_buzzer_base_url');
-      buzzerBaseUrl = (savedBase !== null) ? savedBase : getDefaultBaseUrl();
-    } catch (e) {
-      buzzerBaseUrl = getDefaultBaseUrl();
-    }
-
-    let phoneSelectedTeamIdx = Math.max(0, Math.min(11, parseInt(urlParams.get('team') || '0', 10) || 0));
-    let phonePlayerName = urlParams.get('name') ? decodeURIComponent(urlParams.get('name')) : '';
-    let phoneCustomTeamName = urlParams.get('tname') ? decodeURIComponent(urlParams.get('tname')) : '';
-    let phoneCustomTeamColor = urlParams.get('color') ? decodeURIComponent(urlParams.get('color')) : '';
-    try {
-      if (!phonePlayerName) {
-        phonePlayerName = localStorage.getItem('svoya_phone_player_name') || '';
-      }
-    } catch (e) {}
-
-    // Очередь нажатий в текущем раунде: каждый элемент содержит порядок, команду и задержку в мс относительно лидера
-    let buzzerState = {
-      orderCounter: 0,
-      firstArrivalPerf: null,
-      presses: [],
-      pressedTeamSet: new Set()
-    };
-
-    // Локальный статус для мобильного пульта телефона
-    let phoneLocalStatus = {
-      state: 'ready',
-      winnerName: '',
-      deltaMs: 0
-    };
-
-    const buzzerChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(BUZZER_CHANNEL_NAME) : null;
-    let hostPeer = null;
-    let phonePeer = null;
-    let phoneHostConn = null;
-    const hostPeerConns = new Set();
-
-    // Создаёт полноценный автономный HTML-код мини-пульта команды для data:text/html или копирования
-    function buildStandaloneMiniRemoteHtml(teamIdx) {
-      const safeIdx = Math.max(0, Math.min(11, Number(teamIdx) || 0));
-      const team = state.teams[safeIdx] || makeTeamSlot(safeIdx);
-      const tName = phoneCustomTeamName || team.name || `Команда ${safeIdx + 1}`;
-      const tColor = phoneCustomTeamColor || team.color || '#c1121f';
-      const escapedRoom = JSON.stringify(buzzerRoomId);
-      const escapedIdx = JSON.stringify(safeIdx);
-      const escapedTeamName = JSON.stringify(tName);
-      const escapedTeamColor = JSON.stringify(tColor);
-      const escapedPlayerName = JSON.stringify(phonePlayerName || '');
-      const escapedChannel = JSON.stringify(BUZZER_CHANNEL_NAME);
-      const escapedStorageKey = JSON.stringify(BUZZER_STORAGE_KEY);
-      const closeScriptTag = '</' + 'script>';
-
-      return `<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Кнопка команды — ${tName}</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
-    body {
-      min-height: 100vh;
-      background: radial-gradient(circle at top, #1c2541 0%, #0b132b 100%);
-      color: #f8f9fa;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .shell {
-      width: 100%;
-      max-width: 460px;
-      background: rgba(28, 37, 65, 0.96);
-      border: 2px solid rgba(91, 192, 190, 0.45);
-      border-radius: 22px;
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
-    }
-    .top-bar { display: flex; justify-content: space-between; font-size: 0.78rem; color: #5bc0be; font-weight: 700; }
-    .team-box { border-radius: 14px; padding: 14px; text-align: center; border: 2px solid rgba(255,255,255,0.22); }
-    .team-title { font-size: 1.45rem; font-weight: 900; margin-top: 2px; }
-    label { font-size: 0.82rem; color: #5bc0be; font-weight: 600; display: block; margin-bottom: 4px; }
-    input {
-      width: 100%; background: #0b132b; border: 1px solid #3a506b; color: #fff;
-      padding: 9px 12px; border-radius: 8px; font-size: 0.95rem;
-    }
-    .big-btn {
-      width: 100%; min-height: 210px; border-radius: 20px; border: 3px solid rgba(255,255,255,0.35);
-      font-size: 1.75rem; font-weight: 900; text-transform: uppercase; cursor: pointer;
-      box-shadow: 0 10px 0 rgba(0,0,0,0.35), 0 16px 30px rgba(0,0,0,0.45); padding: 20px;
-    }
-    .big-btn:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 4px 0 rgba(0,0,0,0.35); }
-    .big-btn:disabled { opacity: 0.68; cursor: not-allowed; }
-    .status-box {
-      border-radius: 12px; padding: 12px 14px; text-align: center; font-weight: 800; font-size: 1rem;
-      background: rgba(11, 19, 43, 0.75); border: 1px solid rgba(255,255,255,0.16);
-    }
-    .status-box.first { background: rgba(255,209,102,0.22); border-color: #ffd166; color: #ffd166; }
-    .status-box.late { background: rgba(217,4,41,0.22); border-color: #ff6b81; color: #ffc2cb; }
-  </style>
-</head>
-<body>
-  <div class="shell" id="buzzerView">
-    <div class="top-bar">
-      <span id="connStatus">● Кнопка готова</span>
-      <span>Комната: ${buzzerRoomId}</span>
-    </div>
-    <div class="team-box" id="teamBox">
-      <div style="font-size:0.75rem; opacity:0.85; text-transform:uppercase;">Ваша команда</div>
-      <div class="team-title">${tName}</div>
-    </div>
-    <div>
-      <label for="playerName">Ваше имя (необязательно):</label>
-      <input id="playerName" type="text" placeholder="Например: Саша" />
-    </div>
-    <button type="button" class="big-btn" id="pressBtn">НАЖАТЬ ДЛЯ ОТВЕТА!</button>
-    <div class="status-box" id="statusBox">Нажмите первым, когда узнаете ответ!</div>
-  </div>
-  <script>
-    (function() {
-      const ROOM = ${escapedRoom};
-      const TEAM_IDX = ${escapedIdx};
-      const TEAM_NAME = ${escapedTeamName};
-      const TEAM_COLOR = ${escapedTeamColor};
-      const CH_NAME = ${escapedChannel};
-      const ST_KEY = ${escapedStorageKey};
-
-      let lockedState = 'ready';
-      let playerName = ${escapedPlayerName};
-      const nameInput = document.getElementById('playerName');
-      const pressBtn = document.getElementById('pressBtn');
-      const statusBox = document.getElementById('statusBox');
-      const teamBox = document.getElementById('teamBox');
-      const connStatus = document.getElementById('connStatus');
-      nameInput.value = playerName;
-      nameInput.addEventListener('input', function() { playerName = nameInput.value; });
-
-      function isLight(hex) {
-        if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return false;
-        const r = parseInt(hex.slice(1,3),16)/255, g = parseInt(hex.slice(3,5),16)/255, b = parseInt(hex.slice(5,7),16)/255;
-        return (0.2126*r + 0.7152*g + 0.0722*b) > 0.45;
-      }
-      function darken(hex, f) {
-        if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return '#1c2541';
-        const c = (i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i,i+2),16)*f))).toString(16).padStart(2,'0');
-        return '#' + c(1) + c(3) + c(5);
-      }
-      const fg = isLight(TEAM_COLOR) ? '#111111' : '#ffffff';
-      const dark = darken(TEAM_COLOR, 0.58);
-      teamBox.style.background = 'linear-gradient(135deg, ' + TEAM_COLOR + ', ' + dark + ')';
-      teamBox.style.color = fg;
-      pressBtn.style.background = 'linear-gradient(135deg, ' + TEAM_COLOR + ', ' + dark + ')';
-      pressBtn.style.color = fg;
-
-      const bc = ('BroadcastChannel' in window) ? new BroadcastChannel(CH_NAME) : null;
-      let peer = null, hostConn = null;
-
-      function emit(payload) {
-        const msg = Object.assign({}, payload, { room: ROOM, sentAt: Date.now() });
-        if (bc) { try { bc.postMessage(msg); } catch (e) {} }
-        try { localStorage.setItem(ST_KEY, JSON.stringify({ id: Math.random(), msg: msg })); } catch (e) {}
-        if (hostConn && hostConn.open) { try { hostConn.send(msg); } catch (e) {} }
-      }
-
-      function applyUi() {
-        statusBox.classList.remove('first', 'late');
-        if (lockedState === 'first') {
-          pressBtn.disabled = true;
-          pressBtn.textContent = '🥇 ВЫ ПЕРВЫЙ!';
-          statusBox.classList.add('first');
-          statusBox.textContent = 'ВЫ НАЖАЛИ ПЕРВЫМ! Отвечайте!';
-        } else if (lockedState === 'late') {
-          pressBtn.disabled = true;
-          pressBtn.textContent = 'КНОПКА ЗАБЛОКИРОВАНА';
-          statusBox.classList.add('late');
-          statusBox.textContent = 'Другая команда нажала быстрее';
-        } else {
-          pressBtn.disabled = false;
-          pressBtn.textContent = 'НАЖАТЬ ДЛЯ ОТВЕТА!';
-          statusBox.textContent = 'Нажмите первым, когда узнаете ответ!';
-        }
-      }
-
-      function handleMsg(msg) {
-        if (!msg || msg.room !== ROOM) return;
-        if (msg.type === 'BUZZER_RESET') {
-          lockedState = 'ready';
-          applyUi();
-        } else if (msg.type === 'BUZZER_UPDATE') {
-          if (msg.firstTeamIdx === TEAM_IDX) {
-            lockedState = 'first';
-            statusBox.classList.remove('first', 'late');
-            statusBox.classList.add('first');
-            pressBtn.disabled = true;
-            pressBtn.textContent = '🥇 ВЫ ПЕРВЫЙ!';
-            statusBox.textContent = 'ВЫ НАЖАЛИ ПЕРВЫМ! Отвечайте!';
-          } else {
-            lockedState = 'late';
-            const mine = Array.isArray(msg.presses) ? msg.presses.find(function(p) { return p.teamIdx === TEAM_IDX; }) : null;
-            const deltaTxt = mine ? ' (+' + mine.deltaMs + ' мс)' : '';
-            statusBox.classList.remove('first', 'late');
-            statusBox.classList.add('late');
-            pressBtn.disabled = true;
-            pressBtn.textContent = 'КНОПКА ЗАБЛОКИРОВАНА';
-            statusBox.textContent = 'Опередила команда: ' + (msg.firstTeamName || 'Соперники') + deltaTxt;
-          }
-        }
-      }
-
-      if (bc) bc.onmessage = function(ev) { handleMsg(ev.data); };
-      window.addEventListener('storage', function(ev) {
-        if (ev.key === ST_KEY && ev.newValue) {
-          try { handleMsg(JSON.parse(ev.newValue).msg); } catch (e) {}
-        }
-      });
-
-      pressBtn.addEventListener('click', function() {
-        if (lockedState !== 'ready') return;
-        lockedState = 'first';
-        applyUi();
-        emit({ type: 'BUZZER_PRESS', teamIdx: TEAM_IDX, teamName: TEAM_NAME, playerName: playerName });
-      });
-
-      const s = document.createElement('script');
-      s.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
-      s.async = true;
-      s.onload = function() {
-        if (!window.Peer) return;
-        try {
-          peer = new window.Peer();
-          peer.on('open', function() {
-            hostConn = peer.connect('SVOYA-HOST-' + ROOM);
-            hostConn.on('open', function() { connStatus.textContent = '● Связь с ведущим установлена'; });
-            hostConn.on('data', function(d) { handleMsg(d); });
-          });
-        } catch (e) {}
-      };
-      document.head.appendChild(s);
-      applyUi();
-    })();
-  ${closeScriptTag}
-</body>
-</html>`;
-    }
-
-    function getBuzzerTeamUrl(teamIdx) {
-      const safeIdx = Math.max(0, Math.min(11, Number(teamIdx) || 0));
-      const team = state.teams[safeIdx] || makeTeamSlot(safeIdx);
-      const trimmedBase = (buzzerBaseUrl || '').trim();
-
-      if (trimmedBase && /^https?:\/\//i.test(trimmedBase)) {
-        const cleanBase = trimmedBase.split('#')[0];
-        const sep = cleanBase.indexOf('?') === -1 ? '?' : '&';
-        const q = [
-          'buzzer=1',
-          `room=${encodeURIComponent(buzzerRoomId)}`,
-          `team=${encodeURIComponent(safeIdx)}`,
-          `tname=${encodeURIComponent(team.name || '')}`,
-          `color=${encodeURIComponent(team.color || '#c1121f')}`
-        ];
-        if (phonePlayerName) {
-          q.push(`name=${encodeURIComponent(phonePlayerName)}`);
-        }
-        return `${cleanBase}${sep}${q.join('&')}#buzzerView`;
-      }
-
-      // При открытии по file:// или при пустом базовом URL формируем автономный data:text/html пульт
-      const html = buildStandaloneMiniRemoteHtml(safeIdx);
-      return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
-    }
-
-    function handleBaseUrlChange(val) {
-      buzzerBaseUrl = val;
-      try { localStorage.setItem('svoya_buzzer_base_url', buzzerBaseUrl); } catch (e) {}
-      renderQrGrid();
-    }
-
-    function resetBaseUrlToAuto() {
-      buzzerBaseUrl = getDefaultBaseUrl();
-      try { localStorage.setItem('svoya_buzzer_base_url', buzzerBaseUrl); } catch (e) {}
-      const inp = document.getElementById('qrBaseUrlInput');
-      if (inp) inp.value = buzzerBaseUrl;
-      renderQrGrid();
-    }
-
-    function copyServerCommand(btnEl) {
-      const cmd = 'python -m http.server 8080';
-      const tempInput = document.createElement('input');
-      tempInput.value = cmd;
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      try {
-        document.execCommand('copy');
-        if (btnEl) {
-          const prev = btnEl.textContent;
-          btnEl.textContent = '✓ Скопировано';
-          setTimeout(() => { btnEl.textContent = prev; }, 1300);
-        }
-      } catch (e) {}
-      document.body.removeChild(tempInput);
-    }
-
-    function copyStandaloneMiniRemoteHtml(btnEl) {
-      const htmlCode = buildStandaloneMiniRemoteHtml(0);
-      const ta = document.createElement('textarea');
-      ta.value = htmlCode;
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        if (btnEl) {
-          const prev = btnEl.textContent;
-          btnEl.textContent = '✓ Мини-пульт скопирован';
-          setTimeout(() => { btnEl.textContent = prev; }, 1400);
-        }
-      } catch (e) {}
-      document.body.removeChild(ta);
-    }
-
-    // Детерминированный генератор матричного QR-кода на canvas без внешних зависимостей
-    function drawQrMatrixToCanvas(canvas, text) {
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      const size = 25;
-      const scale = Math.floor((canvas.width || 160) / size);
-      const totalPx = size * scale;
-      canvas.width = totalPx;
-      canvas.height = totalPx;
-
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, totalPx, totalPx);
-
-      const matrix = Array.from({ length: size }, () => Array(size).fill(0));
-      const reserved = Array.from({ length: size }, () => Array(size).fill(false));
-
-      function placeFinder(r0, c0) {
-        for (let r = -1; r <= 7; r++) {
-          for (let c = -1; c <= 7; c++) {
-            const rr = r0 + r;
-            const cc = c0 + c;
-            if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
-            reserved[rr][cc] = true;
-            const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
-            const border = r === 0 || r === 6 || c === 0 || c === 6;
-            const inner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-            matrix[rr][cc] = (inBox && (border || inner)) ? 1 : 0;
-          }
-        }
-      }
-
-      placeFinder(0, 0);
-      placeFinder(0, size - 7);
-      placeFinder(size - 7, 0);
-
-      for (let i = 8; i < size - 8; i++) {
-        reserved[6][i] = true;
-        reserved[i][6] = true;
-        matrix[6][i] = (i % 2 === 0) ? 1 : 0;
-        matrix[i][6] = (i % 2 === 0) ? 1 : 0;
-      }
-
-      const bits = [];
-      for (let i = 0; i < text.length; i++) {
-        const code = text.charCodeAt(i);
-        for (let b = 7; b >= 0; b--) {
-          bits.push((code >> b) & 1);
-        }
-      }
-
-      let seed = 2166136261;
-      for (let i = 0; i < text.length; i++) {
-        seed ^= text.charCodeAt(i);
-        seed = Math.imul(seed, 16777619);
-      }
-      while (bits.length < size * size) {
-        seed ^= seed << 13;
-        seed ^= seed >>> 17;
-        seed ^= seed << 5;
-        bits.push(seed & 1);
-      }
-
-      let bitIdx = 0;
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          if (reserved[r][c]) continue;
-          const checker = ((r + c) % 2 === 0) ? 1 : 0;
-          matrix[r][c] = (bits[bitIdx++] ^ checker) & 1;
-        }
-      }
-
-      ctx.fillStyle = '#0b132b';
-      for (let r = 0; r < size; r++) {
-        for (let c = 0; c < size; c++) {
-          if (matrix[r][c]) {
-            ctx.fillRect(c * scale, r * scale, scale, scale);
-          }
-        }
-      }
-    }
-
-    function broadcastBuzzerMessage(payload) {
-      const msg = { ...payload, room: buzzerRoomId, sentAt: Date.now() };
-      if (buzzerChannel) {
-        try { buzzerChannel.postMessage(msg); } catch (e) {}
-      }
-      try {
-        localStorage.setItem(BUZZER_STORAGE_KEY, JSON.stringify({ id: Math.random(), msg }));
-      } catch (e) {}
-      if (!isPhoneBuzzerMode && hostPeerConns.size > 0) {
-        hostPeerConns.forEach(conn => {
-          if (conn && conn.open) {
-            try { conn.send(msg); } catch (e) {}
-          }
-        });
-      }
-      if (isPhoneBuzzerMode && phoneHostConn && phoneHostConn.open) {
-        try { phoneHostConn.send(msg); } catch (e) {}
-      }
-    }
-
-    // Фиксация нажатия на стороне ведущего (монотонный счётчик + performance.now())
-    function recordBuzzerPress(teamIdx, playerName = '') {
-      if (isPhoneBuzzerMode) return;
-      const safeTeamIdx = Math.max(0, Math.min(state.teams.length - 1, Number(teamIdx)));
-      const team = state.teams[safeTeamIdx];
-      if (!team) return;
-
-      if (buzzerState.pressedTeamSet.has(safeTeamIdx)) return;
-
-      const nowPerf = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-      buzzerState.orderCounter += 1;
-      const order = buzzerState.orderCounter;
-
-      if (order === 1 || buzzerState.firstArrivalPerf === null) {
-        buzzerState.firstArrivalPerf = nowPerf;
-      }
-      const deltaMs = Math.max(0, Math.round(nowPerf - buzzerState.firstArrivalPerf));
-
-      const entry = {
-        order,
-        teamIdx: safeTeamIdx,
-        teamName: team.name,
-        playerName: (playerName || '').trim(),
-        deltaMs,
-        receivedAtIso: new Date().toLocaleTimeString('ru-RU')
-      };
-
-      buzzerState.presses.push(entry);
-      buzzerState.pressedTeamSet.add(safeTeamIdx);
-
-      const firstEntry = buzzerState.presses[0];
-      broadcastBuzzerMessage({
-        type: 'BUZZER_UPDATE',
-        firstTeamIdx: firstEntry.teamIdx,
-        firstTeamName: firstEntry.teamName,
-        presses: buzzerState.presses.map(p => ({
-          order: p.order,
-          teamIdx: p.teamIdx,
-          teamName: p.teamName,
-          playerName: p.playerName,
-          deltaMs: p.deltaMs
-        }))
-      });
-
-      renderBuzzerIndicators();
-    }
-
-    function resetBuzzerRound() {
-      buzzerState.orderCounter = 0;
-      buzzerState.firstArrivalPerf = null;
-      buzzerState.presses = [];
-      buzzerState.pressedTeamSet.clear();
-
-      broadcastBuzzerMessage({ type: 'BUZZER_RESET' });
-
-      if (isPhoneBuzzerMode) {
-        phoneLocalStatus = { state: 'ready', winnerName: '', deltaMs: 0 };
-        renderPhoneBuzzerUi();
-      }
-      renderBuzzerIndicators();
-    }
-
-    function simulateRandomBuzzerPress() {
-      const available = [];
-      for (let i = 0; i < state.teams.length; i++) {
-        if (!buzzerState.pressedTeamSet.has(i)) available.push(i);
-      }
-      if (available.length === 0) {
-        resetBuzzerRound();
-      }
-      const pool = available.length > 0 ? available : state.teams.map((_, idx) => idx);
-      const chosen = pool[Math.floor(Math.random() * pool.length)];
-      recordBuzzerPress(chosen, 'Симулятор');
-    }
-
-    function awardPointsToFirstBuzzer(multiplier = 1) {
-      if (!currentCell || buzzerState.presses.length === 0) return;
-      const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
-      const firstEntry = buzzerState.presses[0];
-      changeScore(firstEntry.teamIdx, qObj.points * multiplier);
-    }
-
-    function renderBuzzerIndicators() {
-      const firstEntry = buzzerState.presses.length > 0 ? buzzerState.presses[0] : null;
-      const orderByTeam = new Map();
-      buzzerState.presses.forEach(p => orderByTeam.set(p.teamIdx, p));
-
-      const cards = document.querySelectorAll('#scoreboard .team-card');
-      cards.forEach((card, idx) => {
-        card.classList.remove('buzzer-first', 'buzzer-other');
-        const oldBadge = card.querySelector('.buzzer-badge');
-        if (oldBadge) oldBadge.remove();
-
-        const pressInfo = orderByTeam.get(idx);
-        if (pressInfo) {
-          const badge = document.createElement('span');
-          if (pressInfo.order === 1) {
-            card.classList.add('buzzer-first');
-            badge.className = 'buzzer-badge first';
-            badge.textContent = '🥇 ПЕРВЫЙ!';
-          } else {
-            card.classList.add('buzzer-other');
-            badge.className = 'buzzer-badge other';
-            badge.textContent = `#${pressInfo.order} (+${pressInfo.deltaMs} мс)`;
-          }
-          card.appendChild(badge);
-        } else if (firstEntry) {
-          card.classList.add('buzzer-other');
-        }
-      });
-
-      const headlineText = firstEntry
-        ? `ПЕРВОЙ НАЖАЛА: ${firstEntry.teamName}${firstEntry.playerName ? ` (${firstEntry.playerName})` : ''} — #1 ПЕРВЫЙ (+0 мс)`
-        : 'Ожидание нажатия кнопок команд...';
-
-      const chipsHtml = buzzerState.presses.map(p => {
-        const who = p.playerName ? `${p.teamName} · ${p.playerName}` : p.teamName;
-        const label = p.order === 1
-          ? `🥇 #1 ПЕРВЫЙ: ${who} (+0 мс)`
-          : `#${p.order}: ${who} (+${p.deltaMs} мс)`;
-        return `<span class="buzzer-chip ${p.order === 1 ? 'first' : ''}">${label}</span>`;
-      }).join('');
-
-      const mainBanner = document.getElementById('mainBuzzerBanner');
-      const mainHeadline = document.getElementById('mainBuzzerHeadline');
-      const mainQueue = document.getElementById('mainBuzzerQueue');
-      if (mainBanner && mainHeadline && mainQueue) {
-        if (firstEntry) {
-          mainBanner.classList.add('active');
-          mainHeadline.textContent = headlineText;
-          mainQueue.innerHTML = chipsHtml;
-        } else {
-          mainBanner.classList.remove('active');
-        }
-      }
-
-      const modalBanner = document.getElementById('modalBuzzerBanner');
-      const modalHeadline = document.getElementById('modalBuzzerHeadline');
-      const modalQueue = document.getElementById('modalBuzzerQueue');
-      const modalQuickAward = document.getElementById('modalBuzzerQuickAward');
-      if (modalBanner && modalHeadline && modalQueue && modalQuickAward) {
-        if (firstEntry) {
-          modalBanner.classList.add('active');
-          modalHeadline.textContent = headlineText;
-          modalQueue.innerHTML = chipsHtml;
-          const pts = currentCell ? state.topics[currentCell.tIdx].questions[currentCell.qIdx].points : 100;
-          modalQuickAward.innerHTML = `
-            <button class="btn-success" style="padding:5px 10px; font-size:0.78rem;" onclick="awardPointsToFirstBuzzer(1)">+${pts} первому</button>
-            <button class="btn-danger" style="padding:5px 10px; font-size:0.78rem;" onclick="awardPointsToFirstBuzzer(-1)">-${pts} первому</button>
-          `;
-        } else {
-          modalBanner.classList.remove('active');
-          modalQuickAward.innerHTML = '';
-        }
-      }
-    }
-
-    function openQrBuzzerModal() {
-      document.getElementById('qrRoomCodeDisplay').textContent = buzzerRoomId;
-      const warnBox = document.getElementById('qrProtocolWarningBox');
-      if (warnBox) {
-        warnBox.style.display = isFileProtocol ? 'flex' : 'none';
-      }
-      const baseInput = document.getElementById('qrBaseUrlInput');
-      if (baseInput && document.activeElement !== baseInput) {
-        baseInput.value = buzzerBaseUrl;
-      }
-      initHostPeerConnection();
-      renderQrGrid();
-      document.getElementById('qrBuzzerModal').classList.add('active');
-    }
-
-    function regenerateBuzzerRoom() {
-      buzzerRoomId = 'BDAY' + Math.random().toString(36).substring(2, 6).toUpperCase();
-      try {
-        localStorage.setItem('svoya_buzzer_room', buzzerRoomId);
-        sessionStorage.setItem('svoya_buzzer_room', buzzerRoomId);
-      } catch (e) {}
-      resetBuzzerRound();
-      initHostPeerConnection();
-      renderQrGrid();
-    }
-
-    function copyTeamBuzzerLink(teamIdx, btnEl) {
-      const link = getBuzzerTeamUrl(teamIdx);
-      const tempInput = document.createElement('input');
-      tempInput.value = link;
-      document.body.appendChild(tempInput);
-      tempInput.select();
-      try {
-        document.execCommand('copy');
-        if (btnEl) {
-          const prev = btnEl.textContent;
-          btnEl.textContent = '✓';
-          setTimeout(() => { btnEl.textContent = prev; }, 1200);
-        }
-      } catch (e) {}
-      document.body.removeChild(tempInput);
-    }
-
-    function renderQrGrid() {
-      document.getElementById('qrRoomCodeDisplay').textContent = buzzerRoomId;
-      const grid = document.getElementById('qrCardsGrid');
-      const simBtns = document.getElementById('qrSimTeamButtons');
-      if (!grid || !simBtns) return;
-
-      grid.innerHTML = '';
-      simBtns.innerHTML = '';
-
-      const usingDataUri = !/^https?:\/\//i.test((buzzerBaseUrl || '').trim());
-
-      state.teams.forEach((team, idx) => {
-        const link = getBuzzerTeamUrl(idx);
-        const card = document.createElement('div');
-        card.className = 'qr-card';
-        card.style.borderColor = team.color || 'rgba(255,255,255,0.2)';
-
-        const title = document.createElement('div');
-        title.style.fontWeight = '800';
-        title.style.fontSize = '0.95rem';
-        title.style.color = team.color || '#ffd166';
-        title.textContent = team.name;
-
-        const modeTag = document.createElement('div');
-        modeTag.style.fontSize = '0.68rem';
-        modeTag.style.color = usingDataUri ? '#ffd166' : '#5bc0be';
-        modeTag.textContent = usingDataUri ? 'Автономный пульт (data:text/html)' : 'Ссылка на хост / сервер';
-
-        const canvas = document.createElement('canvas');
-        canvas.className = 'qr-canvas';
-        drawQrMatrixToCanvas(canvas, link);
-
-        const row = document.createElement('div');
-        row.className = 'qr-link-row';
-
-        const inp = document.createElement('input');
-        inp.type = 'text';
-        inp.readOnly = true;
-        inp.className = 'qr-link-input';
-        inp.value = link;
-
-        const copyBtn = document.createElement('button');
-        copyBtn.type = 'button';
-        copyBtn.className = 'btn-secondary';
-        copyBtn.style.padding = '4px 8px';
-        copyBtn.style.fontSize = '0.75rem';
-        copyBtn.textContent = 'Копировать';
-        copyBtn.onclick = () => copyTeamBuzzerLink(idx, copyBtn);
-
-        row.appendChild(inp);
-        row.appendChild(copyBtn);
-
-        const openBtn = document.createElement('a');
-        openBtn.href = link;
-        openBtn.target = '_blank';
-        openBtn.rel = 'noopener noreferrer';
-        openBtn.className = 'btn-primary';
-        openBtn.style.cssText = 'display:block; width:100%; padding:6px 8px; border-radius:8px; font-size:0.78rem; font-weight:700; text-decoration:none; text-align:center;';
-        openBtn.textContent = 'Открыть пульт во вкладке';
-
-        card.appendChild(title);
-        card.appendChild(modeTag);
-        card.appendChild(canvas);
-        card.appendChild(row);
-        card.appendChild(openBtn);
-        grid.appendChild(card);
-
-        const simBtn = document.createElement('button');
-        simBtn.type = 'button';
-        simBtn.className = `btn-secondary ${team.colorClass || ''}`;
-        simBtn.style.padding = '4px 9px';
-        simBtn.style.fontSize = '0.76rem';
-        simBtn.textContent = `Нажать: ${team.name}`;
-        simBtn.onclick = () => recordBuzzerPress(idx, 'Тест');
-        simBtns.appendChild(simBtn);
-      });
-    }
-
-    function loadPeerJsScriptIfNeeded(callback) {
-      if (window.Peer) {
-        callback();
-        return;
-      }
-      const script = document.createElement('script');
-      script.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
-      script.async = true;
-      script.onload = () => callback();
-      script.onerror = () => {};
-      document.head.appendChild(script);
-    }
-
-    function initHostPeerConnection() {
-      if (isPhoneBuzzerMode) return;
-      const badge = document.getElementById('qrPeerStatusBadge');
-      loadPeerJsScriptIfNeeded(() => {
-        if (!window.Peer) return;
-        try {
-          if (hostPeer) {
-            hostPeer.destroy();
-            hostPeer = null;
-          }
-          const peerId = `SVOYA-HOST-${buzzerRoomId}`;
-          hostPeer = new window.Peer(peerId);
-          hostPeer.on('open', () => {
-            if (badge) badge.textContent = '• PeerJS + BroadcastChannel активны';
-          });
-          hostPeer.on('connection', (conn) => {
-            hostPeerConns.add(conn);
-            conn.on('data', (data) => {
-              if (data && data.type === 'BUZZER_PRESS') {
-                recordBuzzerPress(data.teamIdx, data.playerName);
-              }
-            });
-            conn.on('close', () => hostPeerConns.delete(conn));
-          });
-          hostPeer.on('error', () => {
-            if (badge) badge.textContent = '• BroadcastChannel + localStorage активны';
-          });
-        } catch (e) {}
-      });
-    }
-
-    /* ================= МОБИЛЬНЫЙ ПУЛЬТ ИГРОКА (#buzzerView / ?buzzer=1...) ================= */
-    function savePhonePlayerName(val) {
-      phonePlayerName = val;
-      try { localStorage.setItem('svoya_phone_player_name', val); } catch (e) {}
-    }
-
-    function selectPhoneTeam(idx) {
-      phoneSelectedTeamIdx = Math.max(0, Math.min(state.teams.length - 1, idx));
-      renderPhoneBuzzerUi();
-    }
-
-    function sendBuzzerPressFromPhone() {
-      if (phoneLocalStatus.state !== 'ready') return;
-      broadcastBuzzerMessage({
-        type: 'BUZZER_PRESS',
-        teamIdx: phoneSelectedTeamIdx,
-        playerName: phonePlayerName
-      });
-      if (!buzzerChannel && !phoneHostConn) {
-        recordBuzzerPress(phoneSelectedTeamIdx, phonePlayerName);
-      }
-    }
-
-    function renderPhoneBuzzerUi() {
-      if (!isPhoneBuzzerMode) return;
-      document.body.classList.add('buzzer-mode');
-      const buzzerViewEl = document.getElementById('buzzerView');
-      if (buzzerViewEl) {
-        buzzerViewEl.style.display = 'flex';
-      }
-
-      const baseTeam = state.teams[phoneSelectedTeamIdx] || makeTeamSlot(phoneSelectedTeamIdx);
-      const team = {
-        ...baseTeam,
-        name: phoneCustomTeamName || baseTeam.name,
-        color: phoneCustomTeamColor || baseTeam.color
-      };
-
-      const headerBox = document.getElementById('phoneTeamHeader');
-      const nameEl = document.getElementById('phoneTeamName');
-      const roomEl = document.getElementById('phoneRoomLabel');
-      const playerInput = document.getElementById('phonePlayerName');
-      const bigBtn = document.getElementById('phoneBuzzerBtn');
-      const statusBox = document.getElementById('phoneBuzzerStatus');
-      const switcher = document.getElementById('phoneTeamSwitcher');
-
-      if (roomEl) roomEl.textContent = `Комната: ${buzzerRoomId}`;
-      if (playerInput && document.activeElement !== playerInput) {
-        playerInput.value = phonePlayerName;
-      }
-      if (nameEl) nameEl.textContent = team.name;
-      if (headerBox) applyCustomCardStyle(headerBox, team);
-
-      if (bigBtn && team.color) {
-        bigBtn.style.background = `linear-gradient(135deg, ${team.color}, ${darkenHex(team.color, 0.55)})`;
-        bigBtn.style.color = isLightColor(team.color) ? '#111111' : '#ffffff';
-      }
-
-      if (switcher) {
-        switcher.innerHTML = '';
-        state.teams.forEach((t, idx) => {
-          const pill = document.createElement('button');
-          pill.type = 'button';
-          pill.className = 'team-count-btn' + (idx === phoneSelectedTeamIdx ? ' active' : '');
-          pill.textContent = t.name;
-          pill.onclick = () => selectPhoneTeam(idx);
-          switcher.appendChild(pill);
-        });
-      }
-
-      if (!bigBtn || !statusBox) return;
-      statusBox.classList.remove('is-first', 'is-late');
-
-      if (phoneLocalStatus.state === 'first') {
-        bigBtn.disabled = true;
-        bigBtn.textContent = '🥇 ВЫ ПЕРВЫЙ!';
-        statusBox.classList.add('is-first');
-        statusBox.textContent = 'ВЫ НАЖАЛИ ПЕРВЫМ! Отвечайте!';
-      } else if (phoneLocalStatus.state === 'late') {
-        bigBtn.disabled = true;
-        bigBtn.textContent = 'КНОПКА ЗАБЛОКИРОВАНА';
-        statusBox.classList.add('is-late');
-        const deltaSuffix = phoneLocalStatus.deltaMs > 0 ? ` (+${phoneLocalStatus.deltaMs} мс)` : '';
-        statusBox.textContent = `Опередила команда: ${phoneLocalStatus.winnerName}${deltaSuffix}`;
-      } else {
-        bigBtn.disabled = false;
-        bigBtn.textContent = 'НАЖАТЬ ДЛЯ ОТВЕТА!';
-        statusBox.textContent = 'Кнопка готова. Нажмите первым, когда узнаете ответ!';
-      }
-    }
-
-    function initPhonePeerConnection() {
-      if (!isPhoneBuzzerMode) return;
-      const badge = document.getElementById('phoneConnectionBadge');
-      if (badge) {
-        badge.textContent = '● Кнопка готова (PeerJS / BroadcastChannel)';
-      }
-      loadPeerJsScriptIfNeeded(() => {
-        if (!window.Peer) return;
-        try {
-          phonePeer = new window.Peer();
-          phonePeer.on('open', () => {
-            const conn = phonePeer.connect(`SVOYA-HOST-${buzzerRoomId}`);
-            phoneHostConn = conn;
-            conn.on('open', () => {
-              if (badge) badge.textContent = '● Подключено к экрану ведущего';
-            });
-            conn.on('data', (data) => handleIncomingBuzzerSignal(data));
-          });
-        } catch (e) {}
-      });
-    }
-
-    function handleIncomingBuzzerSignal(data) {
-      if (!data || data.room !== buzzerRoomId) return;
-
-      if (data.type === 'BUZZER_PRESS' && !isPhoneBuzzerMode) {
-        recordBuzzerPress(data.teamIdx, data.playerName);
-        return;
-      }
-
-      if (data.type === 'BUZZER_RESET' && isPhoneBuzzerMode) {
-        phoneLocalStatus = { state: 'ready', winnerName: '', deltaMs: 0 };
-        renderPhoneBuzzerUi();
-        return;
-      }
-
-      if (data.type === 'BUZZER_UPDATE' && isPhoneBuzzerMode) {
-        const myEntry = Array.isArray(data.presses)
-          ? data.presses.find(p => p.teamIdx === phoneSelectedTeamIdx)
-          : null;
-        if (data.firstTeamIdx === phoneSelectedTeamIdx) {
-          phoneLocalStatus = { state: 'first', winnerName: data.firstTeamName, deltaMs: 0 };
-        } else {
-          phoneLocalStatus = {
-            state: 'late',
-            winnerName: data.firstTeamName || 'Другая команда',
-            deltaMs: myEntry ? myEntry.deltaMs : 0
-          };
-        }
-        renderPhoneBuzzerUi();
-      }
-    }
-
-    if (buzzerChannel) {
-      buzzerChannel.onmessage = (ev) => handleIncomingBuzzerSignal(ev.data);
-    }
-
-    window.addEventListener('storage', (ev) => {
-      if (ev.key === BUZZER_STORAGE_KEY && ev.newValue) {
-        try {
-          const parsed = JSON.parse(ev.newValue);
-          if (parsed && parsed.msg) handleIncomingBuzzerSignal(parsed.msg);
-        } catch (e) {}
-      }
-    });
 
     /* ================= ВИЗУАЛЬНЫЙ КОНСТРУКТОР ================= */
     function openVisualEditor() {
@@ -3344,7 +2214,7 @@
 
     function deleteCurrentTopic() {
       if (state.topics.length <= 1) return;
-      openConfirmModal(`Удалить тему «${state.topics[edTopicIdx].title}»?`, () => {
+      if (confirm(`Удалить тему «${state.topics[edTopicIdx].title}»?`)) {
         state.topics.splice(edTopicIdx, 1);
         edTopicIdx = Math.max(0, edTopicIdx - 1);
         edQuestionIdx = 0;
@@ -3353,7 +2223,7 @@
         renderEditorSidebar();
         loadEditorForm();
         renderBoard();
-      });
+      }
     }
 
     function exportJsonBackup() {
@@ -3382,9 +2252,9 @@
           renderEditorSidebar();
           loadEditorForm();
           renderBoard();
-          showStatusMessage('✓ База вопросов успешно загружена из JSON!');
+          alert('База вопросов успешно загружена!');
         } catch (err) {
-          showStatusMessage('Ошибка загрузки JSON: ' + err.message, true);
+          alert('Ошибка загрузки JSON: ' + err.message);
         }
       };
       reader.readAsText(file);
@@ -3397,7 +2267,9 @@
       const serializedTopics = JSON.stringify(state.topics);
       mainScript.textContent = mainScript.textContent.replace(
         /const FULL_TOPICS_DATA = \[[\s\S]*?\];\s*\/\/ По умолчанию/,
-        `const FULL_TOPICS_DATA = ${serializedTopics};\n\n    // По умолчанию`
+        `const FULL_TOPICS_DATA = ${serializedTopics};
+
+    // По умолчанию`
       );
       const fullHtml = '<!DOCTYPE html>\n' + docClone.outerHTML;
       const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
@@ -3410,7 +2282,7 @@
     }
 
     function restoreDefaultQuestions() {
-      openConfirmModal('Вернуть исходные вопросы? Все ваши правки в конструкторе будут сброшены.', () => {
+      if (confirm('Вернуть исходные вопросы? Все ваши правки в конструкторе будут сброшены.')) {
         state.topics = JSON.parse(JSON.stringify(FULL_TOPICS_DATA));
         edTopicIdx = 0;
         edQuestionIdx = 0;
@@ -3419,31 +2291,729 @@
         renderEditorSidebar();
         loadEditorForm();
         renderBoard();
-      });
+      }
     }
 
     function resetGame() {
-      openConfirmModal('Обнулить очки всех команд и открыть все ячейки?', () => {
-        state.teams.forEach(t => { t.score = 0; });
-        state.topics.forEach(topic => topic.questions.forEach(q => { q.played = false; }));
-        resetBuzzerRound();
+      if (confirm('Обнулить очки всех команд и открыть все ячейки?')) {
+        state.teams.forEach(t => t.score = 0);
+        state.topics.forEach(topic => topic.questions.forEach(q => q.played = false));
         saveState();
         renderScoreboard();
         renderBoard();
-      });
+      }
     }
 
     function closeModal(id) {
       document.getElementById(id).classList.remove('active');
     }
 
-    if (isPhoneBuzzerMode) {
-      renderPhoneBuzzerUi();
-      initPhonePeerConnection();
-    } else {
-      renderScoreboard();
-      renderBoard();
+
+    /* ================= QR-КНОПКИ И ФИКСАЦИЯ ПЕРВОГО НАЖАТИЯ ================= */
+    const BUZZER_STORAGE_KEY = 'svoya_v4_buzzer_state';
+    const BUZZER_BASE_URL_KEY = 'svoya_v4_buzzer_base_url';
+    const bcChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('svoya_v4_buzzer_channel') : null;
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
     }
+
+    let buzzerState = loadBuzzerState();
+    let peerInstance = null;
+    let peerConnections = [];
+    let hostPeerConn = null;
+    let buzzerSessionStart = performance.now();
+
+    function loadBuzzerState() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(BUZZER_STORAGE_KEY));
+        if (raw && raw.room) {
+          return {
+            room: String(raw.room),
+            seq: Number(raw.seq) || 0,
+            presses: Array.isArray(raw.presses) ? raw.presses : []
+          };
+        }
+      } catch (e) {}
+      const fresh = { room: generateRoomCode(), seq: 0, presses: [] };
+      localStorage.setItem(BUZZER_STORAGE_KEY, JSON.stringify(fresh));
+      return fresh;
+    }
+
+    function saveBuzzerState(broadcast = true) {
+      try {
+        localStorage.setItem(BUZZER_STORAGE_KEY, JSON.stringify(buzzerState));
+      } catch (e) {}
+      if (broadcast) {
+        const msg = { type: 'BUZZER_SYNC', payload: buzzerState };
+        if (bcChannel) bcChannel.postMessage(msg);
+        sendPeerMessage(msg);
+      }
+      renderBuzzerLiveBar();
+      highlightFirstTeamCard();
+      updateMobileBuzzerUI();
+    }
+
+    function sendPeerMessage(msg) {
+      peerConnections.forEach(conn => {
+        try { if (conn.open) conn.send(msg); } catch (e) {}
+      });
+      if (hostPeerConn && hostPeerConn.open) {
+        try { hostPeerConn.send(msg); } catch (e) {}
+      }
+    }
+
+    function initPeerSync() {
+      if (typeof Peer === 'undefined') return;
+      const isMobileMode = isBuzzerModeActive();
+      const basePeerId = `svoya-quiz-${buzzerState.room}`;
+      const peerId = isMobileMode ? undefined : basePeerId;
+
+      try {
+        if (peerInstance) {
+          peerInstance.destroy();
+          peerInstance = null;
+        }
+        peerInstance = peerId ? new Peer(peerId) : new Peer();
+        peerInstance.on('open', () => {
+          const st = document.getElementById('qrSyncStatus');
+          if (st) st.textContent = '• BroadcastChannel + PeerJS активны';
+          if (isMobileMode) {
+            hostPeerConn = peerInstance.connect(basePeerId);
+            hostPeerConn.on('data', handleIncomingBuzzerMsg);
+          }
+        });
+        peerInstance.on('connection', (conn) => {
+          peerConnections.push(conn);
+          conn.on('data', handleIncomingBuzzerMsg);
+          conn.on('open', () => {
+            conn.send({ type: 'BUZZER_SYNC', payload: buzzerState });
+          });
+        });
+      } catch (e) {}
+    }
+
+    function handleIncomingBuzzerMsg(msg) {
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'BUZZER_SYNC' && msg.payload) {
+        if (msg.payload.room === buzzerState.room) {
+          buzzerState = {
+            room: msg.payload.room,
+            seq: Math.max(buzzerState.seq, Number(msg.payload.seq) || 0),
+            presses: Array.isArray(msg.payload.presses) ? msg.payload.presses : []
+          };
+          localStorage.setItem(BUZZER_STORAGE_KEY, JSON.stringify(buzzerState));
+          renderBuzzerLiveBar();
+          highlightFirstTeamCard();
+          updateMobileBuzzerUI();
+        }
+      } else if (msg.type === 'BUZZ_PRESS' && msg.teamIdx !== undefined) {
+        recordTeamPress(msg.teamIdx, msg.playerName || '');
+      } else if (msg.type === 'BUZZ_RESET') {
+        resetBuzzerRound(false);
+      }
+    }
+
+    if (bcChannel) {
+      bcChannel.onmessage = (ev) => handleIncomingBuzzerMsg(ev.data);
+    }
+
+    window.addEventListener('storage', (ev) => {
+      if (ev.key === BUZZER_STORAGE_KEY && ev.newValue) {
+        try {
+          const parsed = JSON.parse(ev.newValue);
+          if (parsed && parsed.room === buzzerState.room) {
+            buzzerState = parsed;
+            renderBuzzerLiveBar();
+            highlightFirstTeamCard();
+            updateMobileBuzzerUI();
+          }
+        } catch (e) {}
+      }
+    });
+
+    function recordTeamPress(teamIdx, playerName = '') {
+      const idx = Math.max(0, Math.min(state.teams.length - 1, Number(teamIdx) || 0));
+      const team = state.teams[idx];
+      if (!team) return;
+
+      // Не допускаем дублирующего нажатия от той же команды в текущем раунде
+      if (buzzerState.presses.some(p => p.teamIdx === idx)) return;
+
+      const nowPerf = performance.now();
+      const firstEntry = buzzerState.presses[0];
+      const deltaMs = firstEntry ? Math.max(1, Math.round(nowPerf - firstEntry._perf)) : 0;
+
+      buzzerState.seq += 1;
+      const entry = {
+        order: buzzerState.seq,
+        teamIdx: idx,
+        teamName: team.name,
+        color: team.color || '#ffd166',
+        playerName: (playerName || '').trim(),
+        deltaMs,
+        timeLabel: new Date().toLocaleTimeString('ru-RU', { hour12: false }),
+        _perf: nowPerf
+      };
+
+      buzzerState.presses.push(entry);
+      buzzerState.presses.sort((a, b) => a.order - b.order);
+
+      if (isBuzzerModeActive() && hostPeerConn && hostPeerConn.open) {
+        hostPeerConn.send({ type: 'BUZZ_PRESS', teamIdx: idx, playerName: entry.playerName });
+      }
+      saveBuzzerState(true);
+    }
+
+    function resetBuzzerRound(broadcast = true) {
+      buzzerState.seq = 0;
+      buzzerState.presses = [];
+      buzzerSessionStart = performance.now();
+      if (broadcast) {
+        const msg = { type: 'BUZZ_RESET' };
+        if (bcChannel) bcChannel.postMessage(msg);
+        sendPeerMessage(msg);
+      }
+      saveBuzzerState(false);
+    }
+
+    function regenerateRoomCode() {
+      buzzerState = { room: generateRoomCode(), seq: 0, presses: [] };
+      saveBuzzerState(true);
+      initPeerSync();
+      renderQrBuzzerModal();
+    }
+
+    function simulateRandomBuzz() {
+      const available = state.teams
+        .map((_, i) => i)
+        .filter(i => !buzzerState.presses.some(p => p.teamIdx === i));
+      if (!available.length) return;
+      const pick = available[Math.floor(Math.random() * available.length)];
+      recordTeamPress(pick, 'Тест');
+    }
+
+    function renderBuzzerLiveBar() {
+      const bar = document.getElementById('buzzerLiveBar');
+      const winnerEl = document.getElementById('buzzerWinnerBadge');
+      const queueEl = document.getElementById('buzzerQueueList');
+      if (!bar || !winnerEl || !queueEl) return;
+
+      if (!buzzerState.presses.length) {
+        bar.classList.remove('active');
+        winnerEl.textContent = 'Ожидание нажатий...';
+        queueEl.innerHTML = '';
+        return;
+      }
+
+      bar.classList.add('active');
+      const first = buzzerState.presses[0];
+      const who = first.playerName ? `${first.teamName} (${first.playerName})` : first.teamName;
+      winnerEl.textContent = `🏆 ПЕРВЫЙ НАЖАЛ: ${who} • ${first.timeLabel}`;
+
+      queueEl.innerHTML = '';
+      buzzerState.presses.forEach((p, i) => {
+        const chip = document.createElement('span');
+        chip.className = `buzzer-queue-chip ${i === 0 ? 'first' : ''}`;
+        const suffix = i === 0 ? 'ПЕРВЫЙ' : `+${p.deltaMs} мс`;
+        const pName = p.playerName ? ` · ${p.playerName}` : '';
+        chip.textContent = `#${i + 1} ${p.teamName}${pName} (${suffix})`;
+        queueEl.appendChild(chip);
+      });
+    }
+
+    function highlightFirstTeamCard() {
+      const firstIdx = buzzerState.presses.length ? buzzerState.presses[0].teamIdx : -1;
+      const cards = document.querySelectorAll('#scoreboard .team-card');
+      cards.forEach((card, i) => {
+        card.classList.toggle('buzzer-first', i === firstIdx);
+      });
+    }
+
+    function getDefaultBaseUrl() {
+      const saved = localStorage.getItem(BUZZER_BASE_URL_KEY);
+      if (saved && saved.trim()) return saved.trim();
+      const loc = window.location;
+      if (loc && (loc.protocol === 'http:' || loc.protocol === 'https:')) {
+        return `${loc.origin}${loc.pathname}`;
+      }
+      return 'https://knyazev1234-ui.github.io/svoya-igra/quiz_with_team_count_2.html';
+    }
+
+    function autoFillBaseUrl() {
+      const loc = window.location;
+      const url = (loc && (loc.protocol === 'http:' || loc.protocol === 'https:'))
+        ? `${loc.origin}${loc.pathname}`
+        : 'https://knyazev1234-ui.github.io/svoya-igra/quiz_with_team_count_2.html';
+      localStorage.setItem(BUZZER_BASE_URL_KEY, url);
+      const inp = document.getElementById('qrBaseUrlInput');
+      if (inp) inp.value = url;
+      renderQrCards();
+    }
+
+    function onQrBaseUrlChange(val) {
+      localStorage.setItem(BUZZER_BASE_URL_KEY, (val || '').trim());
+      renderQrCards();
+    }
+
+    function buildTeamBuzzerUrl(teamIdx) {
+      const baseRaw = (document.getElementById('qrBaseUrlInput')?.value || getDefaultBaseUrl()).trim();
+      const cleanBase = baseRaw || 'https://knyazev1234-ui.github.io/svoya-igra/quiz_with_team_count_2.html';
+      const sep = cleanBase.includes('?') ? '&' : '?';
+      // Короткая ссылка без лишней кириллицы: QR-код будет крупнее и легче сканируется камерой
+      return `${cleanBase}${sep}buzzer=1&room=${encodeURIComponent(buzzerState.room)}&team=${teamIdx}#buzzerView`;
+    }
+
+    // Надежный генератор QR-кодов с использованием qrcodejs и резервным чистым JS-генератором
+    function drawQrIntoElement(container, text, size = 160) {
+      container.innerHTML = '';
+      if (typeof QRCode !== 'undefined') {
+        try {
+          new QRCode(container, {
+            text: text,
+            width: size,
+            height: size,
+            colorDark: '#000000',
+            colorLight: '#ffffff',
+            correctLevel: QRCode.CorrectLevel.M
+          });
+          return;
+        } catch (e) {}
+      }
+
+      // Резервный чистый JS-генератор QR (версии 1..10, байтовый режим, маска 0, ECC L)
+      const fallbackCanvas = renderFallbackQrCanvas(text, size);
+      if (fallbackCanvas) {
+        container.appendChild(fallbackCanvas);
+      } else {
+        container.innerHTML = '<span style="color:#111; font-size:0.75rem; font-weight:700;">Ошибка генерации QR</span>';
+      }
+    }
+
+    // Чистый JS QR-генератор (без внешних зависимостей, поддержка до ~250 байт)
+    function renderFallbackQrCanvas(text, size = 160) {
+      try {
+        const bytes = new TextEncoder().encode(text);
+        if (!bytes.length || bytes.length > 240) return null;
+
+        // Подбираем подходящую версию QR (1..10) для byte mode + ECC L
+        const capacitiesL = [0, 17, 32, 53, 78, 106, 134, 154, 192, 230, 271];
+        let ver = 1;
+        while (ver <= 10 && bytes.length > capacitiesL[ver]) ver++;
+        if (ver > 10) return null;
+
+        const n = ver * 4 + 17;
+        const grid = Array.from({ length: n }, () => Array(n).fill(null));
+        const isFunction = Array.from({ length: n }, () => Array(n).fill(false));
+
+        function setFunc(r, c, val) {
+          if (r >= 0 && r < n && c >= 0 && c < n) {
+            grid[r][c] = val;
+            isFunction[r][c] = true;
+          }
+        }
+
+        function drawFinder(topR, leftC) {
+          for (let r = -1; r <= 7; r++) {
+            for (let c = -1; c <= 7; c++) {
+              const rr = topR + r, cc = leftC + c;
+              if (rr < 0 || rr >= n || cc < 0 || cc >= n) continue;
+              const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+              const border = r === 0 || r === 6 || c === 0 || c === 6;
+              const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+              setFunc(rr, cc, inBox && (border || center));
+            }
+          }
+        }
+
+        drawFinder(0, 0);
+        drawFinder(0, n - 7);
+        drawFinder(n - 7, 0);
+
+        // Timing patterns
+        for (let i = 8; i < n - 8; i++) {
+          setFunc(6, i, i % 2 === 0);
+          setFunc(i, 6, i % 2 === 0);
+        }
+        setFunc(ver * 4 + 9, 8, true);
+
+        // Reserve format info cells
+        for (let i = 0; i < 8; i++) {
+          if (i !== 6) {
+            isFunction[8][i] = true;
+            isFunction[i][8] = true;
+          }
+        }
+        for (let i = 0; i < 8; i++) {
+          isFunction[8][n - 1 - i] = true;
+          isFunction[n - 1 - i][8] = true;
+        }
+
+        // Build bit stream: mode 0100 (4 bits) + length (8 bits) + data + terminator
+        const bits = [];
+        const pushBits = (val, len) => {
+          for (let b = len - 1; b >= 0; b--) bits.push((val >> b) & 1);
+        };
+        pushBits(0b0100, 4);
+        pushBits(bytes.length, 8);
+        bytes.forEach(by => pushBits(by, 8));
+
+        const totalDataCodewords = capacitiesL[ver];
+        const totalDataBits = totalDataCodewords * 8;
+        const termLen = Math.min(4, totalDataBits - bits.length);
+        if (termLen > 0) pushBits(0, termLen);
+        while (bits.length % 8 !== 0) bits.push(0);
+
+        const padBytes = [0xec, 0x11];
+        let padIdx = 0;
+        while (bits.length < totalDataBits) {
+          pushBits(padBytes[padIdx % 2], 8);
+          padIdx++;
+        }
+
+        // Reed-Solomon over GF(256) with primitive poly 0x11d
+        const gfExp = new Array(512).fill(0);
+        const gfLog = new Array(256).fill(0);
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          gfExp[i] = x;
+          gfLog[x] = i;
+          x <<= 1;
+          if (x & 0x100) x ^= 0x11d;
+        }
+        for (let i = 255; i < 512; i++) gfExp[i] = gfExp[i - 255];
+
+        function gfMul(a, b) {
+          if (a === 0 || b === 0) return 0;
+          return gfExp[(gfLog[a] + gfLog[b]) % 255];
+        }
+
+        function rsGeneratorPoly(ecLen) {
+          let poly = [1];
+          for (let i = 0; i < ecLen; i++) {
+            const next = new Array(poly.length + 1).fill(0);
+            const rootExp = gfExp[i];
+            for (let j = 0; j < poly.length; j++) {
+              next[j] ^= poly[j];
+              next[j + 1] ^= gfMul(poly[j], rootExp);
+            }
+            poly = next;
+          }
+          return poly;
+        }
+
+        function rsEncode(dataArr, ecLen) {
+          const gen = rsGeneratorPoly(ecLen);
+          const rem = new Array(ecLen).fill(0);
+          for (let i = 0; i < dataArr.length; i++) {
+            const factor = dataArr[i] ^ rem[0];
+            rem.shift();
+            rem.push(0);
+            for (let j = 0; j < ecLen; j++) {
+              rem[j] ^= gfMul(gen[j + 1], factor);
+            }
+          }
+          return rem;
+        }
+
+        const ecCountPerBlock = [0, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18][ver];
+        const blockCount = [0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4][ver];
+        const dataCodewords = [];
+        for (let i = 0; i < totalDataBits; i += 8) {
+          let cw = 0;
+          for (let b = 0; b < 8; b++) cw = (cw << 1) | bits[i + b];
+          dataCodewords.push(cw);
+        }
+
+        const shortLen = Math.floor(dataCodewords.length / blockCount);
+        const longBlocks = dataCodewords.length % blockCount;
+        const dBlocks = [];
+        const eBlocks = [];
+        let cursor = 0;
+        for (let b = 0; b < blockCount; b++) {
+          const len = shortLen + (b >= blockCount - longBlocks ? 1 : 0);
+          const slice = dataCodewords.slice(cursor, cursor + len);
+          cursor += len;
+          dBlocks.push(slice);
+          eBlocks.push(rsEncode(slice, ecCountPerBlock));
+        }
+
+        const finalStream = [];
+        const maxD = Math.max(...dBlocks.map(d => d.length));
+        for (let i = 0; i < maxD; i++) {
+          for (let b = 0; b < blockCount; b++) {
+            if (i < dBlocks[b].length) pushBitsToArr(finalStream, dBlocks[b][i], 8);
+          }
+        }
+        for (let i = 0; i < ecCountPerBlock; i++) {
+          for (let b = 0; b < blockCount; b++) {
+            pushBitsToArr(finalStream, eBlocks[b][i], 8);
+          }
+        }
+
+        function pushBitsToArr(arr, v, l) {
+          for (let k = l - 1; k >= 0; k--) arr.push((v >> k) & 1);
+        }
+
+        // Place bits in upward/downward 2-column zig-zag
+        let bitPtr = 0;
+        let dirUp = true;
+        for (let c = n - 1; c >= 1; c -= 2) {
+          if (c === 6) c = 5;
+          for (let step = 0; step < n; step++) {
+            const r = dirUp ? (n - 1 - step) : step;
+            for (let dc = 0; dc <= 1; dc++) {
+              const cc = c - dc;
+              if (!isFunction[r][cc]) {
+                const rawBit = bitPtr < finalStream.length ? finalStream[bitPtr++] : 0;
+                // Mask 0: (r + c) % 2 === 0
+                const masked = ((r + cc) % 2 === 0) ? (rawBit ^ 1) : rawBit;
+                grid[r][cc] = masked === 1;
+              }
+            }
+          }
+          dirUp = !dirUp;
+        }
+
+        // Format bits for ECC L (01) and Mask 0 (000) -> 01000 -> BCH (1335) -> 0x5412
+        const fmtData = 0b01000;
+        let rem = fmtData << 10;
+        const poly = 0b10100110111;
+        for (let i = 14; i >= 10; i--) {
+          if ((rem >> i) & 1) rem ^= poly << (i - 10);
+        }
+        const fmtBits = ((fmtData << 10) | rem) ^ 0b101010000010010;
+
+        const getFmtBit = (idx) => ((fmtBits >> (14 - idx)) & 1) === 1;
+        const aroundTopLeftR = [0, 1, 2, 3, 4, 5, 7, 8, 8, 8, 8, 8, 8, 8, 8];
+        const aroundTopLeftC = [8, 8, 8, 8, 8, 8, 8, 8, 7, 5, 4, 3, 2, 1, 0];
+        for (let i = 0; i < 15; i++) {
+          grid[aroundTopLeftR[i]][aroundTopLeftC[i]] = getFmtBit(i);
+        }
+        for (let i = 0; i < 8; i++) {
+          grid[n - 1 - i][8] = getFmtBit(i);
+        }
+        for (let i = 0; i < 7; i++) {
+          grid[8][n - 7 + i] = getFmtBit(8 + i);
+        }
+
+        const canvas = document.createElement('canvas');
+        const quiet = 4;
+        const totalModules = n + quiet * 2;
+        const scale = Math.max(2, Math.floor(size / totalModules));
+        canvas.width = totalModules * scale;
+        canvas.height = totalModules * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#000000';
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            if (grid[r][c]) {
+              ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+            }
+          }
+        }
+        return canvas;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function openQrBuzzerModal() {
+      const inp = document.getElementById('qrBaseUrlInput');
+      if (inp) inp.value = getDefaultBaseUrl();
+      renderQrBuzzerModal();
+      document.getElementById('qrBuzzerModal').classList.add('active');
+    }
+
+    function renderQrBuzzerModal() {
+      const codeEl = document.getElementById('qrRoomCodeLabel');
+      if (codeEl) codeEl.textContent = buzzerState.room;
+
+      const quickWrap = document.getElementById('qrQuickTestButtons');
+      if (quickWrap) {
+        quickWrap.innerHTML = '<span style="font-size:0.8rem; color:var(--text-muted);">Быстрый тест нажатия:</span>';
+        state.teams.forEach((team, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `award-btn ${team.colorClass || ''}`;
+          btn.style.padding = '5px 9px';
+          btn.style.fontSize = '0.78rem';
+          if (team.color) {
+            btn.style.background = team.color;
+            btn.style.color = isLightColor(team.color) ? '#111' : '#fff';
+          }
+          btn.textContent = `Нажать: ${team.name}`;
+          btn.onclick = () => recordTeamPress(idx, 'Тест');
+          quickWrap.appendChild(btn);
+        });
+      }
+
+      renderQrCards();
+    }
+
+    function renderQrCards() {
+      const grid = document.getElementById('qrTeamsGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      state.teams.forEach((team, idx) => {
+        const url = buildTeamBuzzerUrl(idx);
+        const card = document.createElement('div');
+        card.className = 'qr-card';
+        if (team.color) card.style.borderColor = team.color;
+
+        const title = document.createElement('div');
+        title.style.fontWeight = '800';
+        title.style.fontSize = '0.98rem';
+        title.style.color = team.color || 'var(--accent-gold)';
+        title.textContent = team.name;
+
+        const qrWrap = document.createElement('div');
+        qrWrap.className = 'qr-box-wrap';
+        drawQrIntoElement(qrWrap, url, 156);
+
+        const row = document.createElement('div');
+        row.className = 'qr-url-row';
+
+        const urlInp = document.createElement('input');
+        urlInp.type = 'text';
+        urlInp.readOnly = true;
+        urlInp.className = 'qr-url-input';
+        urlInp.value = url;
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'btn-secondary';
+        copyBtn.style.padding = '4px 8px';
+        copyBtn.style.fontSize = '0.75rem';
+        copyBtn.textContent = 'Копировать';
+        copyBtn.onclick = () => {
+          navigator.clipboard?.writeText(url).catch(() => {});
+          copyBtn.textContent = '✓';
+          setTimeout(() => { copyBtn.textContent = 'Копировать'; }, 1200);
+        };
+
+        row.appendChild(urlInp);
+        row.appendChild(copyBtn);
+
+        const openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'btn-primary';
+        openBtn.style.width = '100%';
+        openBtn.style.padding = '6px 10px';
+        openBtn.style.fontSize = '0.8rem';
+        openBtn.textContent = 'Открыть пульт во вкладке';
+        openBtn.onclick = () => window.open(url, '_blank');
+
+        card.appendChild(title);
+        card.appendChild(qrWrap);
+        card.appendChild(row);
+        card.appendChild(openBtn);
+        grid.appendChild(card);
+      });
+    }
+
+    function getQueryParam(name) {
+      try {
+        return new URLSearchParams(window.location.search).get(name);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function isBuzzerModeActive() {
+      return getQueryParam('buzzer') === '1' || window.location.hash === '#buzzerView';
+    }
+
+    function saveBuzzerPlayerName(val) {
+      try {
+        localStorage.setItem('svoya_v4_buzzer_player_name', val || '');
+      } catch (e) {}
+    }
+
+    function triggerMobileBuzz() {
+      const teamIdx = Math.max(0, Math.min(state.teams.length - 1, parseInt(getQueryParam('team') || '0', 10) || 0));
+      const pName = document.getElementById('mbPlayerName')?.value || '';
+      recordTeamPress(teamIdx, pName);
+    }
+
+    function updateMobileBuzzerUI() {
+      const screen = document.getElementById('mobileBuzzerScreen');
+      if (!screen || !screen.classList.contains('active')) return;
+
+      const teamIdx = Math.max(0, Math.min(state.teams.length - 1, parseInt(getQueryParam('team') || '0', 10) || 0));
+      const team = state.teams[teamIdx] || state.teams[0];
+      const topCard = document.getElementById('mbTeamCard');
+      const nameEl = document.getElementById('mbTeamName');
+      const roomEl = document.getElementById('mbRoomCode');
+      const btnEl = document.getElementById('mbPressBtn');
+      const statusEl = document.getElementById('mbStatusBox');
+
+      if (roomEl) roomEl.textContent = buzzerState.room;
+      if (nameEl && team) nameEl.textContent = team.name;
+      if (topCard && team) {
+        const col = team.color || '#0077b6';
+        topCard.style.background = `linear-gradient(135deg, ${col}, ${darkenHex(col, 0.58)})`;
+        topCard.style.color = isLightColor(col) ? '#111111' : '#ffffff';
+      }
+
+      const myPress = buzzerState.presses.find(p => p.teamIdx === teamIdx);
+      const firstPress = buzzerState.presses[0];
+
+      if (btnEl) btnEl.disabled = Boolean(myPress);
+
+      if (!statusEl) return;
+      if (myPress && myPress.teamIdx === firstPress?.teamIdx) {
+        statusEl.innerHTML = `<strong style="color:#06d6a0;">🏆 ВЫ НАЖАЛИ ПЕРВЫМ!</strong><br/>Позиция #1 • Время: ${myPress.timeLabel}`;
+      } else if (myPress) {
+        statusEl.innerHTML = `<strong style="color:#ffd166;">Нажато (#${myPress.order}, +${myPress.deltaMs} мс)</strong><br/>Первый нажал: <strong>${firstPress.teamName}</strong>`;
+      } else if (firstPress) {
+        statusEl.innerHTML = `Первый нажал: <strong style="color:#ffd166;">${firstPress.teamName}</strong> (${firstPress.timeLabel}). Ожидайте сброса раунда.`;
+      } else {
+        statusEl.textContent = 'Готов к нажатию. Нажмите кнопку первым, чтобы занять очередь!';
+      }
+    }
+
+    function exitMobileBuzzer() {
+      const screen = document.getElementById('mobileBuzzerScreen');
+      if (screen) screen.classList.remove('active');
+      if (window.location.hash === '#buzzerView') {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+    }
+
+    function checkAndInitMobileBuzzerView() {
+      const qRoom = getQueryParam('room');
+      if (qRoom && qRoom.trim()) {
+        buzzerState.room = qRoom.trim().toUpperCase();
+        saveBuzzerState(false);
+      }
+      const savedName = localStorage.getItem('svoya_v4_buzzer_player_name') || '';
+      const nameInput = document.getElementById('mbPlayerName');
+      if (nameInput && savedName) nameInput.value = savedName;
+
+      if (isBuzzerModeActive()) {
+        const screen = document.getElementById('mobileBuzzerScreen');
+        if (screen) screen.classList.add('active');
+      }
+      renderBuzzerLiveBar();
+      highlightFirstTeamCard();
+      updateMobileBuzzerUI();
+      initPeerSync();
+    }
+
+    window.addEventListener('hashchange', checkAndInitMobileBuzzerView);
+
+    renderScoreboard();
+    renderBoard();
+    checkAndInitMobileBuzzerView();
   </script>
 </body>
 </html>
