@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <style>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=OL-W65-S7ESLYqYvDqYyddisXfgjRx8eU3uQ6f75yQXy50ePU17vuQyjExPRR12mW0rL8NVzOc2nZIWKRqbmgT-SHER_CGSBNDavM9X5oa_PSFMZOaY8tQpUKlCBMmYenKrCAiIV6PxBX0emDPvYt1p9D4fKDMTMUN59492hWe5K8_09L_E3DtzugX_lJ7cSfIeEa5LKMf_OhxZKk0E9Ft-x5FE_sNGglXLKTXZcZ9I4T3E9uafXUSFEMk4UbnOrsxiD-BuYe2b9cu_HB8wLJnRTG46rqWFiYWOdzuQQjL3TEgrP_kPltrbt-b4GWQP9qgL0mn4RIpIOMMjHOPyuEw" charset="UTF-8"></script><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -35,6 +35,16 @@
       flex-direction: column;
       padding: 14px;
       gap: 14px;
+    }
+
+    body.buzzer-only-mode {
+      padding: 0;
+      gap: 0;
+      overflow: hidden;
+    }
+
+    body.buzzer-only-mode > :not(#mobileBuzzerScreen) {
+      display: none !important;
     }
 
     header {
@@ -804,6 +814,8 @@
     .mobile-buzzer-screen {
       position: fixed;
       inset: 0;
+      width: 100vw;
+      height: 100vh;
       z-index: 2500;
       display: none;
       flex-direction: column;
@@ -1203,9 +1215,8 @@
       <div style="font-size:0.85rem; opacity:0.85;">КОМАНДА • КОМНАТА <span id="mbRoomCode"></span></div>
       <div id="mbTeamName" style="font-size:1.6rem; font-weight:900; margin-top:4px;">Команда</div>
       <div style="margin-top:10px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-        <input type="text" id="mbPlayerName" class="form-control" style="max-width:240px; text-align:center;"
+        <input type="text" id="mbPlayerName" class="form-control" style="max-width:260px; text-align:center;"
                placeholder="Ваше имя (необязательно)" oninput="saveBuzzerPlayerName(this.value)" />
-        <button class="btn-secondary" style="padding:6px 10px; font-size:0.8rem;" onclick="exitMobileBuzzer()">На табло</button>
       </div>
     </div>
 
@@ -2965,10 +2976,6 @@
 
     function recordTeamPress(teamIdx, playerName = '', onSent = null) {
       if (!isBuzzerModeActive() && !isQuestionReadyForBuzz()) return;
-      if (isBuzzerModeActive() && !buzzerState.isOpen) {
-        updateMobileBuzzerUI();
-        return;
-      }
 
       const parsed = parseInt(teamIdx, 10);
       const idx = isNaN(parsed) ? 0 : Math.max(0, Math.min(11, parsed));
@@ -3069,7 +3076,7 @@
       const queueEl = document.getElementById('buzzerQueueList');
       if (!bar || !winnerEl || !queueEl) return;
 
-      if (!buzzerState.presses.length) {
+      if (!isQuestionReadyForBuzz() || !buzzerState.presses.length) {
         bar.classList.remove('active');
         winnerEl.textContent = 'Ожидание нажатий...';
         queueEl.innerHTML = '';
@@ -3094,7 +3101,7 @@
     }
 
     function highlightFirstTeamCard() {
-      const firstIdx = buzzerState.presses.length ? buzzerState.presses[0].teamIdx : -1;
+      const firstIdx = (isQuestionReadyForBuzz() && buzzerState.presses.length) ? buzzerState.presses[0].teamIdx : -1;
       const cards = document.querySelectorAll('#scoreboard .team-card');
       cards.forEach((card, i) => {
         card.classList.toggle('buzzer-first', i === firstIdx);
@@ -3504,12 +3511,8 @@
     let lastMobileBuzzTime = 0;
 
     function triggerMobileBuzz() {
-      if (!buzzerState.isOpen) {
-        updateMobileBuzzerUI();
-        return;
-      }
       const now = Date.now();
-      if (now - lastMobileBuzzTime < 200) return;
+      if (now - lastMobileBuzzTime < 150) return;
       lastMobileBuzzTime = now;
 
       const teamIdx = getCurrentMobileTeamIdx();
@@ -3571,23 +3574,16 @@
 
       const myPress = buzzerState.presses.find(p => p.teamIdx === teamIdx);
       const firstPress = buzzerState.presses[0];
-      const isOpen = Boolean(buzzerState.isOpen);
 
       if (btnEl) {
-        btnEl.disabled = !isOpen;
-        if (!isOpen) {
-          btnEl.textContent = 'ОЖИДАНИЕ ВОПРОСА...';
-        } else {
-          btnEl.textContent = myPress ? 'НАЖАТО!' : 'НАЖАТЬ ДЛЯ ОТВЕТА!';
-        }
+        btnEl.disabled = false;
+        btnEl.textContent = myPress ? 'НАЖАТО (НАЖАТЬ ЕЩЁ)' : 'НАЖАТЬ ДЛЯ ОТВЕТА!';
       }
 
       const connState = `Канал: ${lastHttpSendStatus}`;
 
       if (!statusEl) return;
-      if (!isOpen) {
-        statusEl.innerHTML = `<strong style="color:#ffd166;">🔒 Кнопка заблокирована</strong><br/>Дождитесь, пока ведущий откроет вопрос (и подтему, если она есть).<br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
-      } else if (myPress && myPress.teamIdx === firstPress?.teamIdx) {
+      if (myPress && myPress.teamIdx === firstPress?.teamIdx) {
         statusEl.innerHTML = `<strong style="color:#06d6a0;">🏆 ВЫ НАЖАЛИ ПЕРВЫМ!</strong><br/>Позиция #1 • Время: ${myPress.timeLabel}<br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
       } else if (myPress) {
         statusEl.innerHTML = `<strong style="color:#ffd166;">Нажато (#${myPress.order}, +${myPress.deltaMs} мс)</strong><br/>Первый нажал: <strong>${firstPress.teamName}</strong><br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
@@ -3596,14 +3592,6 @@
       } else {
         const qInfo = buzzerState.questionLabel ? `Вопрос: <strong>${buzzerState.questionLabel}</strong><br/>` : '';
         statusEl.innerHTML = `${qInfo}Готов к нажатию. Нажмите кнопку первым, чтобы занять очередь!<br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
-      }
-    }
-
-    function exitMobileBuzzer() {
-      const screen = document.getElementById('mobileBuzzerScreen');
-      if (screen) screen.classList.remove('active');
-      if (window.location.hash === '#buzzerView') {
-        history.replaceState(null, '', window.location.pathname + window.location.search);
       }
     }
 
@@ -3622,18 +3610,24 @@
       if (nameInput && savedName) nameInput.value = savedName;
 
       if (isBuzzerModeActive()) {
+        document.body.classList.add('buzzer-only-mode');
         const screen = document.getElementById('mobileBuzzerScreen');
         if (screen) screen.classList.add('active');
+        updateMobileBuzzerUI();
+        initPeerSync();
+        return;
       }
+
+      document.body.classList.remove('buzzer-only-mode');
       renderBuzzerLiveBar();
       highlightFirstTeamCard();
-      updateMobileBuzzerUI();
       initPeerSync();
     }
 
     window.addEventListener('hashchange', checkAndInitMobileBuzzerView);
 
     if (isBuzzerModeActive()) {
+      document.body.classList.add('buzzer-only-mode');
       const screen = document.getElementById('mobileBuzzerScreen');
       if (screen) screen.classList.add('active');
       checkAndInitMobileBuzzerView();
