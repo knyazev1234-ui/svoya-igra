@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=m8zdzBSE9sBX8HfOkjE2_hyMKA8rYHvYUL_eBgCy3hMpqnt4udnh0LvjM8LgQn8XvMCuR5yllO7yHlOHzOC3qrYnJHH4o3L6EfUcV_335gtaElfBj0P1Q5P-mzsDGh5biUaOa3lEaO0XGAxdwNmKqCAaUwXDxXJehy6TKS39jZ84fhQQS46nqWar0rL9w9zq6HkBHWHM6cjf1prBnGRs-dSrXUu10XChGw8h_Vawc6TsXkVz-f-HrUl856dtmOVJIMZ8jrJv2O_zfXnP4Xj57Q1NqTgLvQG-x1egcEZlkyMjmJzjerQcUTuymrqo4w9qObYj-JjV7BmObdSNdlOcwL7q7vBYYI26uPoBFhNcmKM" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBM1lXSm1PREUyTnpRNFlUTTNZalJrTURBd05qWXlNell3TnpWa09XVmxaVEF6TnpNeU5tUXpOR1F4TUdFMlpXSVNDeElIRU1mSTlfSFpCUmdCJmZpbGVuYW1lPXF1aXpfd2l0aF90ZWFtX2NvdW50XzItdjRfNi5odG1sJm9waT0xMDMxMzUwNTA"/><style>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=F6eZNWfx2pGJriHTavptXbrpZHLldhRJaKMd-hj9H-GVjWe2rMK8og7fqwTyC9m-nGhqDMyWSaFNP1jzVN_5-EgAjx9idmqdbXoKCA58EvfcC1HGx0qaVfbuQm9atxED_rmAVYF03k9LnBCxH20dDKgW-9HOQbfxF3uia1YzaaDUiFXm0o59vBDshe7cvTNnYy8M4et9LgC-kOEAWBEZoLO4qJwVVbpHUXDyxXQYPCed1_hDhioUJvLngLHDLVZGQat0BC9AMoma6iNOKiRJyNwqfANfN-VnM4QFgx98rdYPYm_v9oEwCgBrTRf48R4RAR52XVDD2pjfa4ypzk-0f32RTPWzZmFJbJJu9kisxI4" charset="UTF-8"></script><script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=_nrIz61EOzbBjzeyUxZpLwICUDWYJ3kTtHWpPNF650qYFHeB2es4qw3SFTxiliYuaAW9LISSddmBVHSzwFc3_CX-PeZSdKPPmge9jjw2pnm4Ae5BsH5YH1x4HzozUvtly556QvGMyKEGGBKH8cARrlZvh8mwHCwjE2MBaiqeypqgcMUEQWacmz1scbYsF9pPquVGdlKQLc6WzdYpf79o9zwtPMCG8y7s4JCnUwCQwmm8u5WK395Lwya5LeBwQroKJGwJcyQScElPc14CMiw-QboUxWdawMPrz9TYpXB27IoC1VQaDmprzP7I2aLIFQhtdVpw6vdN0SRhmlUt5wQfn3PhI2ElvI5_GWDcersybhw" charset="UTF-8"></script><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -882,6 +882,49 @@
       line-height: 1.4;
     }
 
+
+    .verdict-panel {
+      background: rgba(11, 19, 43, 0.85);
+      border: 1px solid rgba(255, 209, 102, 0.45);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .verdict-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.95rem;
+    }
+
+    .verdict-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-verdict-ok {
+      background: linear-gradient(135deg, #06d6a0, #2a9d8f);
+      color: #0b132b;
+      font-size: 1rem;
+      font-weight: 800;
+      padding: 11px 14px;
+      border-radius: 10px;
+    }
+
+    .btn-verdict-bad {
+      background: linear-gradient(135deg, #e63946, #9b2226);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 800;
+      padding: 11px 14px;
+      border-radius: 10px;
+    }
   </style>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script defer src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -964,6 +1007,27 @@
 
         <div class="feedback-banner" id="mFeedback"></div>
 
+        <!-- Панель фиксации ответа команды, нажавшей первой -->
+        <div class="verdict-panel" id="mVerdictPanel">
+          <div class="verdict-header">
+            <div id="mFirstTeamStatus" style="font-weight:700; color:var(--accent-gold);">
+              ⏳ Ожидание нажатия кнопки командой...
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <label for="mVerdictTeamSelect" style="font-size:0.8rem; color:var(--text-muted);">Отвечает:</label>
+              <select id="mVerdictTeamSelect" class="form-control" style="padding:4px 8px; font-size:0.85rem; width:auto;" onchange="onManualVerdictTeamChange(this.value)"></select>
+            </div>
+          </div>
+          <div class="verdict-buttons">
+            <button type="button" class="btn-verdict-ok" id="btnVerdictCorrect" onclick="judgeCurrentTeamAnswer(true)">
+              ✅ Верно (+100)
+            </button>
+            <button type="button" class="btn-verdict-bad" id="btnVerdictWrong" onclick="judgeCurrentTeamAnswer(false)">
+              ❌ Неверно (-100)
+            </button>
+          </div>
+        </div>
+
         <div class="answer-box" id="mAnswer" style="display:none;"></div>
       </div>
 
@@ -976,7 +1040,7 @@
 
       <div class="modal-footer">
         <div style="display:flex; gap:8px; flex-wrap:wrap;" id="mQuestionActionBtns">
-          <button class="btn-secondary" id="btnShowOptions" onclick="toggleOptions()">Варианты</button>
+          <button class="btn-secondary" id="btnShowOptions" onclick="toggleOptions()">Варианты (½ очков)</button>
           <button class="btn-primary" onclick="revealAnswer()">Ответ</button>
           <button class="btn-gold" onclick="toggleAwardPanel()">Очки!</button>
         </div>
@@ -1491,9 +1555,35 @@
     };
 
     let currentCell = null; // { tIdx, qIdx, subIdx } — subIdx === null означает, что подтема еще не выбрана!
+    let optionsUsedInCurrentQuestion = false;
+    let manualVerdictTeamIdx = null;
     let edTopicIdx = 0;
     let edQuestionIdx = 0;
     let edSubtopicIdx = 0;
+
+    function isQuestionReadyForBuzz() {
+      if (!currentCell) return false;
+      const topic = state.topics[currentCell.tIdx];
+      if (!topic) return false;
+      const qObj = topic.questions[currentCell.qIdx];
+      if (!qObj) return false;
+      if (hasSubtopics(qObj)) {
+        return typeof currentCell.subIdx === 'number' && currentCell.subIdx >= 0 && currentCell.subIdx < qObj.subtopics.length;
+      }
+      return true;
+    }
+
+    function getCurrentQuestionMetaLabel() {
+      if (!currentCell) return '';
+      const topic = state.topics[currentCell.tIdx];
+      if (!topic) return '';
+      const qObj = topic.questions[currentCell.qIdx];
+      if (!qObj) return '';
+      if (hasSubtopics(qObj) && typeof currentCell.subIdx === 'number' && qObj.subtopics[currentCell.subIdx]) {
+        return `${topic.title} • ${qObj.subtopics[currentCell.subIdx].name} (${qObj.points})`;
+      }
+      return `${topic.title} (${qObj.points})`;
+    }
 
     function saveState() {
       try {
@@ -1695,6 +1785,106 @@
       renderScoreboard();
     }
 
+    function getActiveAnsweringTeamIdx() {
+      if (buzzerState && buzzerState.presses && buzzerState.presses.length > 0) {
+        return buzzerState.presses[0].teamIdx;
+      }
+      if (typeof manualVerdictTeamIdx === 'number' && state.teams[manualVerdictTeamIdx]) {
+        return manualVerdictTeamIdx;
+      }
+      return state.teams.length > 0 ? 0 : null;
+    }
+
+    function onManualVerdictTeamChange(val) {
+      const parsed = parseInt(val, 10);
+      manualVerdictTeamIdx = isNaN(parsed) ? null : parsed;
+      updateVerdictPanelUI();
+    }
+
+    function updateVerdictPanelUI() {
+      const panel = document.getElementById('mVerdictPanel');
+      if (!panel || !currentCell) return;
+
+      const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
+      const basePts = Number(qObj.points) || 0;
+      const winPts = optionsUsedInCurrentQuestion ? Math.round(basePts / 2) : basePts;
+      const losePts = basePts;
+
+      const statusEl = document.getElementById('mFirstTeamStatus');
+      const selectEl = document.getElementById('mVerdictTeamSelect');
+      const btnOk = document.getElementById('btnVerdictCorrect');
+      const btnBad = document.getElementById('btnVerdictWrong');
+
+      const hasBuzzerWinner = buzzerState && buzzerState.presses && buzzerState.presses.length > 0;
+      const activeIdx = getActiveAnsweringTeamIdx();
+
+      if (selectEl) {
+        selectEl.innerHTML = '';
+        state.teams.forEach((t, idx) => {
+          const opt = document.createElement('option');
+          opt.value = String(idx);
+          opt.textContent = t.name;
+          if (idx === activeIdx) opt.selected = true;
+          selectEl.appendChild(opt);
+        });
+      }
+
+      const activeTeam = activeIdx !== null ? state.teams[activeIdx] : null;
+      const teamLabel = activeTeam ? activeTeam.name : 'Команда';
+
+      if (statusEl) {
+        if (hasBuzzerWinner) {
+          const first = buzzerState.presses[0];
+          const who = first.playerName ? `${first.teamName} (${first.playerName})` : first.teamName;
+          statusEl.innerHTML = `🏆 Первой нажала: <span style="color:#06d6a0;">${who}</span>` +
+            (optionsUsedInCurrentQuestion ? ` <span style="color:#ffd166; font-size:0.82rem;">(с вариантами — ½ очков)</span>` : '');
+        } else {
+          statusEl.innerHTML = `⏳ Ожидание нажатия кнопки командой...` +
+            (optionsUsedInCurrentQuestion ? ` <span style="color:#ffd166; font-size:0.82rem;">(с вариантами — ½ очков)</span>` : '');
+        }
+      }
+
+      if (btnOk) {
+        btnOk.textContent = `✅ Верно: ${teamLabel} (+${winPts})`;
+        btnOk.disabled = !activeTeam;
+      }
+      if (btnBad) {
+        btnBad.textContent = `❌ Неверно: ${teamLabel} (-${losePts})`;
+        btnBad.disabled = !activeTeam;
+      }
+    }
+
+    function judgeCurrentTeamAnswer(isCorrect) {
+      if (!currentCell) return;
+      const activeIdx = getActiveAnsweringTeamIdx();
+      if (activeIdx === null || !state.teams[activeIdx]) return;
+
+      const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
+      const basePts = Number(qObj.points) || 0;
+      const winPts = optionsUsedInCurrentQuestion ? Math.round(basePts / 2) : basePts;
+      const delta = isCorrect ? winPts : -basePts;
+      const teamName = state.teams[activeIdx].name;
+
+      changeScore(activeIdx, delta);
+
+      const fbEl = document.getElementById('mFeedback');
+      if (fbEl) {
+        if (isCorrect) {
+          fbEl.textContent = `✅ Верно! Команда «${teamName}» получает +${winPts} очков` +
+            (optionsUsedInCurrentQuestion ? ' (половина за подсказку с вариантами)!' : '!');
+          fbEl.className = 'feedback-banner feedback-ok';
+        } else {
+          fbEl.textContent = `❌ Неверно! У команды «${teamName}» списано ${basePts} очков!`;
+          fbEl.className = 'feedback-banner feedback-bad';
+        }
+        fbEl.style.display = 'block';
+      }
+
+      if (isCorrect) {
+        revealAnswer();
+      }
+    }
+
     function openQuestionModal(tIdx, qIdx, subIdx = null) {
       const topic = state.topics[tIdx];
       const qObj = topic.questions[qIdx];
@@ -1703,6 +1893,11 @@
       // Если есть подтемы и subIdx === null (не выбрана), скрываем вопрос и показываем экран выбора подтемы
       const isSubSelected = !hasSubs || (typeof subIdx === 'number' && subIdx >= 0 && subIdx < qObj.subtopics.length);
       currentCell = { tIdx, qIdx, subIdx: isSubSelected ? (subIdx || 0) : null };
+      optionsUsedInCurrentQuestion = false;
+      manualVerdictTeamIdx = null;
+
+      // При открытии нового вопроса или выборе подтемы сбрасываем старые нажатия и обновляем доступность кнопки у игроков
+      resetBuzzerRound(true);
 
       document.getElementById('mPoints').textContent = `${qObj.points} очков`;
 
@@ -1739,7 +1934,7 @@
       });
 
       if (hasSubs && !isSubSelected) {
-        // Режим ожидания выбора подтемы: сам вопрос НЕ показываем!
+        // Режим ожидания выбора подтемы: сам вопрос НЕ показываем, кнопка у игроков пока заблокирована!
         document.getElementById('mTopic').textContent = `${topic.title} — Выбор подтемы`;
         gateEl.style.display = 'flex';
         subBarEl.style.display = 'none';
@@ -1759,7 +1954,7 @@
         return;
       }
 
-      // Подтема выбрана (или вопрос одиночный) — показываем содержимое вопроса
+      // Подтема выбрана (или вопрос одиночный) — показываем содержимое вопроса и разрешаем нажатие кнопки!
       gateEl.style.display = 'none';
       qBodyEl.style.display = 'flex';
       qActionsEl.style.display = 'flex';
@@ -1808,6 +2003,9 @@
       const btnOpt = document.getElementById('btnShowOptions');
       optEl.style.display = 'none';
       optEl.innerHTML = '';
+      if (btnOpt) {
+        btnOpt.textContent = 'Варианты (½ очков)';
+      }
       if (card.options && card.options.length > 0) {
         btnOpt.style.display = 'inline-block';
         card.options.forEach((optText, oIdx) => {
@@ -1815,17 +2013,15 @@
           div.className = 'option-item';
           div.textContent = optText;
           div.onclick = () => {
-            if (typeof card.correctIdx === 'number' && oIdx === card.correctIdx) {
+            optionsUsedInCurrentQuestion = true;
+            updateVerdictPanelUI();
+            const isRight = typeof card.correctIdx === 'number' && oIdx === card.correctIdx;
+            if (isRight) {
               div.classList.add('correct');
-              fbEl.textContent = 'Красавчики, это было верное решение!!!';
-              fbEl.className = 'feedback-banner feedback-ok';
-              fbEl.style.display = 'block';
             } else {
               div.classList.add('wrong');
-              fbEl.textContent = 'Это был не правильный выбор!!!';
-              fbEl.className = 'feedback-banner feedback-bad';
-              fbEl.style.display = 'block';
             }
+            judgeCurrentTeamAnswer(isRight);
           };
           optEl.appendChild(div);
         });
@@ -1837,6 +2033,7 @@
       ansEl.style.display = 'none';
       ansEl.textContent = `Ответ: ${card.a || ''}`;
 
+      updateVerdictPanelUI();
       document.getElementById('questionModal').classList.add('active');
     }
 
@@ -1851,7 +2048,12 @@
 
     function toggleOptions() {
       const optEl = document.getElementById('mOptions');
-      optEl.style.display = optEl.style.display === 'none' ? 'grid' : 'none';
+      const willShow = optEl.style.display === 'none';
+      optEl.style.display = willShow ? 'grid' : 'none';
+      if (willShow) {
+        optionsUsedInCurrentQuestion = true;
+        updateVerdictPanelUI();
+      }
     }
 
     function revealAnswer() {
@@ -1871,6 +2073,10 @@
       }
       document.getElementById('questionModal').classList.remove('active');
       currentCell = null;
+      optionsUsedInCurrentQuestion = false;
+      manualVerdictTeamIdx = null;
+      // Автоматически сбрасываем нажатия при закрытии вопроса и блокируем кнопку у игроков
+      resetBuzzerRound(true);
     }
 
     function openScoreModal() {
@@ -2349,16 +2555,26 @@
           return {
             room: String(raw.room).toUpperCase(),
             seq: Number(raw.seq) || 0,
-            presses: Array.isArray(raw.presses) ? raw.presses : []
+            presses: Array.isArray(raw.presses) ? raw.presses : [],
+            isOpen: Boolean(raw.isOpen),
+            questionLabel: raw.questionLabel || ''
           };
         }
       } catch (e) {}
-      const fresh = { room: generateRoomCode(), seq: 0, presses: [] };
+      const fresh = { room: generateRoomCode(), seq: 0, presses: [], isOpen: false, questionLabel: '' };
       try { localStorage.setItem(BUZZER_STORAGE_KEY, JSON.stringify(fresh)); } catch (e) {}
       return fresh;
     }
 
+    function syncHostQuestionAvailability() {
+      if (!isBuzzerModeActive()) {
+        buzzerState.isOpen = isQuestionReadyForBuzz();
+        buzzerState.questionLabel = buzzerState.isOpen ? getCurrentQuestionMetaLabel() : '';
+      }
+    }
+
     function saveBuzzerState(broadcast = true, syncMsg = null) {
+      syncHostQuestionAvailability();
       try {
         localStorage.setItem(BUZZER_STORAGE_KEY, JSON.stringify(buzzerState));
       } catch (e) {}
@@ -2371,6 +2587,7 @@
       }
       renderBuzzerLiveBar();
       highlightFirstTeamCard();
+      updateVerdictPanelUI();
       updateMobileBuzzerUI();
     }
 
@@ -2541,6 +2758,7 @@
           if (isMobileMode) {
             hostPeerConn = peerInstance.connect(basePeerId, { reliable: true });
             hostPeerConn.on('open', () => {
+              hostPeerConn.send({ type: 'BUZZ_REQUEST_SYNC', room: buzzerState.room });
               updateMobileBuzzerUI();
             });
             hostPeerConn.on('data', handleIncomingBuzzerMsg);
@@ -2550,6 +2768,7 @@
           peerConnections.push(conn);
           conn.on('data', handleIncomingBuzzerMsg);
           conn.on('open', () => {
+            syncHostQuestionAvailability();
             conn.send({ type: 'BUZZER_SYNC', payload: buzzerState });
           });
         });
@@ -2558,6 +2777,11 @@
 
     function applyPressEntry(rawEntry) {
       if (!rawEntry) return false;
+      // На экране ведущего принимаем нажатие ТОЛЬКО когда открыт вопрос (и выбрана подтема, если она есть)
+      if (!isBuzzerModeActive() && !isQuestionReadyForBuzz()) {
+        return false;
+      }
+
       const pressId = rawEntry.pressId || `${rawEntry.teamIdx}_${rawEntry._ts || Date.now()}`;
       if (seenPressIds.has(pressId)) return false;
       seenPressIds.add(pressId);
@@ -2605,11 +2829,15 @@
 
     function handleIncomingBuzzerMsg(msg) {
       if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'BUZZ_REQUEST_SYNC' && !isBuzzerModeActive()) {
+        saveBuzzerState(true);
+        return;
+      }
       if (msg.type === 'BUZZ_PRESS' && msg.entry) {
         if (msg.room && String(msg.room).toUpperCase() !== buzzerState.room) return;
         const added = applyPressEntry(msg.entry);
         if (added) {
-          saveBuzzerState(false);
+          saveBuzzerState(true);
         }
       } else if (msg.type === 'BUZZ_PRESS' && msg.teamIdx !== undefined) {
         const added = applyPressEntry({
@@ -2619,18 +2847,37 @@
           _ts: msg._ts || Date.now()
         });
         if (added) {
-          saveBuzzerState(false);
+          saveBuzzerState(true);
         }
       } else if (msg.type === 'BUZZ_RESET') {
-        resetBuzzerRound(false);
+        if (isBuzzerModeActive()) {
+          buzzerState.seq = 0;
+          buzzerState.presses = [];
+          seenPressIds.clear();
+          if (typeof msg.isOpen === 'boolean') buzzerState.isOpen = msg.isOpen;
+          if (typeof msg.questionLabel === 'string') buzzerState.questionLabel = msg.questionLabel;
+          try { localStorage.setItem(BUZZER_STORAGE_KEY, JSON.stringify(buzzerState)); } catch (e) {}
+          updateMobileBuzzerUI();
+        } else {
+          resetBuzzerRound(false);
+        }
       } else if (msg.type === 'BUZZER_SYNC' && msg.payload) {
-        if (String(msg.payload.room || '').toUpperCase() === buzzerState.room && Array.isArray(msg.payload.presses)) {
-          let changed = false;
-          msg.payload.presses.forEach(p => {
-            if (applyPressEntry(p)) changed = true;
-          });
-          if (changed) {
-            saveBuzzerState(false);
+        if (String(msg.payload.room || '').toUpperCase() === buzzerState.room) {
+          if (isBuzzerModeActive()) {
+            buzzerState.isOpen = Boolean(msg.payload.isOpen);
+            buzzerState.questionLabel = msg.payload.questionLabel || '';
+            buzzerState.seq = Number(msg.payload.seq) || 0;
+            buzzerState.presses = Array.isArray(msg.payload.presses) ? msg.payload.presses : [];
+            try { localStorage.setItem(BUZZER_STORAGE_KEY, JSON.stringify(buzzerState)); } catch (e) {}
+            updateMobileBuzzerUI();
+          } else if (Array.isArray(msg.payload.presses)) {
+            let changed = false;
+            msg.payload.presses.forEach(p => {
+              if (applyPressEntry(p)) changed = true;
+            });
+            if (changed) {
+              saveBuzzerState(false);
+            }
           }
         }
       }
@@ -2644,11 +2891,19 @@
       if (ev.key === BUZZER_STORAGE_KEY && ev.newValue) {
         try {
           const parsed = JSON.parse(ev.newValue);
-          if (parsed && String(parsed.room || '').toUpperCase() === buzzerState.room && Array.isArray(parsed.presses)) {
-            parsed.presses.forEach(p => applyPressEntry(p));
-            renderBuzzerLiveBar();
-            highlightFirstTeamCard();
-            updateMobileBuzzerUI();
+          if (parsed && String(parsed.room || '').toUpperCase() === buzzerState.room) {
+            if (isBuzzerModeActive()) {
+              buzzerState.isOpen = Boolean(parsed.isOpen);
+              buzzerState.questionLabel = parsed.questionLabel || '';
+              buzzerState.seq = Number(parsed.seq) || 0;
+              buzzerState.presses = Array.isArray(parsed.presses) ? parsed.presses : [];
+              updateMobileBuzzerUI();
+            } else if (Array.isArray(parsed.presses)) {
+              parsed.presses.forEach(p => applyPressEntry(p));
+              renderBuzzerLiveBar();
+              highlightFirstTeamCard();
+              updateVerdictPanelUI();
+            }
           }
         } catch (e) {}
       }
@@ -2672,6 +2927,15 @@
     }
 
     function recordTeamPress(teamIdx, playerName = '', onSent = null) {
+      // Блокируем нажатие, если вопрос закрыт или подтема еще не открыта
+      if (!isBuzzerModeActive() && !isQuestionReadyForBuzz()) {
+        return;
+      }
+      if (isBuzzerModeActive() && !buzzerState.isOpen) {
+        updateMobileBuzzerUI();
+        return;
+      }
+
       const parsed = parseInt(teamIdx, 10);
       const idx = isNaN(parsed) ? 0 : Math.max(0, Math.min(11, parsed));
       const team = ensureTeamSlotForIndex(idx);
@@ -2688,13 +2952,13 @@
         _ts: nowEpoch
       };
 
-      // Всегда записываем локально (если ещё не нажимала эта команда) и отправляем событие BUZZ_PRESS
       applyPressEntry(pressEntry);
       try {
         localStorage.setItem(BUZZER_STORAGE_KEY, JSON.stringify(buzzerState));
       } catch (e) {}
       renderBuzzerLiveBar();
       highlightFirstTeamCard();
+      updateVerdictPanelUI();
       updateMobileBuzzerUI();
 
       const pressMsg = {
@@ -2720,18 +2984,31 @@
       buzzerState.presses = [];
       seenPressIds.clear();
       buzzerSessionStart = performance.now();
+      syncHostQuestionAvailability();
+
       if (broadcast) {
-        const msg = { type: 'BUZZ_RESET', room: buzzerState.room };
+        const msg = {
+          type: 'BUZZ_RESET',
+          room: buzzerState.room,
+          isOpen: buzzerState.isOpen,
+          questionLabel: buzzerState.questionLabel
+        };
         if (bcChannel) {
           try { bcChannel.postMessage(msg); } catch (e) {}
         }
         sendPeerMessage(msg);
       }
-      saveBuzzerState(false);
+      saveBuzzerState(broadcast);
     }
 
     function regenerateRoomCode() {
-      buzzerState = { room: generateRoomCode(), seq: 0, presses: [] };
+      buzzerState = {
+        room: generateRoomCode(),
+        seq: 0,
+        presses: [],
+        isOpen: isQuestionReadyForBuzz(),
+        questionLabel: isQuestionReadyForBuzz() ? getCurrentQuestionMetaLabel() : ''
+      };
       seenPressIds.clear();
       saveBuzzerState(false);
       initPeerSync();
@@ -2739,6 +3016,10 @@
     }
 
     function simulateRandomBuzz() {
+      if (!isQuestionReadyForBuzz()) {
+        alert('Сначала откройте любой вопрос на табло (и выберите подтему, если она есть)!');
+        return;
+      }
       const available = state.teams
         .map((_, i) => i)
         .filter(i => !buzzerState.presses.some(p => p.teamIdx === i));
@@ -3088,7 +3369,13 @@
             btn.style.color = isLightColor(team.color) ? '#111' : '#fff';
           }
           btn.textContent = `Нажать: ${team.name}`;
-          btn.onclick = () => recordTeamPress(idx, 'Тест');
+          btn.onclick = () => {
+            if (!isQuestionReadyForBuzz()) {
+              alert('Кнопка работает только когда открыт вопрос (и выбрана подтема, если она есть)!');
+              return;
+            }
+            recordTeamPress(idx, 'Тест');
+          };
           quickWrap.appendChild(btn);
         });
       }
@@ -3185,6 +3472,10 @@
     let lastMobileBuzzTime = 0;
 
     function triggerMobileBuzz(ev) {
+      if (!buzzerState.isOpen) {
+        updateMobileBuzzerUI();
+        return;
+      }
       const now = Date.now();
       if (now - lastMobileBuzzTime < 200) return;
       lastMobileBuzzTime = now;
@@ -3254,23 +3545,31 @@
 
       const myPress = buzzerState.presses.find(p => p.teamIdx === teamIdx);
       const firstPress = buzzerState.presses[0];
+      const isOpen = Boolean(buzzerState.isOpen);
 
       if (btnEl) {
-        btnEl.disabled = false;
-        btnEl.textContent = myPress ? 'НАЖАТО! (НАЖМИТЕ ЕЩЁ РАЗ ПРИ НУЖДЕ)' : 'НАЖАТЬ ДЛЯ ОТВЕТА!';
+        btnEl.disabled = !isOpen;
+        if (!isOpen) {
+          btnEl.textContent = 'ОЖИДАНИЕ ВОПРОСА...';
+        } else {
+          btnEl.textContent = myPress ? 'НАЖАТО!' : 'НАЖАТЬ ДЛЯ ОТВЕТА!';
+        }
       }
 
       const connState = `Канал: ${lastHttpSendStatus}`;
 
       if (!statusEl) return;
-      if (myPress && myPress.teamIdx === firstPress?.teamIdx) {
+      if (!isOpen) {
+        statusEl.innerHTML = `<strong style="color:#ffd166;">🔒 Кнопка заблокирована</strong><br/>Дождитесь, пока ведущий откроет вопрос (и подтему, если она есть).<br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
+      } else if (myPress && myPress.teamIdx === firstPress?.teamIdx) {
         statusEl.innerHTML = `<strong style="color:#06d6a0;">🏆 ВЫ НАЖАЛИ ПЕРВЫМ!</strong><br/>Позиция #1 • Время: ${myPress.timeLabel}<br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
       } else if (myPress) {
         statusEl.innerHTML = `<strong style="color:#ffd166;">Нажато (#${myPress.order}, +${myPress.deltaMs} мс)</strong><br/>Первый нажал: <strong>${firstPress.teamName}</strong><br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
       } else if (firstPress) {
         statusEl.innerHTML = `Первый нажал: <strong style="color:#ffd166;">${firstPress.teamName}</strong> (${firstPress.timeLabel}).<br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
       } else {
-        statusEl.innerHTML = `Готов к нажатию. Нажмите кнопку первым, чтобы занять очередь!<br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
+        const qInfo = buzzerState.questionLabel ? `Вопрос: <strong>${buzzerState.questionLabel}</strong><br/>` : '';
+        statusEl.innerHTML = `${qInfo}Готов к нажатию. Нажмите кнопку первым, чтобы занять очередь!<br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
       }
     }
 
@@ -3287,7 +3586,7 @@
       if (qRoom && qRoom.trim()) {
         const nextRoom = qRoom.trim().toUpperCase();
         if (buzzerState.room !== nextRoom) {
-          buzzerState = { room: nextRoom, seq: 0, presses: [] };
+          buzzerState = { room: nextRoom, seq: 0, presses: [], isOpen: false, questionLabel: '' };
           seenPressIds.clear();
           saveBuzzerState(false);
         }
