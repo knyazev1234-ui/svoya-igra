@@ -922,7 +922,6 @@
     }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 </head>
 <body>
 
@@ -1189,14 +1188,14 @@
             <button class="btn-primary" onclick="autoFillBaseUrl()">Авто-URL</button>
           </div>
           <span style="font-size:0.78rem; color:var(--text-muted);">
-            Работает без лимитов HTTP-опроса: прямое P2P-соединение с хостом комнаты + мгновенный BroadcastChannel между вкладками одного браузера. Поддерживает до 12 команд одновременно.
+            Передача нажатий между устройствами по коду комнаты (облачный поток + BroadcastChannel и localStorage для вкладок одного браузера). До 12 команд одновременно.
           </span>
         </div>
 
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
           <div style="font-size:0.88rem;">
             Код комнаты: <strong id="qrRoomCodeLabel" style="color:var(--accent-gold);">------</strong>
-            <span id="qrSyncStatus" style="color:var(--accent-cyan); margin-left:8px;">• Прямой P2P готов</span>
+            <span id="qrSyncStatus" style="color:var(--accent-cyan); margin-left:8px;">• Канал комнаты готов</span>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="btn-primary" style="padding:6px 10px; font-size:0.8rem;" onclick="simulateRandomBuzz()">⚡ Симулировать нажатие</button>
@@ -2595,10 +2594,11 @@
       document.getElementById(id).classList.remove('active');
     }
 
-    /* ================= БЫСТРЫЙ КНОПОЧНЫЙ ПУЛЬТ ДО 12 КОМАНД (WebRTC Mesh + BroadcastChannel + localStorage) ================= */
+    /* ================= НАДЁЖНЫЙ КАНАЛ СВЯЗИ БЕЗ PEERJS (ntfy.sh + BroadcastChannel + localStorage) ================= */
     const BUZZER_STORAGE_KEY = 'svoya_v4_buzzer_state';
     const BUZZER_BASE_URL_KEY = 'svoya_v4_buzzer_base_url';
     const BUZZER_ROSTER_KEY = 'svoya_v4_buzzer_roster';
+    const NTFY_PREFIX = 'svoya-knyazev-q4-';
     const bcChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('svoya_v4_buzzer_channel') : null;
 
     function generateRoomCode() {
@@ -2624,11 +2624,10 @@
 
     let buzzerState = loadBuzzerState();
     let rosterCache = loadRosterCache();
-    let peerInstance = null;
-    let hostConnsByPeer = new Map();
-    let mobileToHostConn = null;
-    let mobileReconnectTimer = null;
-    let lastLinkStatus = 'ожидание соединения';
+    let ntfyEventSource = null;
+    let ntfyActiveRoom = '';
+    let connectedDevicesCount = 0;
+    let lastLinkStatus = 'подключение...';
     const seenPressIds = new Set();
 
     function loadRosterCache() {
@@ -2670,17 +2669,34 @@
       }
     }
 
+    function getNtfyTopicUrl(roomCode) {
+      const cleanRoom = String(roomCode || buzzerState.room || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      return `https://ntfy.sh/${NTFY_PREFIX}${cleanRoom}`;
+    }
+
+    function sendCloudMessage(msg) {
+      const topicUrl = getNtfyTopicUrl(msg.room || buzzerState.room);
+      fetch(topicUrl, {
+        method: 'POST',
+        body: JSON.stringify(msg),
+        keepalive: true
+      }).then((res) => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        lastLinkStatus = `онлайн (${new Date().toLocaleTimeString('ru-RU', { hour12: false })})`;
+        updateSyncStatusLabel();
+        if (isBuzzerModeActive()) updateMobileBuzzerUI();
+      }).catch(() => {
+        lastLinkStatus = 'ошибка отправки в сеть';
+        updateSyncStatusLabel();
+        if (isBuzzerModeActive()) updateMobileBuzzerUI();
+      });
+    }
+
     function broadcastRawMessage(msg) {
       if (bcChannel) {
         try { bcChannel.postMessage(msg); } catch (e) {}
       }
-      if (!isBuzzerModeActive()) {
-        hostConnsByPeer.forEach((conn) => {
-          try { if (conn && conn.open) conn.send(msg); } catch (e) {}
-        });
-      } else if (mobileToHostConn && mobileToHostConn.open) {
-        try { mobileToHostConn.send(msg); } catch (e) {}
-      }
+      sendCloudMessage(msg);
     }
 
     function syncTeamsRosterToPeers() {
@@ -2719,169 +2735,76 @@
       const st = document.getElementById('qrSyncStatus');
       if (!st) return;
       if (!isBuzzerModeActive()) {
-        const activePeers = Array.from(hostConnsByPeer.values()).filter(c => c && c.open).length;
-        st.textContent = `• Прямой P2P (до 12 команд) • Подключено пультов: ${activePeers}`;
-        st.style.color = activePeers > 0 ? '#06d6a0' : 'var(--accent-cyan)';
+        st.textContent = `• Канал комнаты готов • Активных устройств: ${connectedDevicesCount}`;
+        st.style.color = connectedDevicesCount > 0 ? '#06d6a0' : 'var(--accent-cyan)';
       } else {
-        const isConn = Boolean(mobileToHostConn && mobileToHostConn.open);
-        st.textContent = isConn ? `• Связь с ведущим установлена (${buzzerState.room})` : `• Подключение к ведущему (${buzzerState.room})...`;
-        st.style.color = isConn ? '#06d6a0' : 'var(--accent-gold)';
+        st.textContent = `• Комната ${buzzerState.room} • ${lastLinkStatus}`;
+        st.style.color = lastLinkStatus.startsWith('онлайн') || lastLinkStatus.startsWith('подключено')
+          ? '#06d6a0'
+          : 'var(--accent-gold)';
       }
     }
 
-    function initPeerSync() {
-      if (typeof Peer === 'undefined') {
-        lastLinkStatus = 'локальный режим (вкладка/браузер)';
+    function initRoomStream() {
+      const roomCode = String(buzzerState.room || '').toUpperCase();
+      if (!roomCode) return;
+
+      if (ntfyEventSource && ntfyActiveRoom === roomCode && ntfyEventSource.readyState !== EventSource.CLOSED) {
         updateSyncStatusLabel();
         return;
       }
 
-      const isMobileMode = isBuzzerModeActive();
-      const hostPeerId = `svoya-q4-${buzzerState.room}`;
-
-      if (peerInstance && !peerInstance.destroyed && peerInstance._svoyaTarget === hostPeerId) {
-        if (isMobileMode && (!mobileToHostConn || !mobileToHostConn.open)) {
-          connectMobileToHost(hostPeerId);
-        }
-        updateSyncStatusLabel();
-        return;
+      if (ntfyEventSource) {
+        try { ntfyEventSource.close(); } catch (e) {}
+        ntfyEventSource = null;
       }
 
-      if (peerInstance && !peerInstance.destroyed) {
-        try { peerInstance.destroy(); } catch (e) {}
-      }
-      hostConnsByPeer.clear();
-      mobileToHostConn = null;
-
-      const peerOpts = {
-        debug: 0,
-        config: {
-          iceServers: [
-            { urls: 'stun:stun.l.google.com:19302' },
-            { urls: 'stun:stun1.l.google.com:19302' },
-            { urls: 'stun:stun2.l.google.com:19302' }
-          ]
-        }
-      };
+      ntfyActiveRoom = roomCode;
+      const streamUrl = `${getNtfyTopicUrl(roomCode)}/sse?since=10m`;
 
       try {
-        peerInstance = isMobileMode ? new Peer(peerOpts) : new Peer(hostPeerId, peerOpts);
-        peerInstance._svoyaTarget = hostPeerId;
+        const es = new EventSource(streamUrl);
+        ntfyEventSource = es;
 
-        peerInstance.on('open', () => {
-          lastLinkStatus = 'P2P готов';
+        es.onopen = () => {
+          lastLinkStatus = 'подключено к комнате';
           updateSyncStatusLabel();
-          if (isMobileMode) {
-            connectMobileToHost(hostPeerId);
+          if (isBuzzerModeActive()) {
+            sendCloudMessage({
+              type: 'BUZZ_HELLO',
+              room: buzzerState.room,
+              teamIdx: getCurrentMobileTeamIdx(),
+              playerName: (document.getElementById('mbPlayerName')?.value || '').trim()
+            });
+            updateMobileBuzzerUI();
           } else {
             syncTeamsRosterToPeers();
           }
-        });
+        };
 
-        peerInstance.on('connection', (conn) => {
-          if (isMobileMode) return;
-          const pid = conn.peer || `p_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-          hostConnsByPeer.set(pid, conn);
+        es.onmessage = (ev) => {
+          if (!ev || !ev.data) return;
+          try {
+            const outer = JSON.parse(ev.data);
+            const payloadStr = typeof outer.message === 'string' ? outer.message : ev.data;
+            const inner = JSON.parse(payloadStr);
+            if (inner && inner.type) {
+              handleIncomingBuzzerMsg(inner);
+            }
+          } catch (e) {}
+        };
 
-          const cleanup = () => {
-            hostConnsByPeer.delete(pid);
-            updateSyncStatusLabel();
-          };
-
-          conn.on('open', () => {
-            syncHostQuestionAvailability();
-            conn.send({
-              type: 'BUZZER_SYNC',
-              room: buzzerState.room,
-              payload: buzzerState,
-              teams: getCompactRoster()
-            });
-            updateSyncStatusLabel();
-          });
-
-          conn.on('data', (data) => handleIncomingBuzzerMsg(data, conn));
-          conn.on('close', cleanup);
-          conn.on('error', cleanup);
-        });
-
-        peerInstance.on('disconnected', () => {
+        es.onerror = () => {
           lastLinkStatus = 'переподключение...';
           updateSyncStatusLabel();
-          if (peerInstance && !peerInstance.destroyed && !peerInstance.reconnect) {
-            try { peerInstance.reconnect(); } catch (e) {}
-          }
-        });
-
-        peerInstance.on('error', (err) => {
-          if (!isMobileMode && err && err.type === 'unavailable-id') {
-            lastLinkStatus = 'комната уже занята в сети — нажмите «Новый код комнаты»';
-          } else if (isMobileMode) {
-            lastLinkStatus = 'ожидание ведущего...';
-            scheduleMobileReconnect(hostPeerId);
-          }
-          updateSyncStatusLabel();
-        });
+          if (isBuzzerModeActive()) updateMobileBuzzerUI();
+        };
       } catch (e) {
         lastLinkStatus = 'локальный режим';
         updateSyncStatusLabel();
       }
     }
 
-    function scheduleMobileReconnect(hostPeerId) {
-      if (!isBuzzerModeActive()) return;
-      if (mobileReconnectTimer) clearTimeout(mobileReconnectTimer);
-      mobileReconnectTimer = setTimeout(() => {
-        mobileReconnectTimer = null;
-        if (isBuzzerModeActive() && (!mobileToHostConn || !mobileToHostConn.open)) {
-          connectMobileToHost(hostPeerId);
-        }
-      }, 1500);
-    }
-
-    function connectMobileToHost(hostPeerId) {
-      if (!peerInstance || peerInstance.destroyed || !isBuzzerModeActive()) return;
-      if (mobileToHostConn && mobileToHostConn.open) return;
-
-      try {
-        const conn = peerInstance.connect(hostPeerId, { reliable: true });
-        mobileToHostConn = conn;
-
-        conn.on('open', () => {
-          lastLinkStatus = 'подключено к ведущему';
-          updateSyncStatusLabel();
-          try {
-            conn.send({
-              type: 'BUZZ_REQUEST_SYNC',
-              room: buzzerState.room,
-              teamIdx: getCurrentMobileTeamIdx(),
-              playerName: (document.getElementById('mbPlayerName')?.value || '').trim()
-            });
-          } catch (e) {}
-          updateMobileBuzzerUI();
-        });
-
-        conn.on('data', (data) => handleIncomingBuzzerMsg(data, conn));
-
-        conn.on('close', () => {
-          if (mobileToHostConn === conn) mobileToHostConn = null;
-          updateSyncStatusLabel();
-          updateMobileBuzzerUI();
-          scheduleMobileReconnect(hostPeerId);
-        });
-
-        conn.on('error', () => {
-          if (mobileToHostConn === conn) mobileToHostConn = null;
-          updateSyncStatusLabel();
-          updateMobileBuzzerUI();
-          scheduleMobileReconnect(hostPeerId);
-        });
-      } catch (e) {
-        scheduleMobileReconnect(hostPeerId);
-      }
-    }
-
-    // Принимаем нажатия на стороне ведущего даже до открытия карточки вопроса —
-    // они сохраняются в очереди и сразу подхватываются при открытии вопроса/подтемы.
     function applyPressEntry(rawEntry) {
       if (!rawEntry) return false;
 
@@ -2930,23 +2853,14 @@
       return true;
     }
 
-    function handleIncomingBuzzerMsg(msg, sourceConn = null) {
+    function handleIncomingBuzzerMsg(msg) {
       if (!msg || typeof msg !== 'object') return;
       if (msg.room && String(msg.room).toUpperCase() !== buzzerState.room) return;
 
-      if (msg.type === 'BUZZ_REQUEST_SYNC' && !isBuzzerModeActive()) {
-        syncHostQuestionAvailability();
-        const reply = {
-          type: 'BUZZER_SYNC',
-          room: buzzerState.room,
-          payload: buzzerState,
-          teams: getCompactRoster()
-        };
-        if (sourceConn && sourceConn.open) {
-          try { sourceConn.send(reply); } catch (e) {}
-        } else {
-          broadcastRawMessage(reply);
-        }
+      if (msg.type === 'BUZZ_HELLO' && !isBuzzerModeActive()) {
+        connectedDevicesCount += 1;
+        updateSyncStatusLabel();
+        syncTeamsRosterToPeers();
         return;
       }
 
@@ -2965,7 +2879,7 @@
         };
         if (!isBuzzerModeActive()) {
           if (applyPressEntry(entryData)) {
-            saveBuzzerState(true);
+            saveBuzzerState(false);
           }
         } else {
           applyPressEntry(entryData);
@@ -3000,18 +2914,12 @@
           buzzerState.presses = Array.isArray(msg.payload.presses) ? msg.payload.presses : [];
           try { localStorage.setItem(BUZZER_STORAGE_KEY, JSON.stringify(buzzerState)); } catch (e) {}
           updateMobileBuzzerUI();
-        } else if (Array.isArray(msg.payload.presses)) {
-          let changed = false;
-          msg.payload.presses.forEach(p => {
-            if (applyPressEntry(p)) changed = true;
-          });
-          if (changed) saveBuzzerState(false);
         }
       }
     }
 
     if (bcChannel) {
-      bcChannel.onmessage = (ev) => handleIncomingBuzzerMsg(ev.data, null);
+      bcChannel.onmessage = (ev) => handleIncomingBuzzerMsg(ev.data);
     }
 
     window.addEventListener('storage', (ev) => {
@@ -3114,24 +3022,7 @@
       }
       try { localStorage.setItem(BUZZER_STORAGE_KEY, JSON.stringify(buzzerState)); } catch (e) {}
       updateMobileBuzzerUI();
-
-      if (bcChannel) {
-        try { bcChannel.postMessage(pressMsg); } catch (e) {}
-      }
-
-      if (mobileToHostConn && mobileToHostConn.open) {
-        try {
-          mobileToHostConn.send(pressMsg);
-          lastLinkStatus = `отправлено (${pressEntry.timeLabel})`;
-        } catch (e) {
-          lastLinkStatus = 'переподключение к ведущему...';
-          connectMobileToHost(`svoya-q4-${buzzerState.room}`);
-        }
-      } else {
-        lastLinkStatus = 'подключение к ведущему...';
-        initPeerSync();
-      }
-      updateSyncStatusLabel();
+      broadcastRawMessage(pressMsg);
       return true;
     }
 
@@ -3142,18 +3033,18 @@
       syncHostQuestionAvailability();
 
       if (broadcast) {
-        const msg = {
+        broadcastRawMessage({
           type: 'BUZZ_RESET',
           room: buzzerState.room,
           isOpen: buzzerState.isOpen,
           questionLabel: buzzerState.questionLabel
-        };
-        broadcastRawMessage(msg);
+        });
       }
-      saveBuzzerState(broadcast);
+      saveBuzzerState(false);
     }
 
     function regenerateRoomCode() {
+      connectedDevicesCount = 0;
       buzzerState = {
         room: generateRoomCode(),
         seq: 0,
@@ -3163,7 +3054,7 @@
       };
       seenPressIds.clear();
       saveBuzzerState(false);
-      initPeerSync();
+      initRoomStream();
       renderQrBuzzerModal();
     }
 
@@ -3268,234 +3159,7 @@
           return;
         } catch (e) {}
       }
-
-      const fallbackCanvas = renderFallbackQrCanvas(text, size);
-      if (fallbackCanvas) {
-        container.appendChild(fallbackCanvas);
-      } else {
-        container.innerHTML = '<span style="color:#111; font-size:0.75rem; font-weight:700;">Ошибка генерации QR</span>';
-      }
-    }
-
-    function renderFallbackQrCanvas(text, size = 156) {
-      try {
-        const bytes = new TextEncoder().encode(text);
-        if (!bytes.length || bytes.length > 240) return null;
-
-        const capacitiesL = [0, 17, 32, 53, 78, 106, 134, 154, 192, 230, 271];
-        let ver = 1;
-        while (ver <= 10 && bytes.length > capacitiesL[ver]) ver++;
-        if (ver > 10) return null;
-
-        const n = ver * 4 + 17;
-        const grid = Array.from({ length: n }, () => Array(n).fill(null));
-        const isFunction = Array.from({ length: n }, () => Array(n).fill(false));
-
-        function setFunc(r, c, val) {
-          if (r >= 0 && r < n && c >= 0 && c < n) {
-            grid[r][c] = val;
-            isFunction[r][c] = true;
-          }
-        }
-
-        function drawFinder(topR, leftC) {
-          for (let r = -1; r <= 7; r++) {
-            for (let c = -1; c <= 7; c++) {
-              const rr = topR + r, cc = leftC + c;
-              if (rr < 0 || rr >= n || cc < 0 || cc >= n) continue;
-              const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
-              const border = r === 0 || r === 6 || c === 0 || c === 6;
-              const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-              setFunc(rr, cc, inBox && (border || center));
-            }
-          }
-        }
-
-        drawFinder(0, 0);
-        drawFinder(0, n - 7);
-        drawFinder(n - 7, 0);
-
-        for (let i = 8; i < n - 8; i++) {
-          setFunc(6, i, i % 2 === 0);
-          setFunc(i, 6, i % 2 === 0);
-        }
-        setFunc(ver * 4 + 9, 8, true);
-
-        for (let i = 0; i < 8; i++) {
-          if (i !== 6) {
-            isFunction[8][i] = true;
-            isFunction[i][8] = true;
-          }
-        }
-        for (let i = 0; i < 8; i++) {
-          isFunction[8][n - 1 - i] = true;
-          isFunction[n - 1 - i][8] = true;
-        }
-
-        const bits = [];
-        const pushBits = (val, len) => {
-          for (let b = len - 1; b >= 0; b--) bits.push((val >> b) & 1);
-        };
-        pushBits(0b0100, 4);
-        pushBits(bytes.length, 8);
-        bytes.forEach(by => pushBits(by, 8));
-
-        const totalDataCodewords = capacitiesL[ver];
-        const totalDataBits = totalDataCodewords * 8;
-        const termLen = Math.min(4, totalDataBits - bits.length);
-        if (termLen > 0) pushBits(0, termLen);
-        while (bits.length % 8 !== 0) bits.push(0);
-
-        const padBytes = [0xec, 0x11];
-        let padIdx = 0;
-        while (bits.length < totalDataBits) {
-          pushBits(padBytes[padIdx % 2], 8);
-          padIdx++;
-        }
-
-        const gfExp = new Array(512).fill(0);
-        const gfLog = new Array(256).fill(0);
-        let x = 1;
-        for (let i = 0; i < 255; i++) {
-          gfExp[i] = x;
-          gfLog[x] = i;
-          x <<= 1;
-          if (x & 0x100) x ^= 0x11d;
-        }
-        for (let i = 255; i < 512; i++) gfExp[i] = gfExp[i - 255];
-
-        function gfMul(a, b) {
-          if (a === 0 || b === 0) return 0;
-          return gfExp[(gfLog[a] + gfLog[b]) % 255];
-        }
-
-        function rsGeneratorPoly(ecLen) {
-          let poly = [1];
-          for (let i = 0; i < ecLen; i++) {
-            const next = new Array(poly.length + 1).fill(0);
-            const rootExp = gfExp[i];
-            for (let j = 0; j < poly.length; j++) {
-              next[j] ^= poly[j];
-              next[j + 1] ^= gfMul(poly[j], rootExp);
-            }
-            poly = next;
-          }
-          return poly;
-        }
-
-        function rsEncode(dataArr, ecLen) {
-          const gen = rsGeneratorPoly(ecLen);
-          const rem = new Array(ecLen).fill(0);
-          for (let i = 0; i < dataArr.length; i++) {
-            const factor = dataArr[i] ^ rem[0];
-            rem.shift();
-            rem.push(0);
-            for (let j = 0; j < ecLen; j++) {
-              rem[j] ^= gfMul(gen[j + 1], factor);
-            }
-          }
-          return rem;
-        }
-
-        const ecCountPerBlock = [0, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18][ver];
-        const blockCount = [0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4][ver];
-        const dataCodewords = [];
-        for (let i = 0; i < totalDataBits; i += 8) {
-          let cw = 0;
-          for (let b = 0; b < 8; b++) cw = (cw << 1) | bits[i + b];
-          dataCodewords.push(cw);
-        }
-
-        const shortLen = Math.floor(dataCodewords.length / blockCount);
-        const longBlocks = dataCodewords.length % blockCount;
-        const dBlocks = [];
-        const eBlocks = [];
-        let cursor = 0;
-        for (let b = 0; b < blockCount; b++) {
-          const len = shortLen + (b >= blockCount - longBlocks ? 1 : 0);
-          const slice = dataCodewords.slice(cursor, cursor + len);
-          cursor += len;
-          dBlocks.push(slice);
-          eBlocks.push(rsEncode(slice, ecCountPerBlock));
-        }
-
-        const finalStream = [];
-        const maxD = Math.max(...dBlocks.map(d => d.length));
-        for (let i = 0; i < maxD; i++) {
-          for (let b = 0; b < blockCount; b++) {
-            if (i < dBlocks[b].length) pushBitsToArr(finalStream, dBlocks[b][i], 8);
-          }
-        }
-        for (let i = 0; i < ecCountPerBlock; i++) {
-          for (let b = 0; b < blockCount; b++) {
-            pushBitsToArr(finalStream, eBlocks[b][i], 8);
-          }
-        }
-
-        function pushBitsToArr(arr, v, l) {
-          for (let k = l - 1; k >= 0; k--) arr.push((v >> k) & 1);
-        }
-
-        let bitPtr = 0;
-        let dirUp = true;
-        for (let c = n - 1; c >= 1; c -= 2) {
-          if (c === 6) c = 5;
-          for (let step = 0; step < n; step++) {
-            const r = dirUp ? (n - 1 - step) : step;
-            for (let dc = 0; dc <= 1; dc++) {
-              const cc = c - dc;
-              if (!isFunction[r][cc]) {
-                const rawBit = bitPtr < finalStream.length ? finalStream[bitPtr++] : 0;
-                const masked = ((r + cc) % 2 === 0) ? (rawBit ^ 1) : rawBit;
-                grid[r][cc] = masked === 1;
-              }
-            }
-          }
-          dirUp = !dirUp;
-        }
-
-        const fmtData = 0b01000;
-        let rem = fmtData << 10;
-        const poly = 0b10100110111;
-        for (let i = 14; i >= 10; i--) {
-          if ((rem >> i) & 1) rem ^= poly << (i - 10);
-        }
-        const fmtBits = ((fmtData << 10) | rem) ^ 0b101010000010010;
-
-        const getFmtBit = (idx) => ((fmtBits >> (14 - idx)) & 1) === 1;
-        const aroundTopLeftR = [0, 1, 2, 3, 4, 5, 7, 8, 8, 8, 8, 8, 8, 8, 8];
-        const aroundTopLeftC = [8, 8, 8, 8, 8, 8, 8, 8, 7, 5, 4, 3, 2, 1, 0];
-        for (let i = 0; i < 15; i++) {
-          grid[aroundTopLeftR[i]][aroundTopLeftC[i]] = getFmtBit(i);
-        }
-        for (let i = 0; i < 8; i++) {
-          grid[n - 1 - i][8] = getFmtBit(i);
-        }
-        for (let i = 0; i < 7; i++) {
-          grid[8][n - 7 + i] = getFmtBit(8 + i);
-        }
-
-        const canvas = document.createElement('canvas');
-        const quiet = 4;
-        const totalModules = n + quiet * 2;
-        const scale = Math.max(2, Math.floor(size / totalModules));
-        canvas.width = totalModules * scale;
-        canvas.height = totalModules * scale;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = '#000000';
-        for (let r = 0; r < n; r++) {
-          for (let c = 0; c < n; c++) {
-            if (grid[r][c]) {
-              ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
-            }
-          }
-        }
-        return canvas;
-      } catch (e) {
-        return null;
-      }
+      container.innerHTML = '<span style="color:#111; font-size:0.75rem; font-weight:700;">Ошибка генерации QR</span>';
     }
 
     function openQrBuzzerModal() {
@@ -3628,7 +3292,6 @@
       } catch (e) {}
 
       const btnEl = document.getElementById('mbPressBtn');
-      const statusEl = document.getElementById('mbStatusBox');
       if (btnEl) {
         btnEl.classList.add('pressed-flash');
         if (buzzFlashTimer) clearTimeout(buzzFlashTimer);
@@ -3637,14 +3300,7 @@
         }, 280);
       }
 
-      const ok = recordTeamPress(teamIdx, pName);
-      const tLabel = new Date().toLocaleTimeString('ru-RU', { hour12: false });
-      if (statusEl && ok) {
-        const linked = Boolean(mobileToHostConn && mobileToHostConn.open);
-        statusEl.innerHTML = linked
-          ? `<strong style="color:#06d6a0;">✓ НАЖАТИЕ ОТПРАВЛЕНО ВЕДУЩЕМУ!</strong> (${tLabel})<br/><span style="font-size:0.82rem; opacity:0.85;">Комната ${buzzerState.room}</span>`
-          : `<strong style="color:#ffd166;">⚡ НАЖАТИЕ ЗАФИКСИРОВАНО!</strong> (${tLabel})<br/><span style="font-size:0.82rem; opacity:0.85;">Связь: ${lastLinkStatus}</span>`;
-      }
+      recordTeamPress(teamIdx, pName);
     }
 
     const mbBtnNode = document.getElementById('mbPressBtn');
@@ -3728,14 +3384,14 @@
         const screen = document.getElementById('mobileBuzzerScreen');
         if (screen) screen.classList.add('active');
         updateMobileBuzzerUI();
-        initPeerSync();
+        initRoomStream();
         return;
       }
 
       document.body.classList.remove('buzzer-only-mode');
       renderBuzzerLiveBar();
       highlightFirstTeamCard();
-      initPeerSync();
+      initRoomStream();
     }
 
     window.addEventListener('hashchange', checkAndInitMobileBuzzerView);
