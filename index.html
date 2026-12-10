@@ -2,9 +2,9 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=OgzCYXE3r9bNLA21hm5yKewvvQMzaBd67H9ya5_FJSCFDv7KUJ-GK64kpm2otzISTn4Ra6LEnhjuWuNiNsZt1gg8p_w81Jb-RKMH0om6b3YN9AjmwykSzMcyCC-G1EE6P4k_qyoLKfBc8FAqjJJ837ljrM7gRgN1GEvjZvjJN4hTD3vXoGGpFNIfP5HTwdtebYg53Qc2MfZcEZA52w1MMNVABk6octMT39oprfRwwlKo88QapHWszwqaroslx2B7PL-VvrEQ4XqtkRO7i1kEpP0Vw4A3v9TizXMDSiAjKJS39HPlbdAinllFikTLiW6y_6MDow07w7EqouxOr9lHFA" charset="UTF-8"></script><style>
+  <style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -815,7 +815,7 @@
       position: fixed;
       inset: 0;
       width: 100vw;
-      height: 100vh;
+      height: 100dvh;
       z-index: 2500;
       display: none;
       flex-direction: column;
@@ -852,11 +852,13 @@
       touch-action: manipulation;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
+      -webkit-user-select: none;
     }
 
-    .buzzer-big-btn:active {
+    .buzzer-big-btn.pressed-flash {
+      background: linear-gradient(145deg, #06d6a0, #2a9d8f);
+      color: #0b132b;
       transform: scale(0.98);
-      filter: brightness(1.08);
     }
 
     .buzzer-big-btn:disabled {
@@ -2878,11 +2880,10 @@
       }
     }
 
+    // Принимаем нажатия на стороне ведущего даже до открытия карточки вопроса —
+    // они сохраняются в очереди и сразу подхватываются при открытии вопроса/подтемы.
     function applyPressEntry(rawEntry) {
       if (!rawEntry) return false;
-      if (!isBuzzerModeActive() && !isQuestionReadyForBuzz()) {
-        return false;
-      }
 
       const pressId = rawEntry.pressId || `${rawEntry.teamIdx}_${rawEntry._ts || Date.now()}`;
       if (seenPressIds.has(pressId)) return false;
@@ -3064,8 +3065,6 @@
     }
 
     function recordTeamPress(teamIdx, playerName = '') {
-      if (!isBuzzerModeActive() && !isQuestionReadyForBuzz()) return false;
-
       const parsed = parseInt(teamIdx, 10);
       const idx = isNaN(parsed) ? 0 : Math.max(0, Math.min(11, parsed));
       const team = ensureTeamSlotForIndex(idx);
@@ -3169,10 +3168,6 @@
     }
 
     function simulateRandomBuzz() {
-      if (!isQuestionReadyForBuzz()) {
-        alert('Сначала откройте любой вопрос на табло (и выберите подтему, если она есть)!');
-        return;
-      }
       const available = state.teams
         .slice(0, 12)
         .map((_, i) => i)
@@ -3189,7 +3184,7 @@
       const queueEl = document.getElementById('buzzerQueueList');
       if (!bar || !winnerEl || !queueEl) return;
 
-      if (!isQuestionReadyForBuzz() || !buzzerState.presses.length) {
+      if (!buzzerState.presses.length) {
         bar.classList.remove('active');
         winnerEl.textContent = 'Ожидание нажатий...';
         queueEl.innerHTML = '';
@@ -3214,7 +3209,7 @@
     }
 
     function highlightFirstTeamCard() {
-      const firstIdx = (isQuestionReadyForBuzz() && buzzerState.presses.length) ? buzzerState.presses[0].teamIdx : -1;
+      const firstIdx = buzzerState.presses.length ? buzzerState.presses[0].teamIdx : -1;
       const cards = document.querySelectorAll('#scoreboard .team-card');
       cards.forEach((card, i) => {
         card.classList.toggle('buzzer-first', i === firstIdx);
@@ -3530,13 +3525,7 @@
             btn.style.color = isLightColor(team.color) ? '#111' : '#fff';
           }
           btn.textContent = `${idx + 1}. ${team.name}`;
-          btn.onclick = () => {
-            if (!isQuestionReadyForBuzz()) {
-              alert('Кнопка работает только когда открыт вопрос (и выбрана подтема, если она есть)!');
-              return;
-            }
-            recordTeamPress(idx, 'Тест');
-          };
+          btn.onclick = () => recordTeamPress(idx, 'Тест');
           quickWrap.appendChild(btn);
         });
       }
@@ -3624,6 +3613,7 @@
     }
 
     let lastMobileBuzzTime = 0;
+    let buzzFlashTimer = null;
 
     function triggerMobileBuzz() {
       const now = performance.now();
@@ -3640,13 +3630,10 @@
       const btnEl = document.getElementById('mbPressBtn');
       const statusEl = document.getElementById('mbStatusBox');
       if (btnEl) {
-        btnEl.style.background = 'linear-gradient(145deg, #06d6a0, #2a9d8f)';
-        btnEl.style.color = '#0b132b';
-        setTimeout(() => {
-          if (btnEl) {
-            btnEl.style.background = '';
-            btnEl.style.color = '';
-          }
+        btnEl.classList.add('pressed-flash');
+        if (buzzFlashTimer) clearTimeout(buzzFlashTimer);
+        buzzFlashTimer = setTimeout(() => {
+          btnEl.classList.remove('pressed-flash');
         }, 280);
       }
 
@@ -3662,12 +3649,20 @@
 
     const mbBtnNode = document.getElementById('mbPressBtn');
     if (mbBtnNode) {
+      let pointerHandled = false;
       mbBtnNode.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        pointerHandled = true;
         e.preventDefault();
         triggerMobileBuzz();
       }, { passive: false });
       mbBtnNode.addEventListener('click', (e) => {
-        if (e.detail === 0) triggerMobileBuzz();
+        if (pointerHandled) {
+          pointerHandled = false;
+          return;
+        }
+        e.preventDefault();
+        triggerMobileBuzz();
       });
     }
 
