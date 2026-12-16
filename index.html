@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=dOY0yegdSc5I2sbQ_aETT7cFP01KOmJNw5zNMBcbSx7E-gw3Xj1iqBMj2IXiRO_yU9HPbQN5OyWgrIk8EXxIEYx1HVYZVZ4m2FCU_syci4ZdUziDuxYgc7_5dnLeOIYkvHu1Awy1gF6IKndAaDlqttfuM8uZmxeKjgCHpBhdRcSlh2MjzuVTHvNhuFBrQ79eTQhR_XE5WFUepAcOaPA35ZVu3l31XNvZlSzI-ZQMruRc1EAtNpovVQuqWonLefmAej2p_UYFCaJarWLOLnnD__z9n4ZenmuRWibVluQnx_bz4dlvQw2tAr6uIZYlO1-bizpBGe67ymz5Y-F-VcGyRQ" charset="UTF-8"></script><style>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=55C5DS7saHKzl5Ye8TR_atWcSyUIXKmB_8DAeXtwXCDLQuJt2jSJSC5SjXzUOKVdKTFgeJN4ZFEf-ocQ04997Qxe7M6TtdJbcjuGv8mKHCYGZLwgh7lcBXMmy3E7ooBpQ2AQH7jyuLVXzTsGAEL7EG648AtM7-304FYPwSooXsTIL-AhTPwLIEWBsrX4iGh9QjTwAW8Oz8CZOVsh4TCsIvjqs91keyydWc6xrPNNWvBnUwWhkP0oGSrFDF9dEaKEyc3juBueoJ0XWvyl8vxzLqHcFSHHgcjXp1i5bkJ9oLH3rjViWw8FxN-QJWTTt0X4_7lUW_6Sw3-ABIFKGjN0rg" charset="UTF-8"></script><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -410,6 +410,14 @@
       border-color: var(--accent-gold);
       filter: brightness(1.12);
       transform: translateY(-1px);
+    }
+
+
+    .board-split-part.played {
+      background: rgba(11, 19, 43, 0.55);
+      border-color: transparent;
+      opacity: 0.35;
+      text-decoration: line-through;
     }
 
     .board-split-pts {
@@ -950,7 +958,7 @@
 
     .buzzer-emoji-btn {
       flex: 1;
-      max-width: 110px;
+      max-width: 82px;
       height: 58px;
       border-radius: 16px;
       font-size: 1.85rem;
@@ -1401,9 +1409,10 @@
     </button>
 
     <div class="buzzer-reactions-row" id="mbReactionsRow">
-      <button type="button" class="buzzer-emoji-btn" data-emoji="🔥" aria-label="Огонь">🔥</button>
+      <button type="button" class="buzzer-emoji-btn" data-emoji="💩" aria-label="Какашка">💩</button>
       <button type="button" class="buzzer-emoji-btn" data-emoji="😂" aria-label="Смех">😂</button>
-      <button type="button" class="buzzer-emoji-btn" data-emoji="👏" aria-label="Аплодисменты">👏</button>
+      <button type="button" class="buzzer-emoji-btn" data-emoji="🔥" aria-label="Огонь">🔥</button>
+      <button type="button" class="buzzer-emoji-btn" data-emoji="❄️" aria-label="Снежинка">❄️</button>
     </div>
 
     <div class="buzzer-status-box" id="mbStatusBox">
@@ -2010,13 +2019,15 @@
           const td = document.createElement('td');
 
           if (hasSubtopics(qObj) && qObj.subtopicDisplay === 'board') {
+            const allSubsPlayed = qObj.subtopics.every(s => Boolean(s.played));
+            if (allSubsPlayed && !qObj.played) qObj.played = true;
             const box = document.createElement('div');
-            box.className = `board-sub-cell ${qObj.played ? 'played' : ''}`;
+            box.className = `board-sub-cell ${qObj.played || allSubsPlayed ? 'played' : ''}`;
 
             qObj.subtopics.forEach((subItem, sIdx) => {
               const partBtn = document.createElement('button');
               partBtn.type = 'button';
-              partBtn.className = 'board-split-part';
+              partBtn.className = `board-split-part ${subItem.played ? 'played' : ''}`;
               const subLabel = subItem.name || `Подт. ${sIdx + 1}`;
               partBtn.title = `${qObj.points} — ${subLabel}`;
 
@@ -2389,7 +2400,13 @@
 
     function closeQuestionModal(markPlayed) {
       if (markPlayed && currentCell) {
-        state.topics[currentCell.tIdx].questions[currentCell.qIdx].played = true;
+        const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
+        if (hasSubtopics(qObj) && typeof currentCell.subIdx === 'number' && qObj.subtopics[currentCell.subIdx]) {
+          qObj.subtopics[currentCell.subIdx].played = true;
+          qObj.played = qObj.subtopics.every(s => Boolean(s.played));
+        } else {
+          qObj.played = true;
+        }
         saveState(true);
         renderBoard();
       }
@@ -2832,7 +2849,12 @@
     function resetGame() {
       if (confirm('Обнулить очки всех команд и открыть все ячейки?')) {
         state.teams.forEach(t => t.score = 0);
-        state.topics.forEach(topic => topic.questions.forEach(q => q.played = false));
+        state.topics.forEach(topic => topic.questions.forEach(q => {
+          q.played = false;
+          if (Array.isArray(q.subtopics)) {
+            q.subtopics.forEach(s => s.played = false);
+          }
+        }));
         saveState(true);
         renderScoreboard();
         renderBoard();
