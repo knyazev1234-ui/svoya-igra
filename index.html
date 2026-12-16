@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=55C5DS7saHKzl5Ye8TR_atWcSyUIXKmB_8DAeXtwXCDLQuJt2jSJSC5SjXzUOKVdKTFgeJN4ZFEf-ocQ04997Qxe7M6TtdJbcjuGv8mKHCYGZLwgh7lcBXMmy3E7ooBpQ2AQH7jyuLVXzTsGAEL7EG648AtM7-304FYPwSooXsTIL-AhTPwLIEWBsrX4iGh9QjTwAW8Oz8CZOVsh4TCsIvjqs91keyydWc6xrPNNWvBnUwWhkP0oGSrFDF9dEaKEyc3juBueoJ0XWvyl8vxzLqHcFSHHgcjXp1i5bkJ9oLH3rjViWw8FxN-QJWTTt0X4_7lUW_6Sw3-ABIFKGjN0rg" charset="UTF-8"></script><style>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=MikOH8zxokfuwqZz-dwZTWafBA4YysZDshiF1wEo_Ut6mZmzDiJjD1TFRY9X0FlZUNfTdvP-fw1Ild-alAq5dzqgnkVBBYHKB4RrWmGg0SAVkB0vm4e1J3H3P3XFV9pJ0TmBQoHWieEAOspA99MMeGO0zPEy_a9XAlYlxekfXhjRkX6BpWwrkZolHiyKI4Nug2ax9R6yyWh_gs_yTslaY2-HKzCassqo_UjulsuL9l4M9wCzfLUP5mrzlnJcm8WoPrF-ETPsncqked2715hLuBEu6TmAD_rYkJRrjXsDNV02d5dAtRibiFRqHRdwMJzPLp7A2RlFYhtj2GgZH89vPg" charset="UTF-8"></script><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -2401,7 +2401,8 @@
     function closeQuestionModal(markPlayed) {
       if (markPlayed && currentCell) {
         const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
-        if (hasSubtopics(qObj) && typeof currentCell.subIdx === 'number' && qObj.subtopics[currentCell.subIdx]) {
+        const isSplitOnBoard = hasSubtopics(qObj) && qObj.subtopicDisplay === 'board';
+        if (isSplitOnBoard && typeof currentCell.subIdx === 'number' && qObj.subtopics[currentCell.subIdx]) {
           qObj.subtopics[currentCell.subIdx].played = true;
           qObj.played = qObj.subtopics.every(s => Boolean(s.played));
         } else {
