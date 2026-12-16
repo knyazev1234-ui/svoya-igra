@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=kGa8Xir5maW5JBbixX45gkXCRZ8o3g1pJ2cKSbX2pe72oWyerJSe71u39ynI981U-1hGJMGXM7Hl2peRz-N9yZZCvpwCwg30RqBjfxWtks6ruX2Ggwkx5qK4rgD79swLzoeh9089Di_A0FW8KB-gDb7PUAdRrWhpTZP1h27qD6T8a_sBk2lObidDi8WzZhS9Gx8BGn3X6aj0wxDp6X4eTVdU0dFk4QzithAYaCaCXZDap5-qNkaeT7XTIUgJjAtk_EPL5itSKOWqu4-7HarbocSoLwZcA_fvkug9I4oYgkd3RZ-bKE2UAHxpDv1qTDKUjiycfcRPod6sHuGcN82LsA" charset="UTF-8"></script><style>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=6-0SUDPiRvucNiQUj5MSO0tXDgN6ZJt0i5kWhkgXguPndP0oj5KiIu3Zs_qYuUX90offXkC7EgYjk-__0FfoZWaxf7HnWu6zzjbRxeO6n22UGFMxQVE945tpRDt91zfgmY5K0UIrEJ8Camtfq2aCpESDAJmz6bBMHDQLPvyTVRoMIadwZw1-BWTwkUt4Og9pUOlkuYRc2tWQL0faWfsa4lgHXF0NrdqdQ0S0xu5hZyNmUhyDF-e4v7AzWiUE3PZ2TUDRsGW2sbwqIkxbJupa1YY5jJETX1GD5Ssh0IkMg4LdcyM0VQR7ncZLVMtofDOIZVTdJzLte2oENcg6LPhMnA" charset="UTF-8"></script><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -1019,6 +1019,10 @@
     </div>
     <div class="controls-wrapper">
       <div class="controls collapsed" id="headerControlsPanel">
+        <div class="team-count-control" style="background: rgba(11, 19, 43, 0.65); padding: 5px 10px; border-radius: 8px; border: 1px solid rgba(91, 192, 190, 0.25);">
+          <span>Команд:</span>
+          <div class="team-count-pills" id="teamCountPills"></div>
+        </div>
         <button class="btn-gold" onclick="openVisualEditor()">✏️ Конструктор вопросов</button>
         <button class="btn-success" onclick="openQrBuzzerModal()">📱 QR-кнопки команд</button>
         <button class="btn-primary" onclick="openScoreModal()">Очки! (Ручной ввод)</button>
@@ -1031,22 +1035,7 @@
     </div>
   </header>
 
-  <div class="scoreboard-toolbar" id="scoreboardToolbar">
-    <div class="team-count-control">
-      <span>Количество команд (1–12):</span>
-      <div class="team-count-pills" id="teamCountPills"></div>
-      <input
-        type="number"
-        min="1"
-        max="12"
-        id="teamCountInput"
-        class="team-count-input"
-        title="От 1 до 12 команд"
-        onchange="setTeamCount(this.value)"
-      />
-    </div>
-    <button class="btn-secondary" style="padding: 5px 11px; font-size: 0.8rem;" onclick="addTeam()">+ Добавить команду</button>
-  </div>
+
 
   <div class="buzzer-live-bar" id="buzzerLiveBar">
     <div class="buzzer-winner-badge" id="buzzerWinnerBadge">Ожидание нажатий...</div>
@@ -1829,11 +1818,9 @@
 
     function renderTeamCountControls() {
       const pillsWrap = document.getElementById('teamCountPills');
-      const inputEl = document.getElementById('teamCountInput');
-      if (!pillsWrap || !inputEl) return;
+      if (!pillsWrap) return;
 
       const currentCount = state.teams.length;
-      inputEl.value = currentCount;
       const frag = document.createDocumentFragment();
 
       for (let n = 1; n <= 12; n++) {
@@ -1998,6 +1985,9 @@
       if (typeof manualVerdictTeamIdx === 'number' && state.teams[manualVerdictTeamIdx]) {
         return manualVerdictTeamIdx;
       }
+      const wrongSet = new Set(Array.isArray(buzzerState?.wrongTeams) ? buzzerState.wrongTeams : []);
+      const firstEligible = state.teams.findIndex((_, idx) => !wrongSet.has(idx));
+      if (firstEligible !== -1) return firstEligible;
       return state.teams.length > 0 ? 0 : null;
     }
 
@@ -2022,6 +2012,7 @@
       const btnBad = document.getElementById('btnVerdictWrong');
 
       const hasBuzzerWinner = buzzerState && buzzerState.presses && buzzerState.presses.length > 0;
+      const wrongList = Array.isArray(buzzerState?.wrongTeams) ? buzzerState.wrongTeams : [];
       const activeIdx = getActiveAnsweringTeamIdx();
 
       if (selectEl) {
@@ -2029,7 +2020,7 @@
         state.teams.forEach((t, idx) => {
           const opt = document.createElement('option');
           opt.value = String(idx);
-          opt.textContent = t.name;
+          opt.textContent = wrongList.includes(idx) ? `${t.name} (ошибка)` : t.name;
           if (idx === activeIdx) opt.selected = true;
           selectEl.appendChild(opt);
         });
@@ -2042,7 +2033,15 @@
         if (hasBuzzerWinner) {
           const first = buzzerState.presses[0];
           const who = first.playerName ? `${first.teamName} (${first.playerName})` : first.teamName;
-          statusEl.innerHTML = `🏆 Первой нажала: <span style="color:#06d6a0;">${who}</span>` +
+          const placeLabel = first.order > 1 ? `Отвечает (нажала #${first.order})` : 'Первой нажала';
+          const queueTail = buzzerState.presses.length > 1
+            ? ` <span style="color:var(--text-muted); font-size:0.82rem;">• Далее в очереди: ${buzzerState.presses.slice(1).map(p => p.teamName).join(' → ')}</span>`
+            : '';
+          statusEl.innerHTML = `🏆 ${placeLabel}: <span style="color:#06d6a0;">${who}</span>` +
+            (optionsUsedInCurrentQuestion ? ` <span style="color:#ffd166; font-size:0.82rem;">(с вариантами — ½ очков)</span>` : '') +
+            queueTail;
+        } else if (wrongList.length > 0) {
+          statusEl.innerHTML = `⏳ Ожидание нажатия от остальных команд...` +
             (optionsUsedInCurrentQuestion ? ` <span style="color:#ffd166; font-size:0.82rem;">(с вариантами — ½ очков)</span>` : '');
         } else {
           statusEl.innerHTML = `⏳ Ожидание нажатия кнопки командой...` +
@@ -2060,6 +2059,19 @@
       }
     }
 
+    function advanceQueueAfterWrongAnswer(wrongTeamIdx) {
+      if (!buzzerState) return;
+      if (!Array.isArray(buzzerState.wrongTeams)) buzzerState.wrongTeams = [];
+      if (!buzzerState.wrongTeams.includes(wrongTeamIdx)) {
+        buzzerState.wrongTeams.push(wrongTeamIdx);
+      }
+      if (Array.isArray(buzzerState.presses)) {
+        buzzerState.presses = buzzerState.presses.filter(p => p.teamIdx !== wrongTeamIdx);
+      }
+      manualVerdictTeamIdx = null;
+      saveBuzzerState(true);
+    }
+
     function judgeCurrentTeamAnswer(isCorrect) {
       if (!currentCell) return;
       const activeIdx = getActiveAnsweringTeamIdx();
@@ -2074,20 +2086,26 @@
       changeScore(activeIdx, delta);
 
       const fbEl = document.getElementById('mFeedback');
-      if (fbEl) {
-        if (isCorrect) {
+      if (isCorrect) {
+        if (fbEl) {
           fbEl.textContent = `✅ Верно! Команда «${teamName}» получает +${winPts} очков` +
             (optionsUsedInCurrentQuestion ? ' (половина за подсказку с вариантами)!' : '!');
           fbEl.className = 'feedback-banner feedback-ok';
-        } else {
-          fbEl.textContent = `❌ Неверно! У команды «${teamName}» списано ${basePts} очков!`;
-          fbEl.className = 'feedback-banner feedback-bad';
+          fbEl.style.display = 'block';
         }
-        fbEl.style.display = 'block';
-      }
-
-      if (isCorrect) {
         revealAnswer();
+      } else {
+        advanceQueueAfterWrongAnswer(activeIdx);
+        const nextIdx = buzzerState.presses.length > 0 ? buzzerState.presses[0].teamIdx : null;
+        const nextTeamName = (nextIdx !== null && state.teams[nextIdx]) ? state.teams[nextIdx].name : null;
+
+        if (fbEl) {
+          fbEl.textContent = nextTeamName
+            ? `❌ Неверно! У команды «${teamName}» списано ${basePts} очков. Следующей отвечает команда «${nextTeamName}»!`
+            : `❌ Неверно! У команды «${teamName}» списано ${basePts} очков. Очередь пуста — другие команды могут нажать кнопку!`;
+          fbEl.className = 'feedback-banner feedback-bad';
+          fbEl.style.display = 'block';
+        }
       }
     }
 
@@ -2783,12 +2801,13 @@
             room: String(raw.room).toUpperCase(),
             seq: Number(raw.seq) || 0,
             presses: Array.isArray(raw.presses) ? raw.presses : [],
+            wrongTeams: Array.isArray(raw.wrongTeams) ? raw.wrongTeams : [],
             isOpen: Boolean(raw.isOpen),
             questionLabel: raw.questionLabel || ''
           };
         }
       } catch (e) {}
-      const fresh = { room: generateRoomCode(), seq: 0, presses: [], isOpen: false, questionLabel: '' };
+      const fresh = { room: generateRoomCode(), seq: 0, presses: [], wrongTeams: [], isOpen: false, questionLabel: '' };
       try { localStorage.setItem(BUZZER_STORAGE_KEY, JSON.stringify(fresh)); } catch (e) {}
       return fresh;
     }
@@ -2949,6 +2968,7 @@
       const team = ensureTeamSlotForIndex(idx);
       if (!team) return false;
 
+      if (Array.isArray(buzzerState.wrongTeams) && buzzerState.wrongTeams.includes(idx)) return false;
       if (buzzerState.presses.some(p => p.teamIdx === idx)) return false;
 
       const nowPerf = performance.now();
@@ -3023,6 +3043,7 @@
         if (isBuzzerModeActive()) {
           buzzerState.seq = 0;
           buzzerState.presses = [];
+          buzzerState.wrongTeams = [];
           seenPressIds.clear();
           if (typeof msg.isOpen === 'boolean') buzzerState.isOpen = msg.isOpen;
           if (typeof msg.questionLabel === 'string') buzzerState.questionLabel = msg.questionLabel;
@@ -3043,6 +3064,7 @@
           buzzerState.questionLabel = msg.payload.questionLabel || '';
           buzzerState.seq = Number(msg.payload.seq) || 0;
           buzzerState.presses = Array.isArray(msg.payload.presses) ? msg.payload.presses : [];
+          buzzerState.wrongTeams = Array.isArray(msg.payload.wrongTeams) ? msg.payload.wrongTeams : [];
           try { localStorage.setItem(BUZZER_STORAGE_KEY, JSON.stringify(buzzerState)); } catch (e) {}
           updateMobileBuzzerUI();
         }
@@ -3072,8 +3094,10 @@
               buzzerState.questionLabel = parsed.questionLabel || '';
               buzzerState.seq = Number(parsed.seq) || 0;
               buzzerState.presses = Array.isArray(parsed.presses) ? parsed.presses : [];
+              buzzerState.wrongTeams = Array.isArray(parsed.wrongTeams) ? parsed.wrongTeams : [];
               updateMobileBuzzerUI();
             } else if (Array.isArray(parsed.presses)) {
+              buzzerState.wrongTeams = Array.isArray(parsed.wrongTeams) ? parsed.wrongTeams : [];
               parsed.presses.forEach(p => applyPressEntry(p));
               renderBuzzerLiveBar();
               highlightFirstTeamCard();
@@ -3136,6 +3160,10 @@
         return true;
       }
 
+      if (Array.isArray(buzzerState.wrongTeams) && buzzerState.wrongTeams.includes(idx)) {
+        updateMobileBuzzerUI();
+        return false;
+      }
       seenPressIds.add(pressEntry.pressId);
       if (!buzzerState.presses.some(p => p.teamIdx === idx)) {
         buzzerState.seq += 1;
@@ -3160,6 +3188,7 @@
     function resetBuzzerRound(broadcast = true) {
       buzzerState.seq = 0;
       buzzerState.presses = [];
+      buzzerState.wrongTeams = [];
       seenPressIds.clear();
       syncHostQuestionAvailability();
 
@@ -3180,6 +3209,7 @@
         room: generateRoomCode(),
         seq: 0,
         presses: [],
+        wrongTeams: [],
         isOpen: isQuestionReadyForBuzz(),
         questionLabel: isQuestionReadyForBuzz() ? getCurrentQuestionMetaLabel() : ''
       };
@@ -3216,15 +3246,16 @@
       bar.classList.add('active');
       const first = buzzerState.presses[0];
       const who = first.playerName ? `${first.teamName} (${first.playerName})` : first.teamName;
-      winnerEl.textContent = `🏆 ПЕРВЫЙ НАЖАЛ: ${who} • ${first.timeLabel}`;
+      const prefixLabel = first.order > 1 ? `🎤 ОТВЕЧАЕТ (#${first.order} в очереди):` : '🏆 ПЕРВЫЙ НАЖАЛ:';
+      winnerEl.textContent = `${prefixLabel} ${who} • ${first.timeLabel}`;
 
       const frag = document.createDocumentFragment();
       buzzerState.presses.forEach((p, i) => {
         const chip = document.createElement('span');
         chip.className = `buzzer-queue-chip ${i === 0 ? 'first' : ''}`;
-        const suffix = i === 0 ? 'ПЕРВЫЙ' : `+${p.deltaMs} мс`;
+        const suffix = i === 0 ? 'ОТВЕЧАЕТ' : `+${p.deltaMs} мс`;
         const pName = p.playerName ? ` · ${p.playerName}` : '';
-        chip.textContent = `#${i + 1} ${p.teamName}${pName} (${suffix})`;
+        chip.textContent = `#${p.order} ${p.teamName}${pName} (${suffix})`;
         frag.appendChild(chip);
       });
       queueEl.replaceChildren(frag);
@@ -3475,21 +3506,30 @@
 
       const myPress = buzzerState.presses.find(p => p.teamIdx === teamIdx);
       const firstPress = buzzerState.presses[0];
+      const isWrongAlready = Array.isArray(buzzerState.wrongTeams) && buzzerState.wrongTeams.includes(teamIdx);
 
       if (btnEl) {
-        btnEl.disabled = false;
-        btnEl.textContent = myPress ? 'НАЖАТО (НАЖАТЬ ЕЩЁ)' : 'НАЖАТЬ ДЛЯ ОТВЕТА!';
+        btnEl.disabled = isWrongAlready;
+        if (isWrongAlready) {
+          btnEl.textContent = 'ОТВЕТ НЕВЕРНЫЙ (ЖДИТЕ СЛЕДУЮЩИЙ ВОПРОС)';
+        } else {
+          btnEl.textContent = myPress ? 'НАЖАТО (НАЖАТЬ ЕЩЁ)' : 'НАЖАТЬ ДЛЯ ОТВЕТА!';
+        }
       }
 
       const connState = `Канал: ${lastLinkStatus}`;
 
       if (!statusEl) return;
-      if (myPress && myPress.teamIdx === firstPress?.teamIdx) {
-        statusEl.innerHTML = `<strong style="color:#06d6a0;">🏆 ВЫ НАЖАЛИ ПЕРВЫМ!</strong><br/>Позиция #1 • Время: ${myPress.timeLabel}<br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
+      if (isWrongAlready) {
+        const nextInfo = firstPress ? `<br/>Сейчас отвечает: <strong>${firstPress.teamName}</strong>` : '';
+        statusEl.innerHTML = `<strong style="color:#ff6b6b;">❌ Вы уже дали неверный ответ на этот вопрос.</strong>${nextInfo}<br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
+      } else if (myPress && myPress.teamIdx === firstPress?.teamIdx) {
+        statusEl.innerHTML = `<strong style="color:#06d6a0;">🏆 ВАША ОЧЕРЕДЬ ОТВЕЧАТЬ!</strong><br/>Позиция в очереди #${myPress.order} • Время: ${myPress.timeLabel}<br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
       } else if (myPress) {
-        statusEl.innerHTML = `<strong style="color:#ffd166;">Нажато (#${myPress.order}, +${myPress.deltaMs} мс)</strong><br/>Первый нажал: <strong>${firstPress.teamName}</strong><br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
+        const aheadIdx = buzzerState.presses.findIndex(p => p.teamIdx === teamIdx);
+        statusEl.innerHTML = `<strong style="color:#ffd166;">Вы в очереди (#${aheadIdx + 1}, +${myPress.deltaMs} мс)</strong><br/>Сейчас отвечает: <strong>${firstPress.teamName}</strong><br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
       } else if (firstPress) {
-        statusEl.innerHTML = `Первый нажал: <strong style="color:#ffd166;">${firstPress.teamName}</strong> (${firstPress.timeLabel}).<br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
+        statusEl.innerHTML = `Сейчас отвечает: <strong style="color:#ffd166;">${firstPress.teamName}</strong> (${firstPress.timeLabel}). Вы ещё можете нажать!<br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
       } else {
         const qInfo = buzzerState.questionLabel ? `Вопрос: <strong>${buzzerState.questionLabel}</strong><br/>` : '';
         statusEl.innerHTML = `${qInfo}Готов к нажатию. Нажмите кнопку первым, чтобы занять очередь!<br/><span style="font-size:0.8rem; opacity:0.75;">${connState}</span>`;
