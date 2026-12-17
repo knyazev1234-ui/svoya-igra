@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=MikOH8zxokfuwqZz-dwZTWafBA4YysZDshiF1wEo_Ut6mZmzDiJjD1TFRY9X0FlZUNfTdvP-fw1Ild-alAq5dzqgnkVBBYHKB4RrWmGg0SAVkB0vm4e1J3H3P3XFV9pJ0TmBQoHWieEAOspA99MMeGO0zPEy_a9XAlYlxekfXhjRkX6BpWwrkZolHiyKI4Nug2ax9R6yyWh_gs_yTslaY2-HKzCassqo_UjulsuL9l4M9wCzfLUP5mrzlnJcm8WoPrF-ETPsncqked2715hLuBEu6TmAD_rYkJRrjXsDNV02d5dAtRibiFRqHRdwMJzPLp7A2RlFYhtj2GgZH89vPg" charset="UTF-8"></script><style>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=oqCicCS9bO9e8dfGQGBsSSoLS5KkZnngQPbrHmKGoeh_rlotOjkKdO3qj-pnKT3TheJeh7PHoFXv3wLifmbMv-VBezHuTeU2QN5zf1v9_oPJe6QmEF4Ewz_mkxRmPYZNNjQabtvlFHEbZ9ARLYBF99XXXvbCHUFPnne6RHo4A3zCV2LIy8TF47NsJreenvAPiTI3Jxq-xiaz9U3R7-dxQItHPPw2S08EglBQcZZd1CtdjAQv4K2WWi3ZerRf_y_TAGwQQVTr31QB8ukipBwb3os4v0AScS8Ef94CQqIPZsl6sCyQb7A9AG1pO_jLpHz8oaD60sjCDZGFCOJhBz1ywA" charset="UTF-8"></script><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -546,6 +546,60 @@
 
     .media-container {
       text-align: center;
+    }
+
+
+    .media-stage {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+    }
+
+    .media-stage img.question-photo {
+      display: block;
+      max-width: 100%;
+      max-height: 290px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .media-stage img.question-mask-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      border-radius: 10px;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.45s ease;
+    }
+
+    .media-stage img.question-mask-overlay.revealed {
+      opacity: 0;
+    }
+
+    .mask-painter-modal {
+      z-index: 1500;
+    }
+
+    .mask-canvas-wrap {
+      position: relative;
+      display: inline-block;
+      margin: 0 auto;
+      background: #0b132b;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid rgba(91, 192, 190, 0.4);
+      max-width: 100%;
+    }
+
+    .mask-canvas-wrap canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 55vh;
+      touch-action: none;
+      cursor: crosshair;
     }
 
     .media-container img {
@@ -1328,6 +1382,9 @@
                   📁 Выбрать фото
                   <input type="file" accept="image/*" style="display:none;" onchange="handleMediaUpload(event, 'image')" />
                 </label>
+                <button type="button" class="btn-gold" id="btnOpenMaskPainter" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; white-space:nowrap;" onclick="openMaskPainter()">
+                  🎭 Маска лица
+                </button>
               </div>
             </div>
 
@@ -1348,6 +1405,36 @@
             <button class="btn-gold" onclick="closeModal('visualEditorModal')">Готово — вернуться к игре</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop mask-painter-modal" id="maskPainterModal">
+    <div class="modal-box" style="max-width: 780px;">
+      <div class="modal-header">
+        <strong style="font-size: 1.15rem; color: var(--accent-gold);">🎭 Закраска лица белым (маска для «Тёмной лошадки»)</strong>
+        <button class="btn-secondary" onclick="closeMaskPainter(false)">✕</button>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background: rgba(11,19,43,0.65); padding:10px 12px; border-radius:10px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <label for="maskBrushSize" style="font-size:0.85rem; color:var(--accent-cyan); font-weight:700;">Размер кисти:</label>
+          <input type="range" id="maskBrushSize" min="8" max="90" value="32" oninput="document.getElementById('maskBrushVal').textContent = this.value + 'px'" />
+          <span id="maskBrushVal" style="font-size:0.82rem; color:var(--accent-gold); font-weight:700;">32px</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" id="btnMaskEraser" onclick="toggleMaskEraser()">🧽 Ластик</button>
+          <button type="button" class="btn-danger" onclick="clearMaskCanvas()">Очистить маску</button>
+        </div>
+      </div>
+      <div class="mask-canvas-wrap" id="maskCanvasWrap">
+        <canvas id="maskPainterCanvas"></canvas>
+      </div>
+      <div style="font-size:0.82rem; color:var(--text-muted); text-align:center;">
+        Закрасьте белым лицо персонажа. На экране вопроса оно будет скрыто белой маской и плавно откроется при верном ответе или по кнопке «Ответ».
+      </div>
+      <div class="modal-footer" style="justify-content:flex-end;">
+        <button type="button" class="btn-secondary" onclick="closeMaskPainter(false)">Отмена</button>
+        <button type="button" class="btn-gold" onclick="closeMaskPainter(true)">Сохранить маску</button>
       </div>
     </div>
   </div>
@@ -2317,10 +2404,25 @@
       mediaEl.innerHTML = '';
       mediaEl.style.display = 'none';
       if (card.image) {
+        const stage = document.createElement('div');
+        stage.className = 'media-stage';
+
         const img = document.createElement('img');
+        img.className = 'question-photo';
         img.src = card.image;
         img.alt = 'Картинка к вопросу';
-        mediaEl.appendChild(img);
+        stage.appendChild(img);
+
+        if (card.maskImage) {
+          const maskImg = document.createElement('img');
+          maskImg.id = 'mMaskOverlay';
+          maskImg.className = 'question-mask-overlay';
+          maskImg.src = card.maskImage;
+          maskImg.alt = 'Маска';
+          stage.appendChild(maskImg);
+        }
+
+        mediaEl.appendChild(stage);
         mediaEl.style.display = 'block';
       }
       if (card.audio) {
@@ -2391,6 +2493,8 @@
 
     function revealAnswer() {
       document.getElementById('mAnswer').style.display = 'block';
+      const maskEl = document.getElementById('mMaskOverlay');
+      if (maskEl) maskEl.classList.add('revealed');
     }
 
     function toggleAwardPanel() {
@@ -2714,6 +2818,178 @@
       card.image = document.getElementById('edImageUrl').value;
       card.audio = document.getElementById('edAudioUrl').value;
       saveState();
+    }
+
+    let maskEraserActive = false;
+    let maskDrawing = false;
+    let maskBgImg = null;
+    let maskOverlayImg = null;
+
+    function toggleMaskEraser() {
+      maskEraserActive = !maskEraserActive;
+      const btn = document.getElementById('btnMaskEraser');
+      if (btn) {
+        btn.className = maskEraserActive ? 'btn-gold' : 'btn-secondary';
+        btn.textContent = maskEraserActive ? '🧽 Ластик: ВКЛ' : '🧽 Ластик';
+      }
+    }
+
+    function clearMaskCanvas() {
+      const canvas = document.getElementById('maskPainterCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function drawMaskPainterFrame() {
+      const canvas = document.getElementById('maskPainterCanvas');
+      if (!canvas || !maskBgImg) return;
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(maskBgImg, 0, 0, canvas.width, canvas.height);
+      if (maskOverlayImg) {
+        ctx.drawImage(maskOverlayImg, 0, 0, canvas.width, canvas.height);
+      }
+      ctx.restore();
+    }
+
+    function openMaskPainter() {
+      const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
+      const card = getActiveCardData(qObj, edSubtopicIdx);
+      const rawUrl = (document.getElementById('edImageUrl')?.value || '').trim();
+      const imgSrc = (card.image && card.image.startsWith('data:'))
+        ? card.image
+        : (rawUrl && !rawUrl.startsWith('[') ? rawUrl : card.image);
+
+      if (!imgSrc) {
+        alert('Сначала добавьте картинку к вопросу (загрузите фото или вставьте ссылку).');
+        return;
+      }
+
+      maskEraserActive = false;
+      const erBtn = document.getElementById('btnMaskEraser');
+      if (erBtn) {
+        erBtn.className = 'btn-secondary';
+        erBtn.textContent = '🧽 Ластик';
+      }
+
+      const bg = new Image();
+      bg.crossOrigin = 'anonymous';
+      bg.onload = () => {
+        const maxW = 700;
+        const maxH = 440;
+        let w = bg.naturalWidth || 640;
+        let h = bg.naturalHeight || 400;
+        const scale = Math.min(1, maxW / w, maxH / h);
+        w = Math.max(120, Math.round(w * scale));
+        h = Math.max(120, Math.round(h * scale));
+
+        const canvas = document.getElementById('maskPainterCanvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+
+        if (card.maskImage) {
+          const ov = new Image();
+          ov.onload = () => {
+            ctx.drawImage(ov, 0, 0, w, h);
+            document.getElementById('maskPainterModal').classList.add('active');
+          };
+          ov.onerror = () => {
+            document.getElementById('maskPainterModal').classList.add('active');
+          };
+          ov.src = card.maskImage;
+        } else {
+          document.getElementById('maskPainterModal').classList.add('active');
+        }
+      };
+      bg.onerror = () => {
+        alert('Не удалось загрузить картинку для маски (возможно, внешний сайт запрещает доступ или неверная ссылка). Лучше загрузить фото кнопкой «📁 Выбрать фото».');
+      };
+      bg.src = imgSrc;
+    }
+
+    (function initMaskPainterEvents() {
+      const canvas = document.getElementById('maskPainterCanvas');
+      if (!canvas) return;
+
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = canvas.width / (rect.width || 1);
+        const sy = canvas.height / (rect.height || 1);
+        return {
+          x: (e.clientX - rect.left) * sx,
+          y: (e.clientY - rect.top) * sy
+        };
+      }
+
+      function paintAt(pt) {
+        const ctx = canvas.getContext('2d');
+        const size = Number(document.getElementById('maskBrushSize')?.value || 32);
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = size;
+        if (maskEraserActive) {
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.strokeStyle = 'rgba(0,0,0,1)';
+        } else {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.strokeStyle = '#ffffff';
+        }
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y);
+        ctx.restore();
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        canvas.setPointerCapture?.(e.pointerId);
+        maskDrawing = true;
+        const ctx = canvas.getContext('2d');
+        const pt = getCanvasPoint(e);
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y);
+        paintAt(pt);
+      }, { passive: false });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!maskDrawing) return;
+        e.preventDefault();
+        paintAt(getCanvasPoint(e));
+      }, { passive: false });
+
+      const stopDraw = () => {
+        if (!maskDrawing) return;
+        maskDrawing = false;
+        const ctx = canvas.getContext('2d');
+        ctx.beginPath();
+      };
+
+      canvas.addEventListener('pointerup', stopDraw);
+      canvas.addEventListener('pointercancel', stopDraw);
+    })();
+
+    function closeMaskPainter(saveMask) {
+      if (saveMask) {
+        const canvas = document.getElementById('maskPainterCanvas');
+        if (canvas) {
+          const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
+          const card = getActiveCardData(qObj, edSubtopicIdx);
+          try {
+            card.maskImage = canvas.toDataURL('image/png');
+            saveState(true);
+          } catch (e) {
+            alert('Не удалось сохранить маску: ' + e.message);
+          }
+        }
+      }
+      document.getElementById('maskPainterModal').classList.remove('active');
     }
 
     function handleMediaUpload(event, type) {
