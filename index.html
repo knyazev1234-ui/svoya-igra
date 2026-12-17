@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=Hl230sGwps7itd8Dkneq3soRSgIwCAYFedoojAmqGdVWLequldnNlOqURIuT48fLRII3e9a-NKrLdgTvmfuu8CZ3yV2KGN60jBlOcFRMZMz5y1NWPtuSeWPJYjjPiZap8dDNIrf4_CSqXOa9j29l9xHZN-atR2T3KH1p_McZIg-pnUIyIJxRXkr7cVaLoSHy9iMKM7_5oAp50kya0ZtHQjD4bj0qHedI1YlKCQLmS7L0dyAG1hFlHwymYgl5lAO-vjvtD7hvMLUZ3dQdaMQt_iTkDzLDNh9xJ8rZLwT1hCSYokmXQBNInXgFI1xdLAXZhx-W6SZCQiSNCi2KKCn0Ag" charset="UTF-8"></script><style>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=y9gLnIVXYOcGQwQZUkUIxPOPbjykM9KvyKp65dTiuI0azC-d5dmza0-AfCDYObrjCcwsE9E8N2ht3LikgR9wWeuWIDHr3IWd2pDZSaLFS1GYH-78ZAEVUUlCRBc69XRX7OLYfL65-JHEZP3p1pDhCD73u3uMGEbOLH-832f8AWVCgm0MivCfXzP4uzq6XUSg2J5I-4gfg7Li7L7mxTziu0auF-EaNDVeAjng_22E6tTSCyxCnj7DNxClExZlaahgAUXaTNMx5uqrar2F2QHbjDbKang5Ex63N7ykPo-MdYtdus205E6BqHzTaARBtsOsvZpr3Ja7Ab3FEpwLwL7a1A" charset="UTF-8"></script><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -592,12 +592,25 @@
       overflow: hidden;
       border: 2px solid rgba(91, 192, 190, 0.4);
       max-width: 100%;
+      max-height: 55vh;
     }
 
-    .mask-canvas-wrap canvas {
+    .mask-canvas-wrap img.mask-bg-photo {
       display: block;
       max-width: 100%;
       max-height: 55vh;
+      width: auto;
+      height: auto;
+      user-select: none;
+      -webkit-user-select: none;
+      pointer-events: none;
+    }
+
+    .mask-canvas-wrap canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       touch-action: none;
       cursor: crosshair;
     }
@@ -1438,6 +1451,7 @@
         </div>
       </div>
       <div class="mask-canvas-wrap" id="maskCanvasWrap">
+        <img id="maskBgPhoto" class="mask-bg-photo" alt="Фон для маски" />
         <canvas id="maskPainterCanvas"></canvas>
       </div>
       <div style="font-size:0.82rem; color:var(--text-muted); text-align:center;">
@@ -2908,16 +2922,18 @@
         erBtn.textContent = '🧽 Ластик';
       }
 
+      const bgImgEl = document.getElementById('maskBgPhoto');
       const bg = new Image();
-      bg.crossOrigin = 'anonymous';
+      if (!imgSrc.startsWith('data:')) {
+        bg.crossOrigin = 'anonymous';
+      }
       bg.onload = () => {
-        const maxW = 700;
-        const maxH = 440;
-        let w = bg.naturalWidth || 640;
-        let h = bg.naturalHeight || 400;
-        const scale = Math.min(1, maxW / w, maxH / h);
-        w = Math.max(120, Math.round(w * scale));
-        h = Math.max(120, Math.round(h * scale));
+        const w = bg.naturalWidth || 640;
+        const h = bg.naturalHeight || 400;
+
+        if (bgImgEl) {
+          bgImgEl.src = imgSrc;
+        }
 
         const canvas = document.getElementById('maskPainterCanvas');
         canvas.width = w;
@@ -2940,7 +2956,13 @@
         }
       };
       bg.onerror = () => {
-        alert('Не удалось загрузить картинку для маски (возможно, внешний сайт запрещает доступ или неверная ссылка). Лучше загрузить фото кнопкой «📁 Выбрать фото».');
+        if (bgImgEl) bgImgEl.src = imgSrc;
+        const canvas = document.getElementById('maskPainterCanvas');
+        canvas.width = 640;
+        canvas.height = 400;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, 640, 400);
+        document.getElementById('maskPainterModal').classList.add('active');
       };
       bg.src = imgSrc;
     }
@@ -2961,7 +2983,9 @@
 
       function paintAt(pt) {
         const ctx = canvas.getContext('2d');
-        const size = Number(document.getElementById('maskBrushSize')?.value || 32);
+        const sliderVal = Number(document.getElementById('maskBrushSize')?.value || 32);
+        const ratio = canvas.width / 640;
+        const size = Math.max(4, Math.round(sliderVal * Math.max(0.5, ratio)));
         ctx.save();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
