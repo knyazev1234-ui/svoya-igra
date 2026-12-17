@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=oqCicCS9bO9e8dfGQGBsSSoLS5KkZnngQPbrHmKGoeh_rlotOjkKdO3qj-pnKT3TheJeh7PHoFXv3wLifmbMv-VBezHuTeU2QN5zf1v9_oPJe6QmEF4Ewz_mkxRmPYZNNjQabtvlFHEbZ9ARLYBF99XXXvbCHUFPnne6RHo4A3zCV2LIy8TF47NsJreenvAPiTI3Jxq-xiaz9U3R7-dxQItHPPw2S08EglBQcZZd1CtdjAQv4K2WWi3ZerRf_y_TAGwQQVTr31QB8ukipBwb3os4v0AScS8Ef94CQqIPZsl6sCyQb7A9AG1pO_jLpHz8oaD60sjCDZGFCOJhBz1ywA" charset="UTF-8"></script><style>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=Hl230sGwps7itd8Dkneq3soRSgIwCAYFedoojAmqGdVWLequldnNlOqURIuT48fLRII3e9a-NKrLdgTvmfuu8CZ3yV2KGN60jBlOcFRMZMz5y1NWPtuSeWPJYjjPiZap8dDNIrf4_CSqXOa9j29l9xHZN-atR2T3KH1p_McZIg-pnUIyIJxRXkr7cVaLoSHy9iMKM7_5oAp50kya0ZtHQjD4bj0qHedI1YlKCQLmS7L0dyAG1hFlHwymYgl5lAO-vjvtD7hvMLUZ3dQdaMQt_iTkDzLDNh9xJ8rZLwT1hCSYokmXQBNInXgFI1xdLAXZhx-W6SZCQiSNCi2KKCn0Ag" charset="UTF-8"></script><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -1388,6 +1388,17 @@
               </div>
             </div>
 
+            <div class="form-group" style="margin-top:6px;">
+              <label>Вторая картинка — при показе ответа (необязательно):</label>
+              <div class="media-upload-row">
+                <input type="text" class="form-control" id="edAnswerImageUrl" placeholder="URL или загрузите фото ответа..." oninput="saveCurrentCardEdits()" />
+                <label class="btn-primary" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; cursor:pointer; white-space:nowrap;">
+                  📁 Фото ответа
+                  <input type="file" accept="image/*" style="display:none;" onchange="handleMediaUpload(event, 'answerImage')" />
+                </label>
+              </div>
+            </div>
+
             <div class="form-group">
               <label>Аудио (загрузить MP3/WAV или вставить ссылку):</label>
               <div class="media-upload-row">
@@ -1838,6 +1849,7 @@
     }
 
     let currentCell = null;
+    let activeModalCard = null;
     let optionsUsedInCurrentQuestion = false;
     let manualVerdictTeamIdx = null;
     let edTopicIdx = 0;
@@ -2378,6 +2390,7 @@
 
       const safeSubIdx = hasSubs ? currentCell.subIdx : 0;
       const card = getActiveCardData(qObj, safeSubIdx);
+      activeModalCard = card;
 
       document.getElementById('mTopic').textContent = hasSubs
         ? `${topic.title} — ${card.name}`
@@ -2408,6 +2421,7 @@
         stage.className = 'media-stage';
 
         const img = document.createElement('img');
+        img.id = 'mQuestionPhoto';
         img.className = 'question-photo';
         img.src = card.image;
         img.alt = 'Картинка к вопросу';
@@ -2495,6 +2509,23 @@
       document.getElementById('mAnswer').style.display = 'block';
       const maskEl = document.getElementById('mMaskOverlay');
       if (maskEl) maskEl.classList.add('revealed');
+      if (activeModalCard && activeModalCard.answerImage) {
+        const mediaEl = document.getElementById('mMedia');
+        let photoEl = document.getElementById('mQuestionPhoto');
+        if (!photoEl && mediaEl) {
+          const stage = document.createElement('div');
+          stage.className = 'media-stage';
+          photoEl = document.createElement('img');
+          photoEl.id = 'mQuestionPhoto';
+          photoEl.className = 'question-photo';
+          stage.appendChild(photoEl);
+          mediaEl.prepend(stage);
+          mediaEl.style.display = 'block';
+        }
+        if (photoEl) {
+          photoEl.src = activeModalCard.answerImage;
+        }
+      }
     }
 
     function toggleAwardPanel() {
@@ -2637,6 +2668,7 @@
       document.getElementById('edQuestionText').value = card.q || '';
       document.getElementById('edAnswerText').value = card.a || '';
       document.getElementById('edImageUrl').value = card.image || '';
+      document.getElementById('edAnswerImageUrl').value = card.answerImage || '';
       document.getElementById('edAudioUrl').value = card.audio || '';
 
       renderEditorOptions();
@@ -2816,6 +2848,7 @@
       card.q = document.getElementById('edQuestionText').value;
       card.a = document.getElementById('edAnswerText').value;
       card.image = document.getElementById('edImageUrl').value;
+      card.answerImage = document.getElementById('edAnswerImageUrl').value;
       card.audio = document.getElementById('edAudioUrl').value;
       saveState();
     }
@@ -3002,6 +3035,9 @@
         if (type === 'image') {
           card.image = e.target.result;
           document.getElementById('edImageUrl').value = '[Встроенное изображение загружено]';
+        } else if (type === 'answerImage') {
+          card.answerImage = e.target.result;
+          document.getElementById('edAnswerImageUrl').value = '[Встроенное фото ответа загружено]';
         } else {
           card.audio = e.target.result;
           document.getElementById('edAudioUrl').value = '[Встроенное аудио загружено]';
