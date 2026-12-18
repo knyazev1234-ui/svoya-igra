@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=LA4JaBJpXy_ah1k3uLECrM2Ucjh6AKf4ZerqGv44wSujnbk5TTjUFfz3op2nH-DVWM5hQUXL3tNRHPxsR7-Q2mI3mzSF2gasJ27Tr5izks_uehT4B7jH17-DsHwkiG8O4bpfCLfdh0SMB4l1zrtfMZyu3e02MkQLuSUag8LwPMo3LQuG5qH6pAaaJtnMFwd-hIu2F_HLX3GHTFI6L1pfQ5dBWm-fYJDlGdtBVm_k3cCmfTUOSk-IXSoO209ualVeLEM9JsP9Q-nAQjijsNfbcyGYfdY8QiJB9jV3zi5woQjnYhHo7IHeElyDu2q0opXwHBkmHhmAVjRiuj3_3LyGXg" charset="UTF-8"></script><style>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=GkK5Xf15JxK7tqL1IUxEmY5F6NuErNDHxpak37f6IVrnr-OdTfM9S9d7Gnj1Y9KWUsrh_9OjR2iZSg2wxRQVBHnnZKW9MyesLugMUUtV-9meLqRlDUH2PINICHDvuqArGOKzgxnqa0bWDXktOb4R5ZzoBY-GOzzwf-2vG9enZg-QbAwEnnfmqsKz_4lnz5w_trc8Mj03PcUxd6U9fP4xrrfaOp4g8U_9xkIXLSTfBrCk4vwWV35jmm9hlZG_nI1uFmQDVS4BoCfGG5frMwIMHCzsacxuzbD_p6-U4jS2Z-10UUBjce3oB73gjeeI_lAo4ukL6BpdpyQn1kll_JMNdw" charset="UTF-8"></script><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -3491,21 +3491,48 @@
       return `https://ntfy.sh/${NTFY_PREFIX}${cleanRoom}`;
     }
 
-    function sendCloudMessage(msg) {
+    function sendCloudMessage(msg, attempt = 1) {
       const topicUrl = getNtfyTopicUrl(msg.room || buzzerState.room);
+      const maxAttempts = 3;
+      const bodyStr = JSON.stringify(msg);
+
+      // Primary: POST to ntfy.sh with plain text/plain (avoids CORS preflight issues)
       fetch(topicUrl, {
         method: 'POST',
-        body: JSON.stringify(msg),
-        keepalive: true
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: bodyStr,
+        keepalive: bodyStr.length < 60000
       }).then((res) => {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (!res.ok) {
+          throw new Error('HTTP ' + res.status);
+        }
         lastLinkStatus = `онлайн (${new Date().toLocaleTimeString('ru-RU', { hour12: false })})`;
         updateSyncStatusLabel();
         if (isBuzzerModeActive()) updateMobileBuzzerUI();
-      }).catch(() => {
-        lastLinkStatus = 'ошибка отправки в сеть';
-        updateSyncStatusLabel();
-        if (isBuzzerModeActive()) updateMobileBuzzerUI();
+      }).catch((err) => {
+        if (attempt < maxAttempts) {
+          const delay = attempt * 600;
+          lastLinkStatus = `повтор ${attempt}/${maxAttempts}...`;
+          updateSyncStatusLabel();
+          if (isBuzzerModeActive()) updateMobileBuzzerUI();
+          setTimeout(() => sendCloudMessage(msg, attempt + 1), delay);
+          return;
+        }
+        // Fallback: try no-cors POST so simple publish may still reach ntfy.sh if CORS header blocked reading response
+        const errDetail = (err && err.message) ? err.message : 'сеть/CORS';
+        fetch(topicUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          body: bodyStr
+        }).then(() => {
+          lastLinkStatus = `отправлено (no-cors, ${errDetail})`;
+          updateSyncStatusLabel();
+          if (isBuzzerModeActive()) updateMobileBuzzerUI();
+        }).catch(() => {
+          lastLinkStatus = `ошибка отправки (${errDetail})`;
+          updateSyncStatusLabel();
+          if (isBuzzerModeActive()) updateMobileBuzzerUI();
+        });
       });
     }
 
@@ -4324,7 +4351,7 @@
       if (qRoom && qRoom.trim()) {
         const nextRoom = qRoom.trim().toUpperCase();
         if (buzzerState.room !== nextRoom) {
-          buzzerState = { room: nextRoom, seq: 0, presses: [], isOpen: false, questionLabel: '' };
+          buzzerState = { room: nextRoom, seq: 0, presses: [], wrongTeams: [], isOpen: false, questionLabel: '' };
           seenPressIds.clear();
           saveBuzzerState(false);
         }
