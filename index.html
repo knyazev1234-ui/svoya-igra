@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=y9gLnIVXYOcGQwQZUkUIxPOPbjykM9KvyKp65dTiuI0azC-d5dmza0-AfCDYObrjCcwsE9E8N2ht3LikgR9wWeuWIDHr3IWd2pDZSaLFS1GYH-78ZAEVUUlCRBc69XRX7OLYfL65-JHEZP3p1pDhCD73u3uMGEbOLH-832f8AWVCgm0MivCfXzP4uzq6XUSg2J5I-4gfg7Li7L7mxTziu0auF-EaNDVeAjng_22E6tTSCyxCnj7DNxClExZlaahgAUXaTNMx5uqrar2F2QHbjDbKang5Ex63N7ykPo-MdYtdus205E6BqHzTaARBtsOsvZpr3Ja7Ab3FEpwLwL7a1A" charset="UTF-8"></script><style>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=26MGpCyqae3B0m-0WUiz0K_9GVNjn1_O8JujSPkT2FM6IoU2k1wJ-x32nj_HsHNOzH41dEF46mYAC-dXGDfNXJo6J0b_IOt5R-VdJ_EI3Oy_78zE7XxKG9pqkxNdqHhQpqJ3Gduu-3jAwQtZPqWp5P0TfBLf2TOES7Y3VBXIHEu0ijIOl_MzW5mYAGTy9Ph-NtWA4ZmNIgotXPGKcMHLfnujVLJvwsgekiAYl-7iuAkgs3SVGSN8dj18l4AWq31yqJyxnRhTv_iwN8fQc2hjNiqLhJzBiQ2OroYi8blWPz4iE-MiwfIe6cMyRun5B3HziDjOr6Rlllya3xVnvLdpOA" charset="UTF-8"></script><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -1388,7 +1388,7 @@
 
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
             <div class="form-group">
-              <label>Картинка (загрузить файл или вставить ссылку):</label>
+              <label>Картинка (файл или ссылка):</label>
               <div class="media-upload-row">
                 <input type="text" class="form-control" id="edImageUrl" placeholder="URL или загрузите файл..." oninput="saveCurrentCardEdits()" />
                 <label class="btn-primary" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; cursor:pointer; white-space:nowrap;">
@@ -1401,8 +1401,8 @@
               </div>
             </div>
 
-            <div class="form-group" style="margin-top:6px;">
-              <label>Вторая картинка — при показе ответа (необязательно):</label>
+            <div class="form-group">
+              <label>Фото при показе ответа:</label>
               <div class="media-upload-row">
                 <input type="text" class="form-control" id="edAnswerImageUrl" placeholder="URL или загрузите фото ответа..." oninput="saveCurrentCardEdits()" />
                 <label class="btn-primary" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; cursor:pointer; white-space:nowrap;">
@@ -1413,7 +1413,7 @@
             </div>
 
             <div class="form-group">
-              <label>Аудио (загрузить MP3/WAV или вставить ссылку):</label>
+              <label>Аудио (MP3/WAV или ссылка):</label>
               <div class="media-upload-row">
                 <input type="text" class="form-control" id="edAudioUrl" placeholder="URL или загрузите MP3..." oninput="saveCurrentCardEdits()" />
                 <label class="btn-primary" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; cursor:pointer; white-space:nowrap;">
