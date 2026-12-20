@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=lxs5ynF7aZ6yXlGONO1vWWU8yqcB3KeUIDfpc7Kpx188AXO9I44eRmzQ6BzwJZEWuZOb7Vrku4vxpDDPoOcyZ57Kw0xnDJ-eLM_2bJPTLmVhjUjMBW_fc4KzSkH7QlLnIYTMk1NPne6aFeimYv5DoE7vLSnPUiav-dpGXknEj2K9qUr1Yfneor8M8GqKw0rIXRcaF4nOXdlFhYTXru0mvh248eRuDyLIeuES7Wr4jBPfOU0k1PeieKN9CM-gWrB-KXbPswtjNyBhKI97_Utri7_EC90g6uwrlI79UzL6xjE7JDXS_17J7G8VouqLYpNoRmwbHd-2ZCaIgDmBamaUVQ" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBMFpHRTVPRGxoTVRVMVlUUmxNRGsyTURBd05qWXpNVE0zTUdObE5EY3dNekExWm1VMFlUZ3lOekF6TW1Nek9XRVNDeElIRU1mSTlfSFpCUmdCJmZpbGVuYW1lPXN2b3lhX2lncmEtdjIwLmh0bWwmb3BpPTEwMzEzNTA1MA"/><style>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=Glg3tZijTGmEnTKdEgld7KQWut287qyTfC2Gzs6XQSPcyg-CoW6GTLHSGdLzLUJovohofXFZamYoR3xVfHxZJwnwaTSRjPOLj9HOJnNdUUmKfiLXq3BEoQsMrDT7u0BWaV0z0qY2KOB3mL3nsoSUE_b0aelr-vWAXPln6X_y0yCab66gtsDdSM7mJpbz0JDe372rtP5qHt1FfDA9iIY4CuN1-HLvopVzKBA048l0MI7M1wDqhbNEnnI6ateRq_jr7oSE5nVD84ZVWfnVb_XIiL2onOg061dKAGMUXR0_fZVAEYFzhqARBhbRyTvWiJG8EbsBvxBJk3Kxj2G0MUcffg" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCaVpXRXpNamRoTTJRME5EbGtaalEzTURBd05qWXpNVE01TnpVNFpEYzROekExWm1VME5HRTNaVGt5Wm1JMU1UUVNDeElIRU1mSTlfSFpCUmdCJmZpbGVuYW1lPXN2b3lhX2lncmEtdjIxLmh0bWwmb3BpPTEwMzEzNTA1MA"/><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -3400,19 +3400,32 @@
 
     function sendCloudMessage(msg) {
       const topicUrl = getNtfyTopicUrl(msg.room || buzzerState.room);
-      fetch(topicUrl, {
-        method: 'POST',
-        body: JSON.stringify(msg),
-        keepalive: true
-      }).then((res) => {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        lastLinkStatus = `онлайн (${new Date().toLocaleTimeString('ru-RU', { hour12: false })})`;
+      const bodyStr = JSON.stringify(msg);
+      const payload = encodeURIComponent(bodyStr);
+
+      // Use GET publish endpoint supported by ntfy.sh OR simple POST with no-cors so browsers don't block on CORS preflight
+      fetch(`${topicUrl}/publish?message=${payload}`, {
+        method: 'GET',
+        mode: 'no-cors',
+        cache: 'no-store'
+      }).then(() => {
+        lastLinkStatus = `отправлено (${new Date().toLocaleTimeString('ru-RU', { hour12: false })})`;
         updateSyncStatusLabel();
         if (isBuzzerModeActive()) updateMobileBuzzerUI();
       }).catch(() => {
-        lastLinkStatus = 'ошибка отправки в сеть';
-        updateSyncStatusLabel();
-        if (isBuzzerModeActive()) updateMobileBuzzerUI();
+        fetch(topicUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          body: bodyStr
+        }).then(() => {
+          lastLinkStatus = `отправлено POST (${new Date().toLocaleTimeString('ru-RU', { hour12: false })})`;
+          updateSyncStatusLabel();
+          if (isBuzzerModeActive()) updateMobileBuzzerUI();
+        }).catch(() => {
+          lastLinkStatus = 'ошибка отправки в сеть';
+          updateSyncStatusLabel();
+          if (isBuzzerModeActive()) updateMobileBuzzerUI();
+        });
       });
     }
 
@@ -3589,6 +3602,11 @@
         return;
       }
 
+      if (msg.type === 'BUZZ_REACTION' && !isBuzzerModeActive()) {
+        handleIncomingReaction(msg);
+        return;
+      }
+
       if (msg.type === 'BUZZ_ROSTER' && Array.isArray(msg.teams) && isBuzzerModeActive()) {
         saveRosterCache(msg.teams);
         updateMobileBuzzerUI();
@@ -3650,6 +3668,14 @@
     }
 
     window.addEventListener('storage', (ev) => {
+      if (ev.key === BUZZER_REACTION_KEY && ev.newValue && !isBuzzerModeActive()) {
+        try {
+          const parsedReaction = JSON.parse(ev.newValue);
+          if (parsedReaction && String(parsedReaction.room || '').toUpperCase() === buzzerState.room) {
+            handleIncomingReaction(parsedReaction);
+          }
+        } catch (e) {}
+      }
       if (ev.key === BUZZER_ROSTER_KEY && ev.newValue) {
         try {
           const parsedRoster = JSON.parse(ev.newValue);
@@ -4830,6 +4856,109 @@
 
     updateDeckCountBadge();
 
+
+
+    const BUZZER_REACTION_KEY = 'svoya_v4_buzzer_reaction';
+    const seenReactionIds = new Set();
+
+    function spawnFloatingEmoji(emoji, teamName, teamColor) {
+      if (isBuzzerModeActive()) return;
+      const layer = document.getElementById('floatingReactionsLayer');
+      if (!layer) return;
+
+      while (layer.children.length > 28) {
+        layer.removeChild(layer.firstChild);
+      }
+
+      const bubble = document.createElement('div');
+      bubble.className = 'floating-emoji-bubble';
+      const leftPct = 10 + Math.random() * 80;
+      const swayPx = Math.round((Math.random() - 0.5) * 70);
+      bubble.style.left = `${leftPct}%`;
+      bubble.style.setProperty('--sway-x', `${swayPx}px`);
+
+      const icon = document.createElement('div');
+      icon.className = 'floating-emoji-icon';
+      icon.textContent = emoji;
+
+      bubble.appendChild(icon);
+
+      if (teamName) {
+        const tag = document.createElement('div');
+        tag.className = 'floating-emoji-tag';
+        tag.textContent = teamName;
+        if (teamColor) tag.style.borderColor = teamColor;
+        bubble.appendChild(tag);
+      }
+
+      layer.appendChild(bubble);
+      setTimeout(() => {
+        if (bubble.parentNode) bubble.parentNode.removeChild(bubble);
+      }, 2700);
+    }
+
+    function handleIncomingReaction(msg) {
+      if (!msg || !msg.emoji) return;
+      const rid = msg.reactionId || `${msg.teamIdx}_${msg.emoji}_${msg._ts || ''}`;
+      if (seenReactionIds.has(rid)) return;
+      seenReactionIds.add(rid);
+      if (seenReactionIds.size > 1000) seenReactionIds.clear();
+
+      const idx = parseInt(msg.teamIdx, 10);
+      const team = (!isNaN(idx) && state.teams[idx]) ? state.teams[idx] : null;
+      const label = team ? team.name : (msg.teamName || '');
+      const color = team ? team.color : (msg.color || '#ffd166');
+      spawnFloatingEmoji(msg.emoji, label, color);
+    }
+
+    let lastReactionSentAt = 0;
+
+    function sendMobileReaction(emoji) {
+      const now = performance.now();
+      if (now - lastReactionSentAt < 220) return;
+      lastReactionSentAt = now;
+
+      try {
+        if (navigator.vibrate) navigator.vibrate(25);
+      } catch (e) {}
+
+      const teamIdx = getCurrentMobileTeamIdx();
+      const team = ensureTeamSlotForIndex(teamIdx);
+      const reactionMsg = {
+        type: 'BUZZ_REACTION',
+        room: buzzerState.room,
+        reactionId: `r_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+        teamIdx,
+        teamName: team ? team.name : '',
+        color: team ? team.color : '#ffd166',
+        emoji,
+        _ts: Date.now()
+      };
+
+      try {
+        localStorage.setItem(BUZZER_REACTION_KEY, JSON.stringify(reactionMsg));
+      } catch (e) {}
+      broadcastRawMessage(reactionMsg);
+    }
+
+    document.querySelectorAll('#mbReactionsRow .buzzer-emoji-btn').forEach((btn) => {
+      let handled = false;
+      const emoji = btn.getAttribute('data-emoji') || btn.textContent.trim();
+      btn.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        handled = true;
+        e.preventDefault();
+        sendMobileReaction(emoji);
+      }, { passive: false });
+      btn.addEventListener('click', (e) => {
+        if (handled) {
+          handled = false;
+          return;
+        }
+        e.preventDefault();
+        sendMobileReaction(emoji);
+      });
+    });
 
     window.addEventListener('hashchange', checkAndInitMobileBuzzerView);
 
