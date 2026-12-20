@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=r1iqgPxTaG4HE-mCSzmOVMvRWK1SLUiP79LQsjPPZ3FW5jfRKxPUhZbsb1AVzM2mbcPSFmfAKnBsQFnZZSm6JhFbq83x1DPFg6cFJlNE0zI4_gSZQtUaDzqqU3UQzUiTA7gD4kIumOg1nDQRbvCkX2qObTLidofLAT5KNMvodc8ZbAMKrfzx4C_o8VrXNquyPERVguzz6vae-UIHgawVBms6Ub8PrJosO7qolO1myALrw6ISDv89wjbbZWwCCMu5c3mssPuC2PSFh5QSwWUATkOjxBvwTlVOY5JuhumEnvy-ZbwzjSmr53kFpcgJtiq1pgFGcj3xdqdlp5I1Tx-bpA" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBeFkySTVaR0UwTlRBeU5UYzFPVGd5TURBd05qWXlZbVl5TVdKaVlqWmxPVEF4TnpVeVpEYzVPRGd4TVRsaU5XVVNDeElIRU1mSTlfSFpCUmdCJmZpbGVuYW1lPXN2b3lhX2lncmEtdjQuaHRtbCZvcGk9MTAzMTM1MDUw"/><style>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=Q-JFFi3EQ2Q2Uq1oRxbieuQyTbA6WTXnnid_89uf0Nqm_gxHZWI_le6GMBnmIqP1ic3cbVB0nn1RAHOj4qhfxS5xudaQhnggXWe0UgKtLoKpKtYoCfXUteiV6-NQw2J7OUFHxahbEwtlv9PaejfPU-ns8NkGhKFxU9J1ZUPqYEbsE__LrwvymSooPnalJ97BuXm0C1jhV6djRdiWM_1pz_Kjny3x5gvVyfiX-6kxPZLG_Gdhb-zsddmCXzd5CusgNvr48BQuHDUgPzEw9f4Xa6oM5_2Yk2Bg6FixvRPFYokqMtq5s1kiXHEre1Sqj59pTiFmtFfiuSI89n6rVHMlpQ" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBNVpqSXlaVFU0WkdWaFkyWmlOMk16TURBd05qWXlZbVkyWkdOaE0yRmxZekF4TnpVek1HRXhaV1F3TW1ZMll6TVNDeElIRU1mSTlfSFpCUmdCJmZpbGVuYW1lPXN2b3lhX2lncmEtdjYuaHRtbCZvcGk9MTAzMTM1MDUw"/><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -941,6 +941,99 @@
       filter: grayscale(0.25);
     }
 
+
+    .buzzer-reactions-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .buzzer-emoji-btn {
+      flex: 1;
+      max-width: 110px;
+      height: 58px;
+      border-radius: 16px;
+      font-size: 1.85rem;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(91, 192, 190, 0.35);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.08s ease, background-color 0.12s ease;
+    }
+
+    .buzzer-emoji-btn:active {
+      transform: scale(0.92);
+      background: rgba(255, 209, 102, 0.25);
+      border-color: var(--accent-gold);
+    }
+
+    .floating-reactions-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 3000;
+    }
+
+    .floating-emoji-bubble {
+      position: absolute;
+      bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      will-change: transform, opacity;
+      animation: floatEmojiUp 2.6s cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+    }
+
+    .floating-emoji-icon {
+      font-size: 3.1rem;
+      line-height: 1;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+    }
+
+    .floating-emoji-tag {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(11, 19, 43, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      white-space: nowrap;
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @keyframes floatEmojiUp {
+      0% {
+        opacity: 0;
+        transform: translate3d(0, 20px, 0) scale(0.55);
+      }
+      12% {
+        opacity: 1;
+        transform: translate3d(0, -10px, 0) scale(1.12);
+      }
+      25% {
+        transform: translate3d(var(--sway-x, 12px), -70px, 0) scale(1);
+      }
+      65% {
+        opacity: 1;
+        transform: translate3d(calc(var(--sway-x, 12px) * -0.8), -260px, 0) scale(1.04);
+      }
+      100% {
+        opacity: 0;
+        transform: translate3d(var(--sway-x, 12px), -430px, 0) scale(0.9);
+      }
+    }
+
     .buzzer-status-box {
       background: rgba(11, 19, 43, 0.85);
       border: 1px solid rgba(91, 192, 190, 0.35);
@@ -1115,8 +1208,7 @@
           <button class="btn-gold" onclick="toggleAwardPanel()">Очки!</button>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-left:auto;">
-          <button class="btn-secondary" onclick="closeQuestionModal(false)">Закрыть без зачета</button>
-          <button class="btn-danger" onclick="closeQuestionModal(true)">Закрыть и засчитать</button>
+          <button class="btn-danger" onclick="closeQuestionModal(true)">Закрыть</button>
         </div>
       </div>
     </div>
@@ -1292,6 +1384,8 @@
     </div>
   </div>
 
+  <div class="floating-reactions-layer" id="floatingReactionsLayer"></div>
+
   <div class="mobile-buzzer-screen" id="mobileBuzzerScreen">
     <div class="buzzer-top-card" id="mbTeamCard">
       <div style="font-size:0.85rem; opacity:0.85;">КОМАНДА • КОМНАТА <span id="mbRoomCode"></span></div>
@@ -1305,6 +1399,12 @@
     <button type="button" class="buzzer-big-btn" id="mbPressBtn">
       НАЖАТЬ ДЛЯ ОТВЕТА!
     </button>
+
+    <div class="buzzer-reactions-row" id="mbReactionsRow">
+      <button type="button" class="buzzer-emoji-btn" data-emoji="🔥" aria-label="Огонь">🔥</button>
+      <button type="button" class="buzzer-emoji-btn" data-emoji="😂" aria-label="Смех">😂</button>
+      <button type="button" class="buzzer-emoji-btn" data-emoji="👏" aria-label="Аплодисменты">👏</button>
+    </div>
 
     <div class="buzzer-status-box" id="mbStatusBox">
       Готов к нажатию. Нажмите кнопку первым, чтобы занять очередь!
@@ -3015,6 +3115,11 @@
         return;
       }
 
+      if (msg.type === 'BUZZ_REACTION' && !isBuzzerModeActive()) {
+        handleIncomingReaction(msg);
+        return;
+      }
+
       if (msg.type === 'BUZZ_ROSTER' && Array.isArray(msg.teams) && isBuzzerModeActive()) {
         saveRosterCache(msg.teams);
         updateMobileBuzzerUI();
@@ -3075,7 +3180,118 @@
       bcChannel.onmessage = (ev) => handleIncomingBuzzerMsg(ev.data);
     }
 
+    const BUZZER_REACTION_KEY = 'svoya_v4_buzzer_reaction';
+    const seenReactionIds = new Set();
+
+    function spawnFloatingEmoji(emoji, teamName, teamColor) {
+      if (isBuzzerModeActive()) return;
+      const layer = document.getElementById('floatingReactionsLayer');
+      if (!layer) return;
+
+      // Limit max simultaneous bubbles to keep 60fps smooth
+      while (layer.children.length > 28) {
+        layer.removeChild(layer.firstChild);
+      }
+
+      const bubble = document.createElement('div');
+      bubble.className = 'floating-emoji-bubble';
+      const leftPct = 10 + Math.random() * 80;
+      const swayPx = Math.round((Math.random() - 0.5) * 70);
+      bubble.style.left = `${leftPct}%`;
+      bubble.style.setProperty('--sway-x', `${swayPx}px`);
+
+      const icon = document.createElement('div');
+      icon.className = 'floating-emoji-icon';
+      icon.textContent = emoji;
+
+      bubble.appendChild(icon);
+
+      if (teamName) {
+        const tag = document.createElement('div');
+        tag.className = 'floating-emoji-tag';
+        tag.textContent = teamName;
+        if (teamColor) tag.style.borderColor = teamColor;
+        bubble.appendChild(tag);
+      }
+
+      layer.appendChild(bubble);
+      setTimeout(() => {
+        if (bubble.parentNode) bubble.parentNode.removeChild(bubble);
+      }, 2700);
+    }
+
+    function handleIncomingReaction(msg) {
+      if (!msg || !msg.emoji) return;
+      const rid = msg.reactionId || `${msg.teamIdx}_${msg.emoji}_${msg._ts || ''}`;
+      if (seenReactionIds.has(rid)) return;
+      seenReactionIds.add(rid);
+      if (seenReactionIds.size > 1000) seenReactionIds.clear();
+
+      const idx = parseInt(msg.teamIdx, 10);
+      const team = (!isNaN(idx) && state.teams[idx]) ? state.teams[idx] : null;
+      const label = team ? team.name : (msg.teamName || '');
+      const color = team ? team.color : (msg.color || '#ffd166');
+      spawnFloatingEmoji(msg.emoji, label, color);
+    }
+
+    let lastReactionSentAt = 0;
+
+    function sendMobileReaction(emoji) {
+      const now = performance.now();
+      if (now - lastReactionSentAt < 220) return;
+      lastReactionSentAt = now;
+
+      try {
+        if (navigator.vibrate) navigator.vibrate(25);
+      } catch (e) {}
+
+      const teamIdx = getCurrentMobileTeamIdx();
+      const team = ensureTeamSlotForIndex(teamIdx);
+      const reactionMsg = {
+        type: 'BUZZ_REACTION',
+        room: buzzerState.room,
+        reactionId: `r_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+        teamIdx,
+        teamName: team ? team.name : '',
+        color: team ? team.color : '#ffd166',
+        emoji,
+        _ts: Date.now()
+      };
+
+      try {
+        localStorage.setItem(BUZZER_REACTION_KEY, JSON.stringify(reactionMsg));
+      } catch (e) {}
+      broadcastRawMessage(reactionMsg);
+    }
+
+    document.querySelectorAll('#mbReactionsRow .buzzer-emoji-btn').forEach((btn) => {
+      let handled = false;
+      const emoji = btn.getAttribute('data-emoji') || btn.textContent.trim();
+      btn.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        handled = true;
+        e.preventDefault();
+        sendMobileReaction(emoji);
+      }, { passive: false });
+      btn.addEventListener('click', (e) => {
+        if (handled) {
+          handled = false;
+          return;
+        }
+        e.preventDefault();
+        sendMobileReaction(emoji);
+      });
+    });
+
     window.addEventListener('storage', (ev) => {
+      if (ev.key === BUZZER_REACTION_KEY && ev.newValue && !isBuzzerModeActive()) {
+        try {
+          const parsedReaction = JSON.parse(ev.newValue);
+          if (parsedReaction && String(parsedReaction.room || '').toUpperCase() === buzzerState.room) {
+            handleIncomingReaction(parsedReaction);
+          }
+        } catch (e) {}
+      }
       if (ev.key === BUZZER_ROSTER_KEY && ev.newValue) {
         try {
           const parsedRoster = JSON.parse(ev.newValue);
