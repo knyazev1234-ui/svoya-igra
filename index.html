@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=I8vYOTTiyWCU_GoUhIWxG_JgYhGL6L-T55lZ2gxh1ykK8LxTLZOvrgldbXiw5PmUW2VCIwwWtIk5i6C9agI4ekyLn_gwMkn8U9pWVc2deu9mIQK6zvBa5kzeL7jq-g3u40Vq_6_OBZ1AiOHetvTeI2M1KDo5axiNahY3-13bQ12FFtBxaerMd6V4kJ1Wti0xuN6t5mVrsWM0hOTlY4BE3sZ1xvGnwHw4x15JIZzNvm0hIcHnmhLCpmkxGjFa4JY9Q8iBYBfrkewCT5x3xp4skkHSTvAppkg5fxkd95eGDUf8Cc-v3ejf_7kytkXnfiGfu1NTNr9lyUH8_GYi2T2zaQ" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBeE56UmpPVGs0WW1Fd09URTFZelZqTURBd05qWXpNVE5oTm1KaE9XTTBaREExWm1VME1EUTNPV0l5WkdVMU9EY1NDeElIRU1mSTlfSFpCUmdCJmZpbGVuYW1lPXN2b3lhX2lncmEtdjIyLmh0bWwmb3BpPTEwMzEzNTA1MA"/><style>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=r1iqgPxTaG4HE-mCSzmOVMvRWK1SLUiP79LQsjPPZ3FW5jfRKxPUhZbsb1AVzM2mbcPSFmfAKnBsQFnZZSm6JhFbq83x1DPFg6cFJlNE0zI4_gSZQtUaDzqqU3UQzUiTA7gD4kIumOg1nDQRbvCkX2qObTLidofLAT5KNMvodc8ZbAMKrfzx4C_o8VrXNquyPERVguzz6vae-UIHgawVBms6Ub8PrJosO7qolO1myALrw6ISDv89wjbbZWwCCMu5c3mssPuC2PSFh5QSwWUATkOjxBvwTlVOY5JuhumEnvy-ZbwzjSmr53kFpcgJtiq1pgFGcj3xdqdlp5I1Tx-bpA" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBeFkySTVaR0UwTlRBeU5UYzFPVGd5TURBd05qWXlZbVl5TVdKaVlqWmxPVEF4TnpVeVpEYzVPRGd4TVRsaU5XVVNDeElIRU1mSTlfSFpCUmdCJmZpbGVuYW1lPXN2b3lhX2lncmEtdjQuaHRtbCZvcGk9MTAzMTM1MDUw"/><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -286,121 +286,6 @@
       margin-bottom: 4px;
     }
 
-
-    .btn-take-card {
-      margin: 4px 0 6px;
-      padding: 4px 10px;
-      font-size: 0.76rem;
-      font-weight: 800;
-      border-radius: 999px;
-      background: rgba(255, 209, 102, 0.22);
-      color: var(--accent-gold);
-      border: 1px solid rgba(255, 209, 102, 0.55);
-      cursor: pointer;
-    }
-
-    .btn-take-card:hover {
-      background: var(--accent-gold);
-      color: #0b132b;
-    }
-
-    .team-statuses {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 4px;
-      margin-bottom: 4px;
-    }
-
-    .team-status-pill {
-      font-size: 0.68rem;
-      font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 6px;
-      background: rgba(0, 0, 0, 0.45);
-      color: #fff;
-      white-space: nowrap;
-    }
-
-    .team-status-pill.jail { background: #7f1d1d; border: 1px solid #ef4444; }
-    .team-status-pill.immunity { background: #064e3b; border: 1px solid #10b981; }
-    .team-status-pill.rent { background: #1e3a8a; border: 1px solid #60a5fa; }
-    .team-status-pill.triple { background: #78350f; border: 1px solid #fbbf24; }
-    .team-status-pill.free { background: #065f46; border: 1px solid #34d399; }
-
-    .team-inventory {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 4px;
-      margin-top: 6px;
-      width: 100%;
-    }
-
-    .inv-card-btn {
-      font-size: 0.68rem;
-      font-weight: 700;
-      padding: 3px 7px;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.16);
-      color: inherit;
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      cursor: pointer;
-    }
-
-    .inv-card-btn:hover {
-      background: rgba(255, 255, 255, 0.3);
-    }
-
-    .card-modal-box {
-      max-width: 620px;
-      border-color: var(--accent-gold);
-    }
-
-    .card-preview {
-      background: linear-gradient(145deg, #1e293b, #0f172a);
-      border: 2px solid var(--accent-gold);
-      border-radius: 14px;
-      padding: 18px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .card-preview-title {
-      font-size: 1.35rem;
-      font-weight: 900;
-      color: var(--accent-gold);
-    }
-
-    .card-preview-desc {
-      font-size: 1rem;
-      line-height: 1.45;
-      color: #f8f9fa;
-    }
-
-    .card-preview-tag {
-      display: inline-block;
-      margin: 0 auto;
-      font-size: 0.78rem;
-      font-weight: 700;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: rgba(91, 192, 190, 0.2);
-      color: var(--accent-cyan);
-    }
-
-    .card-action-area {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      background: rgba(11, 19, 43, 0.65);
-      border-radius: 12px;
-      padding: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
     .team-score {
       font-size: 1.9rem;
       font-weight: 800;
@@ -525,14 +410,6 @@
       border-color: var(--accent-gold);
       filter: brightness(1.12);
       transform: translateY(-1px);
-    }
-
-
-    .board-split-part.played {
-      background: rgba(11, 19, 43, 0.55);
-      border-color: transparent;
-      opacity: 0.35;
-      text-decoration: line-through;
     }
 
     .board-split-pts {
@@ -661,73 +538,6 @@
 
     .media-container {
       text-align: center;
-    }
-
-
-    .media-stage {
-      position: relative;
-      display: inline-block;
-      max-width: 100%;
-    }
-
-    .media-stage img.question-photo {
-      display: block;
-      max-width: 100%;
-      max-height: 290px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-    }
-
-    .media-stage img.question-mask-overlay {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: fill;
-      border-radius: 10px;
-      pointer-events: none;
-      opacity: 1;
-      transition: opacity 0.45s ease;
-    }
-
-    .media-stage img.question-mask-overlay.revealed {
-      opacity: 0;
-    }
-
-    .mask-painter-modal {
-      z-index: 1500;
-    }
-
-    .mask-canvas-wrap {
-      position: relative;
-      display: inline-block;
-      margin: 0 auto;
-      background: #0b132b;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 2px solid rgba(91, 192, 190, 0.4);
-      max-width: 100%;
-      max-height: 55vh;
-    }
-
-    .mask-canvas-wrap img.mask-bg-photo {
-      display: block;
-      max-width: 100%;
-      max-height: 55vh;
-      width: auto;
-      height: auto;
-      user-select: none;
-      -webkit-user-select: none;
-      pointer-events: none;
-    }
-
-    .mask-canvas-wrap canvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      touch-action: none;
-      cursor: crosshair;
     }
 
     .media-container img {
@@ -1217,7 +1027,6 @@
         <button class="btn-success" onclick="openQrBuzzerModal()">📱 QR-кнопки команд</button>
         <button class="btn-primary" onclick="openScoreModal()">Очки! (Ручной ввод)</button>
         <button class="btn-secondary" onclick="exportGameFile()">💾 Скачать игру с правками</button>
-        <button class="btn-secondary" onclick="resetCardDeck()">🃏 Перетасовать колоду (<span id="deckCountBadge">0</span>)</button>
         <button class="btn-danger" onclick="resetGame()">Сбросить прогресс</button>
       </div>
       <button type="button" class="btn-toggle-controls" id="btnToggleControls" onclick="toggleHeaderControls()" title="Показать или скрыть кнопки управления">
@@ -1306,7 +1115,8 @@
           <button class="btn-gold" onclick="toggleAwardPanel()">Очки!</button>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-left:auto;">
-          <button class="btn-danger" onclick="closeQuestionModal(true)">Закрыть</button>
+          <button class="btn-secondary" onclick="closeQuestionModal(false)">Закрыть без зачета</button>
+          <button class="btn-danger" onclick="closeQuestionModal(true)">Закрыть и засчитать</button>
         </div>
       </div>
     </div>
@@ -1411,32 +1221,18 @@
 
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
             <div class="form-group">
-              <label>Картинка (файл или ссылка):</label>
+              <label>Картинка (загрузить файл или вставить ссылку):</label>
               <div class="media-upload-row">
                 <input type="text" class="form-control" id="edImageUrl" placeholder="URL или загрузите файл..." oninput="saveCurrentCardEdits()" />
                 <label class="btn-primary" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; cursor:pointer; white-space:nowrap;">
                   📁 Выбрать фото
                   <input type="file" accept="image/*" style="display:none;" onchange="handleMediaUpload(event, 'image')" />
                 </label>
-                <button type="button" class="btn-gold" id="btnOpenMaskPainter" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; white-space:nowrap;" onclick="openMaskPainter()">
-                  🎭 Маска лица
-                </button>
               </div>
             </div>
 
             <div class="form-group">
-              <label>Фото при показе ответа:</label>
-              <div class="media-upload-row">
-                <input type="text" class="form-control" id="edAnswerImageUrl" placeholder="URL или загрузите фото ответа..." oninput="saveCurrentCardEdits()" />
-                <label class="btn-primary" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; cursor:pointer; white-space:nowrap;">
-                  📁 Фото ответа
-                  <input type="file" accept="image/*" style="display:none;" onchange="handleMediaUpload(event, 'answerImage')" />
-                </label>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label>Аудио (MP3/WAV или ссылка):</label>
+              <label>Аудио (загрузить MP3/WAV или вставить ссылку):</label>
               <div class="media-upload-row">
                 <input type="text" class="form-control" id="edAudioUrl" placeholder="URL или загрузите MP3..." oninput="saveCurrentCardEdits()" />
                 <label class="btn-primary" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; cursor:pointer; white-space:nowrap;">
@@ -1452,55 +1248,6 @@
             <button class="btn-gold" onclick="closeModal('visualEditorModal')">Готово — вернуться к игре</button>
           </div>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop mask-painter-modal" id="maskPainterModal">
-    <div class="modal-box" style="max-width: 780px;">
-      <div class="modal-header">
-        <strong style="font-size: 1.15rem; color: var(--accent-gold);">🎭 Закраска лица белым (маска для «Тёмной лошадки»)</strong>
-        <button class="btn-secondary" onclick="closeMaskPainter(false)">✕</button>
-      </div>
-      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background: rgba(11,19,43,0.65); padding:10px 12px; border-radius:10px;">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <label for="maskBrushSize" style="font-size:0.85rem; color:var(--accent-cyan); font-weight:700;">Размер кисти:</label>
-          <input type="range" id="maskBrushSize" min="8" max="90" value="32" oninput="document.getElementById('maskBrushVal').textContent = this.value + 'px'" />
-          <span id="maskBrushVal" style="font-size:0.82rem; color:var(--accent-gold); font-weight:700;">32px</span>
-        </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn-secondary" id="btnMaskEraser" onclick="toggleMaskEraser()">🧽 Ластик</button>
-          <button type="button" class="btn-danger" onclick="clearMaskCanvas()">Очистить маску</button>
-        </div>
-      </div>
-      <div class="mask-canvas-wrap" id="maskCanvasWrap">
-        <img id="maskBgPhoto" class="mask-bg-photo" alt="Фон для маски" />
-        <canvas id="maskPainterCanvas"></canvas>
-      </div>
-      <div style="font-size:0.82rem; color:var(--text-muted); text-align:center;">
-        Закрасьте белым лицо персонажа. На экране вопроса оно будет скрыто белой маской и плавно откроется при верном ответе или по кнопке «Ответ».
-      </div>
-      <div class="modal-footer" style="justify-content:flex-end;">
-        <button type="button" class="btn-secondary" onclick="closeMaskPainter(false)">Отмена</button>
-        <button type="button" class="btn-gold" onclick="closeMaskPainter(true)">Сохранить маску</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-backdrop" id="cardModal">
-    <div class="modal-box card-modal-box">
-      <div class="modal-header">
-        <strong id="cmHeader" style="font-size: 1.15rem; color: var(--accent-cyan);">🃏 Карточка команды</strong>
-        <button class="btn-secondary" onclick="closeCardModal()">✕</button>
-      </div>
-      <div class="card-preview">
-        <div class="card-preview-tag" id="cmTag">Мгновенная</div>
-        <div class="card-preview-title" id="cmTitle">Название карточки</div>
-        <div class="card-preview-desc" id="cmDesc">Описание эффекта</div>
-      </div>
-      <div class="card-action-area" id="cmActionArea"></div>
-      <div class="modal-footer" id="cmFooter" style="justify-content: flex-end;">
-        <button class="btn-primary" onclick="closeCardModal()">Готово</button>
       </div>
     </div>
   </div>
@@ -1522,17 +1269,8 @@
             <button class="btn-primary" onclick="autoFillBaseUrl()">Авто-URL</button>
           </div>
           <span style="font-size:0.78rem; color:var(--text-muted);">
-            Локальный канал (BroadcastChannel + localStorage) работает сразу без сети. Для разных устройств можно задать свой relay-URL (если пусто — облачная отправка отключена, чтобы не плодить 403/CORS).
+            Передача нажатий между устройствами по коду комнаты (облачный поток + BroadcastChannel и localStorage для вкладок одного браузера). До 12 команд одновременно.
           </span>
-        </div>
-        <div class="form-group">
-          <label>Свой relay-URL для телефонов (необязательно, например Cloudflare Worker):</label>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <input type="text" class="form-control" id="qrRelayUrlInput" style="flex:1; min-width:240px;"
-                   placeholder="Оставьте пустым для локального режима"
-                   oninput="onRelayUrlChange(this.value)" />
-            <button class="btn-secondary" onclick="testRelayConnection()">Проверить relay</button>
-          </div>
         </div>
 
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
@@ -1554,8 +1292,6 @@
     </div>
   </div>
 
-  <div class="floating-reactions-layer" id="floatingReactionsLayer"></div>
-
   <div class="mobile-buzzer-screen" id="mobileBuzzerScreen">
     <div class="buzzer-top-card" id="mbTeamCard">
       <div style="font-size:0.85rem; opacity:0.85;">КОМАНДА • КОМНАТА <span id="mbRoomCode"></span></div>
@@ -1569,13 +1305,6 @@
     <button type="button" class="buzzer-big-btn" id="mbPressBtn">
       НАЖАТЬ ДЛЯ ОТВЕТА!
     </button>
-
-    <div class="buzzer-reactions-row" id="mbReactionsRow">
-      <button type="button" class="buzzer-emoji-btn" data-emoji="💩" aria-label="Какашка">💩</button>
-      <button type="button" class="buzzer-emoji-btn" data-emoji="😂" aria-label="Смех">😂</button>
-      <button type="button" class="buzzer-emoji-btn" data-emoji="🔥" aria-label="Огонь">🔥</button>
-      <button type="button" class="buzzer-emoji-btn" data-emoji="❄️" aria-label="Снежинка">❄️</button>
-    </div>
 
     <div class="buzzer-status-box" id="mbStatusBox">
       Готов к нажатию. Нажмите кнопку первым, чтобы занять очередь!
@@ -1913,7 +1642,6 @@
     }
 
     let currentCell = null;
-    let activeModalCard = null;
     let optionsUsedInCurrentQuestion = false;
     let manualVerdictTeamIdx = null;
     let edTopicIdx = 0;
@@ -2125,55 +1853,10 @@
         picker.title = 'Выбрать цвет команды';
         picker.onchange = (e) => changeTeamColor(idx, e.target.value);
 
-        ensureTeamCardFields(team);
-
         const nameInp = document.createElement('input');
         nameInp.className = 'team-name';
         nameInp.value = team.name;
         nameInp.onchange = (e) => renameTeam(idx, e.target.value);
-
-        const cardCost = getNextCardCost(team);
-        const takeCardBtn = document.createElement('button');
-        takeCardBtn.type = 'button';
-        takeCardBtn.className = 'btn-take-card';
-        takeCardBtn.textContent = cardCost === 0
-          ? '🃏 Взять карточку (Бесплатно)'
-          : `🃏 Взять карточку (-${cardCost})`;
-        takeCardBtn.onclick = () => drawCardForTeam(idx);
-
-        const statusesDiv = document.createElement('div');
-        statusesDiv.className = 'team-statuses';
-        if (team.jailTurns > 0) {
-          const sp = document.createElement('span');
-          sp.className = 'team-status-pill jail';
-          sp.textContent = `🔒 Тюрьма: ${team.jailTurns} х.`;
-          statusesDiv.appendChild(sp);
-        }
-        if (team.immunityActive) {
-          const sp = document.createElement('span');
-          sp.className = 'team-status-pill immunity';
-          sp.textContent = '🛡 Иммунитет';
-          statusesDiv.appendChild(sp);
-        }
-        if (activeRent && activeRent.ownerIdx === idx) {
-          const tTitle = state.topics[activeRent.topicIdx]?.title || 'Тема';
-          const sp = document.createElement('span');
-          sp.className = 'team-status-pill rent';
-          sp.textContent = `🏠 Аренда: ${tTitle}`;
-          statusesDiv.appendChild(sp);
-        }
-        if (team.nextCardCostMult === 3) {
-          const sp = document.createElement('span');
-          sp.className = 'team-status-pill triple';
-          sp.textContent = '⚠️ След. карта ×3';
-          statusesDiv.appendChild(sp);
-        }
-        if (team.freeCardAvailable) {
-          const sp = document.createElement('span');
-          sp.className = 'team-status-pill free';
-          sp.textContent = '🎁 Бесплатная карта';
-          statusesDiv.appendChild(sp);
-        }
 
         const scoreDiv = document.createElement('div');
         scoreDiv.className = 'team-score';
@@ -2191,20 +1874,7 @@
         plusBtn.onclick = () => changeScore(idx, 100);
 
         actionsDiv.append(minusBtn, plusBtn);
-
-        const invDiv = document.createElement('div');
-        invDiv.className = 'team-inventory';
-        (team.cards || []).forEach((cObj, cIdx) => {
-          const cBtn = document.createElement('button');
-          cBtn.type = 'button';
-          cBtn.className = 'inv-card-btn';
-          cBtn.textContent = cObj.shortTitle || cObj.title;
-          cBtn.title = cObj.desc;
-          cBtn.onclick = () => useInventoryCard(idx, cIdx);
-          invDiv.appendChild(cBtn);
-        });
-
-        card.append(picker, nameInp, takeCardBtn, statusesDiv, scoreDiv, actionsDiv, invDiv);
+        card.append(picker, nameInp, scoreDiv, actionsDiv);
         frag.appendChild(card);
       });
 
@@ -2240,15 +1910,13 @@
           const td = document.createElement('td');
 
           if (hasSubtopics(qObj) && qObj.subtopicDisplay === 'board') {
-            const allSubsPlayed = qObj.subtopics.every(s => Boolean(s.played));
-            if (allSubsPlayed && !qObj.played) qObj.played = true;
             const box = document.createElement('div');
-            box.className = `board-sub-cell ${qObj.played || allSubsPlayed ? 'played' : ''}`;
+            box.className = `board-sub-cell ${qObj.played ? 'played' : ''}`;
 
             qObj.subtopics.forEach((subItem, sIdx) => {
               const partBtn = document.createElement('button');
               partBtn.type = 'button';
-              partBtn.className = `board-split-part ${subItem.played ? 'played' : ''}`;
+              partBtn.className = 'board-split-part';
               const subLabel = subItem.name || `Подт. ${sIdx + 1}`;
               partBtn.title = `${qObj.points} — ${subLabel}`;
 
@@ -2415,19 +2083,7 @@
       const delta = isCorrect ? winPts : -basePts;
       const teamName = state.teams[activeIdx].name;
 
-      const qTopicIdx = currentCell.tIdx;
-      const isRentedByOther = activeRent && activeRent.topicIdx === qTopicIdx && activeRent.ownerIdx !== activeIdx;
-      if (isRentedByOther) {
-        const half = Math.round(delta / 2);
-        if (isCorrect) {
-          applyScoreDeltaWithRules(activeIdx, half);
-          applyScoreDeltaWithRules(activeRent.ownerIdx, half, { ignoreJailHalf: true });
-        } else {
-          applyScoreDeltaWithRules(activeIdx, half);
-        }
-      } else {
-        applyScoreDeltaWithRules(activeIdx, delta);
-      }
+      changeScore(activeIdx, delta);
 
       const fbEl = document.getElementById('mFeedback');
       if (isCorrect) {
@@ -2524,7 +2180,6 @@
 
       const safeSubIdx = hasSubs ? currentCell.subIdx : 0;
       const card = getActiveCardData(qObj, safeSubIdx);
-      activeModalCard = card;
 
       document.getElementById('mTopic').textContent = hasSubs
         ? `${topic.title} — ${card.name}`
@@ -2551,26 +2206,10 @@
       mediaEl.innerHTML = '';
       mediaEl.style.display = 'none';
       if (card.image) {
-        const stage = document.createElement('div');
-        stage.className = 'media-stage';
-
         const img = document.createElement('img');
-        img.id = 'mQuestionPhoto';
-        img.className = 'question-photo';
         img.src = card.image;
         img.alt = 'Картинка к вопросу';
-        stage.appendChild(img);
-
-        if (card.maskImage) {
-          const maskImg = document.createElement('img');
-          maskImg.id = 'mMaskOverlay';
-          maskImg.className = 'question-mask-overlay';
-          maskImg.src = card.maskImage;
-          maskImg.alt = 'Маска';
-          stage.appendChild(maskImg);
-        }
-
-        mediaEl.appendChild(stage);
+        mediaEl.appendChild(img);
         mediaEl.style.display = 'block';
       }
       if (card.audio) {
@@ -2641,25 +2280,6 @@
 
     function revealAnswer() {
       document.getElementById('mAnswer').style.display = 'block';
-      const maskEl = document.getElementById('mMaskOverlay');
-      if (maskEl) maskEl.classList.add('revealed');
-      if (activeModalCard && activeModalCard.answerImage) {
-        const mediaEl = document.getElementById('mMedia');
-        let photoEl = document.getElementById('mQuestionPhoto');
-        if (!photoEl && mediaEl) {
-          const stage = document.createElement('div');
-          stage.className = 'media-stage';
-          photoEl = document.createElement('img');
-          photoEl.id = 'mQuestionPhoto';
-          photoEl.className = 'question-photo';
-          stage.appendChild(photoEl);
-          mediaEl.prepend(stage);
-          mediaEl.style.display = 'block';
-        }
-        if (photoEl) {
-          photoEl.src = activeModalCard.answerImage;
-        }
-      }
     }
 
     function toggleAwardPanel() {
@@ -2669,19 +2289,8 @@
 
     function closeQuestionModal(markPlayed) {
       if (markPlayed && currentCell) {
-        const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
-        const isSplitOnBoard = hasSubtopics(qObj) && qObj.subtopicDisplay === 'board';
-        if (isSplitOnBoard && typeof currentCell.subIdx === 'number' && qObj.subtopics[currentCell.subIdx]) {
-          qObj.subtopics[currentCell.subIdx].played = true;
-          qObj.played = qObj.subtopics.every(s => Boolean(s.played));
-        } else {
-          qObj.played = true;
-        }
-        state.teams.forEach(t => {
-          if (t.jailTurns > 0) t.jailTurns -= 1;
-        });
+        state.topics[currentCell.tIdx].questions[currentCell.qIdx].played = true;
         saveState(true);
-        renderScoreboard();
         renderBoard();
       }
       document.getElementById('questionModal').classList.remove('active');
@@ -2806,7 +2415,6 @@
       document.getElementById('edQuestionText').value = card.q || '';
       document.getElementById('edAnswerText').value = card.a || '';
       document.getElementById('edImageUrl').value = card.image || '';
-      document.getElementById('edAnswerImageUrl').value = card.answerImage || '';
       document.getElementById('edAudioUrl').value = card.audio || '';
 
       renderEditorOptions();
@@ -2986,191 +2594,8 @@
       card.q = document.getElementById('edQuestionText').value;
       card.a = document.getElementById('edAnswerText').value;
       card.image = document.getElementById('edImageUrl').value;
-      card.answerImage = document.getElementById('edAnswerImageUrl').value;
       card.audio = document.getElementById('edAudioUrl').value;
       saveState();
-    }
-
-    let maskEraserActive = false;
-    let maskDrawing = false;
-    let maskBgImg = null;
-    let maskOverlayImg = null;
-
-    function toggleMaskEraser() {
-      maskEraserActive = !maskEraserActive;
-      const btn = document.getElementById('btnMaskEraser');
-      if (btn) {
-        btn.className = maskEraserActive ? 'btn-gold' : 'btn-secondary';
-        btn.textContent = maskEraserActive ? '🧽 Ластик: ВКЛ' : '🧽 Ластик';
-      }
-    }
-
-    function clearMaskCanvas() {
-      const canvas = document.getElementById('maskPainterCanvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    }
-
-    function drawMaskPainterFrame() {
-      const canvas = document.getElementById('maskPainterCanvas');
-      if (!canvas || !maskBgImg) return;
-      const ctx = canvas.getContext('2d');
-      ctx.save();
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(maskBgImg, 0, 0, canvas.width, canvas.height);
-      if (maskOverlayImg) {
-        ctx.drawImage(maskOverlayImg, 0, 0, canvas.width, canvas.height);
-      }
-      ctx.restore();
-    }
-
-    function openMaskPainter() {
-      const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
-      const card = getActiveCardData(qObj, edSubtopicIdx);
-      const rawUrl = (document.getElementById('edImageUrl')?.value || '').trim();
-      const imgSrc = (card.image && card.image.startsWith('data:'))
-        ? card.image
-        : (rawUrl && !rawUrl.startsWith('[') ? rawUrl : card.image);
-
-      if (!imgSrc) {
-        alert('Сначала добавьте картинку к вопросу (загрузите фото или вставьте ссылку).');
-        return;
-      }
-
-      maskEraserActive = false;
-      const erBtn = document.getElementById('btnMaskEraser');
-      if (erBtn) {
-        erBtn.className = 'btn-secondary';
-        erBtn.textContent = '🧽 Ластик';
-      }
-
-      const bgImgEl = document.getElementById('maskBgPhoto');
-      const bg = new Image();
-      if (!imgSrc.startsWith('data:')) {
-        bg.crossOrigin = 'anonymous';
-      }
-      bg.onload = () => {
-        const w = bg.naturalWidth || 640;
-        const h = bg.naturalHeight || 400;
-
-        if (bgImgEl) {
-          bgImgEl.src = imgSrc;
-        }
-
-        const canvas = document.getElementById('maskPainterCanvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, w, h);
-
-        if (card.maskImage) {
-          const ov = new Image();
-          ov.onload = () => {
-            ctx.drawImage(ov, 0, 0, w, h);
-            document.getElementById('maskPainterModal').classList.add('active');
-          };
-          ov.onerror = () => {
-            document.getElementById('maskPainterModal').classList.add('active');
-          };
-          ov.src = card.maskImage;
-        } else {
-          document.getElementById('maskPainterModal').classList.add('active');
-        }
-      };
-      bg.onerror = () => {
-        if (bgImgEl) bgImgEl.src = imgSrc;
-        const canvas = document.getElementById('maskPainterCanvas');
-        canvas.width = 640;
-        canvas.height = 400;
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, 640, 400);
-        document.getElementById('maskPainterModal').classList.add('active');
-      };
-      bg.src = imgSrc;
-    }
-
-    (function initMaskPainterEvents() {
-      const canvas = document.getElementById('maskPainterCanvas');
-      if (!canvas) return;
-
-      function getCanvasPoint(e) {
-        const rect = canvas.getBoundingClientRect();
-        const sx = canvas.width / (rect.width || 1);
-        const sy = canvas.height / (rect.height || 1);
-        return {
-          x: (e.clientX - rect.left) * sx,
-          y: (e.clientY - rect.top) * sy
-        };
-      }
-
-      function paintAt(pt) {
-        const ctx = canvas.getContext('2d');
-        const sliderVal = Number(document.getElementById('maskBrushSize')?.value || 32);
-        const ratio = canvas.width / 640;
-        const size = Math.max(4, Math.round(sliderVal * Math.max(0.5, ratio)));
-        ctx.save();
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = size;
-        if (maskEraserActive) {
-          ctx.globalCompositeOperation = 'destination-out';
-          ctx.strokeStyle = 'rgba(0,0,0,1)';
-        } else {
-          ctx.globalCompositeOperation = 'source-over';
-          ctx.strokeStyle = '#ffffff';
-        }
-        ctx.lineTo(pt.x, pt.y);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(pt.x, pt.y);
-        ctx.restore();
-      }
-
-      canvas.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        canvas.setPointerCapture?.(e.pointerId);
-        maskDrawing = true;
-        const ctx = canvas.getContext('2d');
-        const pt = getCanvasPoint(e);
-        ctx.beginPath();
-        ctx.moveTo(pt.x, pt.y);
-        paintAt(pt);
-      }, { passive: false });
-
-      canvas.addEventListener('pointermove', (e) => {
-        if (!maskDrawing) return;
-        e.preventDefault();
-        paintAt(getCanvasPoint(e));
-      }, { passive: false });
-
-      const stopDraw = () => {
-        if (!maskDrawing) return;
-        maskDrawing = false;
-        const ctx = canvas.getContext('2d');
-        ctx.beginPath();
-      };
-
-      canvas.addEventListener('pointerup', stopDraw);
-      canvas.addEventListener('pointercancel', stopDraw);
-    })();
-
-    function closeMaskPainter(saveMask) {
-      if (saveMask) {
-        const canvas = document.getElementById('maskPainterCanvas');
-        if (canvas) {
-          const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
-          const card = getActiveCardData(qObj, edSubtopicIdx);
-          try {
-            card.maskImage = canvas.toDataURL('image/png');
-            saveState(true);
-          } catch (e) {
-            alert('Не удалось сохранить маску: ' + e.message);
-          }
-        }
-      }
-      document.getElementById('maskPainterModal').classList.remove('active');
     }
 
     function handleMediaUpload(event, type) {
@@ -3183,9 +2608,6 @@
         if (type === 'image') {
           card.image = e.target.result;
           document.getElementById('edImageUrl').value = '[Встроенное изображение загружено]';
-        } else if (type === 'answerImage') {
-          card.answerImage = e.target.result;
-          document.getElementById('edAnswerImageUrl').value = '[Встроенное фото ответа загружено]';
         } else {
           card.audio = e.target.result;
           document.getElementById('edAudioUrl').value = '[Встроенное аудио загружено]';
@@ -3310,12 +2732,7 @@
     function resetGame() {
       if (confirm('Обнулить очки всех команд и открыть все ячейки?')) {
         state.teams.forEach(t => t.score = 0);
-        state.topics.forEach(topic => topic.questions.forEach(q => {
-          q.played = false;
-          if (Array.isArray(q.subtopics)) {
-            q.subtopics.forEach(s => s.played = false);
-          }
-        }));
+        state.topics.forEach(topic => topic.questions.forEach(q => q.played = false));
         saveState(true);
         renderScoreboard();
         renderBoard();
@@ -3407,96 +2824,22 @@
       return `https://ntfy.sh/${NTFY_PREFIX}${cleanRoom}`;
     }
 
-    const BUZZER_RELAY_URL_KEY = 'svoya_v4_buzzer_relay_url';
-    let relayPollTimer = null;
-    let relayLastCursor = 0;
-
-    function getRelayUrl() {
-      try {
-        return (localStorage.getItem(BUZZER_RELAY_URL_KEY) || '').trim().replace(/\/+$/, '');
-      } catch (e) {
-        return '';
-      }
-    }
-
-    function onRelayUrlChange(val) {
-      try {
-        localStorage.setItem(BUZZER_RELAY_URL_KEY, (val || '').trim());
-      } catch (e) {}
-      startRelayPollingIfConfigured();
-    }
-
-    function testRelayConnection() {
-      const relay = getRelayUrl();
-      if (!relay) {
-        lastLinkStatus = 'локальный режим (relay не задан)';
-        updateSyncStatusLabel();
-        alert('Relay-URL не задан. Локальный канал (вкладки одного браузера) работает без сети.');
-        return;
-      }
-      const room = encodeURIComponent(buzzerState.room);
-      fetch(`${relay}/poll?room=${room}&since=0`, { cache: 'no-store' })
-        .then(r => {
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          lastLinkStatus = 'relay онлайн';
-          updateSyncStatusLabel();
-          alert('Relay доступен (HTTP ' + r.status + ').');
-        })
-        .catch(e => {
-          lastLinkStatus = 'relay недоступен';
-          updateSyncStatusLabel();
-          alert('Ошибка проверки relay: ' + e.message);
-        });
-    }
-
     function sendCloudMessage(msg) {
-      const relay = getRelayUrl();
-      if (!relay) {
-        lastLinkStatus = 'локальный канал';
-        updateSyncStatusLabel();
-        if (isBuzzerModeActive()) updateMobileBuzzerUI();
-        return;
-      }
-      const room = encodeURIComponent(msg.room || buzzerState.room);
-      fetch(`${relay}/publish?room=${room}`, {
+      const topicUrl = getNtfyTopicUrl(msg.room || buzzerState.room);
+      fetch(topicUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(msg),
         keepalive: true
       }).then((res) => {
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        lastLinkStatus = `relay онлайн (${new Date().toLocaleTimeString('ru-RU', { hour12: false })})`;
+        lastLinkStatus = `онлайн (${new Date().toLocaleTimeString('ru-RU', { hour12: false })})`;
         updateSyncStatusLabel();
         if (isBuzzerModeActive()) updateMobileBuzzerUI();
-      }).catch((err) => {
-        lastLinkStatus = `ошибка relay (${err.message || 'сеть'})`;
+      }).catch(() => {
+        lastLinkStatus = 'ошибка отправки в сеть';
         updateSyncStatusLabel();
         if (isBuzzerModeActive()) updateMobileBuzzerUI();
       });
-    }
-
-    function startRelayPollingIfConfigured() {
-      if (relayPollTimer) {
-        clearInterval(relayPollTimer);
-        relayPollTimer = null;
-      }
-      const relay = getRelayUrl();
-      if (!relay) return;
-
-      const pollOnce = () => {
-        const room = encodeURIComponent(buzzerState.room);
-        fetch(`${relay}/poll?room=${room}&since=${relayLastCursor}`, { cache: 'no-store' })
-          .then(r => r.ok ? r.json() : null)
-          .then(data => {
-            if (!data || !Array.isArray(data.messages)) return;
-            if (typeof data.cursor === 'number') relayLastCursor = data.cursor;
-            data.messages.forEach(m => handleIncomingBuzzerMsg(m));
-          })
-          .catch(() => {});
-      };
-
-      pollOnce();
-      relayPollTimer = setInterval(pollOnce, 1200);
     }
 
     function broadcastRawMessage(msg) {
@@ -3556,26 +2899,60 @@
       const roomCode = String(buzzerState.room || '').toUpperCase();
       if (!roomCode) return;
 
+      if (ntfyEventSource && ntfyActiveRoom === roomCode && ntfyEventSource.readyState !== EventSource.CLOSED) {
+        updateSyncStatusLabel();
+        return;
+      }
+
       if (ntfyEventSource) {
         try { ntfyEventSource.close(); } catch (e) {}
         ntfyEventSource = null;
       }
+
       ntfyActiveRoom = roomCode;
+      const streamUrl = `${getNtfyTopicUrl(roomCode)}/sse?since=10m`;
 
-      if (!getRelayUrl()) {
-        lastLinkStatus = 'локальный канал готов';
+      try {
+        const es = new EventSource(streamUrl);
+        ntfyEventSource = es;
+
+        es.onopen = () => {
+          lastLinkStatus = 'подключено к комнате';
+          updateSyncStatusLabel();
+          if (isBuzzerModeActive()) {
+            sendCloudMessage({
+              type: 'BUZZ_HELLO',
+              room: buzzerState.room,
+              teamIdx: getCurrentMobileTeamIdx(),
+              playerName: (document.getElementById('mbPlayerName')?.value || '').trim()
+            });
+            updateMobileBuzzerUI();
+          } else {
+            syncTeamsRosterToPeers();
+          }
+        };
+
+        es.onmessage = (ev) => {
+          if (!ev || !ev.data) return;
+          try {
+            const outer = JSON.parse(ev.data);
+            const payloadStr = typeof outer.message === 'string' ? outer.message : ev.data;
+            const inner = JSON.parse(payloadStr);
+            if (inner && inner.type) {
+              handleIncomingBuzzerMsg(inner);
+            }
+          } catch (e) {}
+        };
+
+        es.onerror = () => {
+          lastLinkStatus = 'переподключение...';
+          updateSyncStatusLabel();
+          if (isBuzzerModeActive()) updateMobileBuzzerUI();
+        };
+      } catch (e) {
+        lastLinkStatus = 'локальный режим';
         updateSyncStatusLabel();
-        if (isBuzzerModeActive()) {
-          updateMobileBuzzerUI();
-        } else {
-          syncTeamsRosterToPeers();
-        }
-        return;
       }
-
-      lastLinkStatus = 'relay опрос...';
-      updateSyncStatusLabel();
-      startRelayPollingIfConfigured();
     }
 
     function applyPressEntry(rawEntry) {
@@ -3635,11 +3012,6 @@
         connectedDevicesCount += 1;
         updateSyncStatusLabel();
         syncTeamsRosterToPeers();
-        return;
-      }
-
-      if (msg.type === 'BUZZ_REACTION' && !isBuzzerModeActive()) {
-        handleIncomingReaction(msg);
         return;
       }
 
@@ -3704,14 +3076,6 @@
     }
 
     window.addEventListener('storage', (ev) => {
-      if (ev.key === BUZZER_REACTION_KEY && ev.newValue && !isBuzzerModeActive()) {
-        try {
-          const parsedReaction = JSON.parse(ev.newValue);
-          if (parsedReaction && String(parsedReaction.room || '').toUpperCase() === buzzerState.room) {
-            handleIncomingReaction(parsedReaction);
-          }
-        } catch (e) {}
-      }
       if (ev.key === BUZZER_ROSTER_KEY && ev.newValue) {
         try {
           const parsedRoster = JSON.parse(ev.newValue);
@@ -3963,8 +3327,6 @@
     function openQrBuzzerModal() {
       const inp = document.getElementById('qrBaseUrlInput');
       if (inp) inp.value = getDefaultBaseUrl();
-      const relayInp = document.getElementById('qrRelayUrlInput');
-      if (relayInp) relayInp.value = getRelayUrl();
       syncTeamsRosterToPeers();
       renderQrBuzzerModal();
       document.getElementById('qrBuzzerModal').classList.add('active');
@@ -4202,801 +3564,6 @@
       highlightFirstTeamCard();
       initRoomStream();
     }
-
-/* ================= СИСТЕМА КАРТОЧЕК («Карточки 2025.docx») ================= */
-    const CARDS_DECK_KEY = 'svoya_v4_cards_deck';
-    const WILDLING_DECK_KEY = 'svoya_v4_wildling_deck';
-    const ACTIVE_RENT_KEY = 'svoya_v4_active_rent';
-
-    const BASE_CARD_COST = 100;
-
-    function shuffleArray(arr) {
-      const a = [...arr];
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [a[i], a[j]] = [a[j], a[i]];
-      }
-      return a;
-    }
-
-    function buildInitialCardDeck() {
-      const deck = [];
-      const pushN = (n, obj) => {
-        for (let i = 0; i < n; i++) deck.push({ ...obj });
-      };
-
-      pushN(3, {
-        id: 'swap_lowest',
-        title: 'Дай-ка мне карточка',
-        shortTitle: 'Дай-ка мне',
-        timing: 'instant',
-        desc: 'Поменяйтесь очками с командой противника с наименьшим количеством очков. Применяется сразу и в любом случае.'
-      });
-
-      pushN(3, {
-        id: 'immunity',
-        title: 'Карточка иммунитета',
-        shortTitle: '🛡 Иммунитет',
-        timing: 'hold',
-        desc: 'Дает иммунитет к потере любого количества очков. Применяется в любое время на усмотрение команды.'
-      });
-
-      pushN(3, {
-        id: 'rent',
-        title: 'Карточка аренды',
-        shortTitle: '🏠 Аренда',
-        timing: 'instant',
-        desc: 'Выбираете один столбец (тему) и каждый раз, когда команда противника правильно отвечает на вопрос из него, они должны отдать вам половину своих очков. Одновременно может действовать только одна такая карточка. При неправильном ответе команда противника теряет только половину очков, а вы ничего.'
-      });
-
-      pushN(3, {
-        id: 'raid',
-        title: 'Карточка налета',
-        shortTitle: '⚔️ Налет',
-        timing: 'hold',
-        desc: 'Дает возможность украсть у противника до 600 очков. Для этого нужно выиграть у противника 3 раза в КНБЯС. Каждая победа приносит 200 очков. Если налетчики 3 раза проигрывают — они попадают в тюрьму.'
-      });
-
-      pushN(3, {
-        id: 'jail',
-        title: 'Карточка тюрьмы',
-        shortTitle: '🔒 Тюрьма',
-        timing: 'instant',
-        desc: 'Ваша команда садится в тюрьму на 3 хода (вопроса). Вы не можете использовать карточки, кроме выхода из тюрьмы и подмены, а также получаете только половину от всех заработанных очков. Можно заплатить 600 очков и не садиться в тюрьму.'
-      });
-
-      pushN(3, {
-        id: 'jail_free',
-        title: 'Карточка выхода из тюрьмы',
-        shortTitle: '🗝 Выход',
-        timing: 'hold',
-        desc: 'Ваша команда выходит из тюрьмы. Применяется в любое время на усмотрение команды.'
-      });
-
-      pushN(2, {
-        id: 'jail_swap',
-        title: 'Карточка подмены',
-        shortTitle: '🔄 Подмена',
-        timing: 'hold',
-        desc: 'Если ваша команда в тюрьме, посадите туда другую команду. Применяется в любое время на усмотрение команды.'
-      });
-
-      pushN(3, {
-        id: 'steal_card',
-        title: 'Карточка кражи',
-        shortTitle: '🕵️ Кража',
-        timing: 'hold',
-        desc: 'Не глядя украдите карточку у противника. Применяется в любое время на усмотрение команды.'
-      });
-
-      pushN(3, {
-        id: 'winter_coming',
-        title: 'Зима близко',
-        shortTitle: '❄️ Зима близко',
-        timing: 'instant',
-        desc: 'Положите эту карточку обратно в колоду, перетасуйте ее и вытащите новую. Применяется сразу и в любом случае.'
-      });
-
-      pushN(3, {
-        id: 'summer_end',
-        title: 'Последние дни лета',
-        shortTitle: '☀️ Дни лета',
-        timing: 'instant',
-        desc: 'Ничего не происходит. Применяется сразу и в любом случае.'
-      });
-
-      [1500, 1000, 500].forEach(power => {
-        deck.push({
-          id: 'wildlings',
-          power,
-          title: `Нашествие одичалых (${power})`,
-          shortTitle: `🐺 Одичалые ${power}`,
-          timing: 'instant',
-          desc: `Одичалые нападают на все команды с силой ${power} очков. Чтобы отбиться, все команды должны скинуться очками в сумме не меньше ${power}. Если отбиваются — высшая ставка награждается. Если нет — низшая ставка наказывается.`
-        });
-      });
-
-      [500, 600, 400, 300].forEach(val => {
-        deck.push({
-          id: 'plus',
-          value: val,
-          title: `Карточка плюса (+${val})`,
-          shortTitle: `+${val}`,
-          timing: 'instant',
-          desc: `Получите +${val} очков. Применяется сразу и в любом случае.`
-        });
-      });
-
-      [500, 600, 400, 300].forEach(val => {
-        deck.push({
-          id: 'minus',
-          value: val,
-          title: `Карточка минуса (-${val})`,
-          shortTitle: `-${val}`,
-          timing: 'instant',
-          desc: `Получите -${val} очков. Применяется сразу и в любом случае.`
-        });
-      });
-
-      pushN(2, {
-        id: 'penis',
-        title: 'Пенисная карта',
-        shortTitle: '📏 -1 см',
-        timing: 'instant',
-        desc: 'Ваш пенис уменьшается на 1 см. Если у вас нет пениса, возьмите другую карту. Применяется сразу и в любом случае.'
-      });
-
-      pushN(2, {
-        id: 'death_finger',
-        title: 'Палец смерти',
-        shortTitle: '👉 Палец смерти',
-        timing: 'instant',
-        desc: 'Ткни своего соперника. Применяется сразу и в любом случае.'
-      });
-
-      pushN(2, {
-        id: 'betrayal',
-        title: 'Карточка предательства',
-        shortTitle: '🗡 Предательство',
-        timing: 'instant',
-        desc: 'Вы выбираете игрока из другой команды и меняетесь с ним местами, забирая с собой 600 очков. Применяется сразу и в любом случае.'
-      });
-
-      pushN(2, {
-        id: 'exchange',
-        title: 'Карточка обмена',
-        shortTitle: '🤝 Обмен',
-        timing: 'instant',
-        desc: 'Вы выбираете игрока из другой команды, и он переходит к вам, заменяя собой второго игрока. Вы обязаны заплатить команде противника 600 очков. Применяется сразу и в любом случае.'
-      });
-
-      return shuffleArray(deck);
-    }
-
-    function buildInitialWildlingDeck() {
-      const w = [];
-      const pushN = (n, obj) => {
-        for (let i = 0; i < n; i++) w.push({ ...obj });
-      };
-      pushN(2, {
-        id: 'free_vs_triple',
-        winText: 'Высшая ставка: бесплатно возьмите карту.',
-        loseText: 'Низшая ставка: следующую карту возьмите за тройную стоимость (300 очков).'
-      });
-      pushN(2, {
-        id: 'nothing',
-        winText: 'Высшая ставка: не награждается.',
-        loseText: 'Низшая ставка: не награждается.'
-      });
-      pushN(2, {
-        id: 'refund_vs_15x',
-        winText: 'Высшая ставка: все, что вы поставили, возвращается к вам.',
-        loseText: 'Низшая ставка: теряет в 1.5 раза больше очков (при ставке 0 теряет количество очков, равное силе одичалых).'
-      });
-      pushN(2, {
-        id: 'jail_other_vs_self',
-        winText: 'Высшая ставка: посадите в тюрьму любую команду.',
-        loseText: 'Низшая ставка: команда садится в тюрьму.'
-      });
-      return shuffleArray(w);
-    }
-
-    let cardDeck = safeJsonParse(CARDS_DECK_KEY, null) || buildInitialCardDeck();
-    let wildlingDeck = safeJsonParse(WILDLING_DECK_KEY, null) || buildInitialWildlingDeck();
-    let activeRent = safeJsonParse(ACTIVE_RENT_KEY, null);
-
-    function saveCardSystemState() {
-      try {
-        localStorage.setItem(CARDS_DECK_KEY, JSON.stringify(cardDeck));
-        localStorage.setItem(WILDLING_DECK_KEY, JSON.stringify(wildlingDeck));
-        localStorage.setItem(ACTIVE_RENT_KEY, JSON.stringify(activeRent));
-      } catch (e) {}
-      updateDeckCountBadge();
-    }
-
-    function updateDeckCountBadge() {
-      const el = document.getElementById('deckCountBadge');
-      if (el) el.textContent = String(cardDeck.length);
-    }
-
-    function resetCardDeck() {
-      if (confirm('Перетасовать и восстановить полную колоду карточек?')) {
-        cardDeck = buildInitialCardDeck();
-        wildlingDeck = buildInitialWildlingDeck();
-        activeRent = null;
-        saveCardSystemState();
-        renderScoreboard();
-      }
-    }
-
-    function ensureTeamCardFields(team) {
-      if (!Array.isArray(team.cards)) team.cards = [];
-      if (typeof team.jailTurns !== 'number') team.jailTurns = 0;
-      if (typeof team.immunityActive !== 'boolean') team.immunityActive = false;
-      if (typeof team.nextCardCostMult !== 'number') team.nextCardCostMult = 1;
-      if (typeof team.freeCardAvailable !== 'boolean') team.freeCardAvailable = false;
-    }
-
-    function getNextCardCost(team) {
-      ensureTeamCardFields(team);
-      if (team.freeCardAvailable) return 0;
-      return BASE_CARD_COST * (team.nextCardCostMult === 3 ? 3 : 1);
-    }
-
-    function applyScoreDeltaWithRules(teamIdx, delta, options = {}) {
-      const team = state.teams[teamIdx];
-      if (!team) return 0;
-      ensureTeamCardFields(team);
-      let d = Number(delta) || 0;
-
-      if (d < 0 && !options.ignoreImmunity && team.immunityActive) {
-        team.immunityActive = false;
-        saveState(true);
-        renderScoreboard();
-        alert(`🛡 Команда «${team.name}» использовала иммунитет и не потеряла ${Math.abs(d)} очков!`);
-        return 0;
-      }
-
-      if (d > 0 && !options.ignoreJailHalf && team.jailTurns > 0) {
-        d = Math.round(d / 2);
-      }
-
-      team.score += d;
-      saveState();
-      updateTeamScoreDom(teamIdx, team.score);
-      return d;
-    }
-
-    function drawRawCard() {
-      if (!cardDeck.length) {
-        cardDeck = buildInitialCardDeck();
-      }
-      const card = cardDeck.shift();
-      saveCardSystemState();
-      return card;
-    }
-
-    function drawWildlingOutcomeCard() {
-      if (!wildlingDeck.length) {
-        wildlingDeck = buildInitialWildlingDeck();
-      }
-      const wc = wildlingDeck.shift();
-      saveCardSystemState();
-      return wc;
-    }
-
-    function closeCardModal() {
-      document.getElementById('cardModal').classList.remove('active');
-      renderScoreboard();
-    }
-
-    function drawCardForTeam(teamIdx, isFreeOverride = false) {
-      const team = state.teams[teamIdx];
-      if (!team) return;
-      ensureTeamCardFields(team);
-
-      if (!isFreeOverride) {
-        const cost = getNextCardCost(team);
-        if (team.freeCardAvailable) {
-          team.freeCardAvailable = false;
-        } else {
-          team.score -= cost;
-          if (team.nextCardCostMult === 3) team.nextCardCostMult = 1;
-        }
-        saveState(true);
-        updateTeamScoreDom(teamIdx, team.score);
-      }
-
-      const card = drawRawCard();
-      presentDrawnCard(teamIdx, card);
-    }
-
-    function presentDrawnCard(teamIdx, card) {
-      const team = state.teams[teamIdx];
-      if (!team || !card) return;
-      ensureTeamCardFields(team);
-
-      const modal = document.getElementById('cardModal');
-      document.getElementById('cmHeader').textContent = `🃏 ${team.name} — вытянутая карточка`;
-      document.getElementById('cmTitle').textContent = card.title;
-      document.getElementById('cmDesc').textContent = card.desc;
-      document.getElementById('cmTag').textContent = card.timing === 'hold'
-        ? 'Можно сохранить и применить в любой момент'
-        : 'Применяется сразу и в любом случае';
-
-      const area = document.getElementById('cmActionArea');
-      const footer = document.getElementById('cmFooter');
-      area.innerHTML = '';
-      footer.innerHTML = '<button class="btn-primary" onclick="closeCardModal()">Готово</button>';
-
-      if (card.timing === 'hold') {
-        team.cards.push(card);
-        saveState(true);
-        area.innerHTML = `<div style="text-align:center; color:#06d6a0; font-weight:700;">✓ Карточка добавлена в инвентарь команды «${team.name}»!</div>`;
-        footer.innerHTML = `
-          <button class="btn-gold" onclick="useInventoryCard(${teamIdx}, ${team.cards.length - 1})">Применить сейчас</button>
-          <button class="btn-primary" onclick="closeCardModal()">Сохранить</button>
-        `;
-        renderScoreboard();
-        modal.classList.add('active');
-        return;
-      }
-
-      if (card.id === 'swap_lowest') {
-        let lowestIdx = -1;
-        let lowestScore = Infinity;
-        state.teams.forEach((t, i) => {
-          if (i !== teamIdx && t.score < lowestScore) {
-            lowestScore = t.score;
-            lowestIdx = i;
-          }
-        });
-        if (lowestIdx === -1) {
-          area.innerHTML = '<div style="text-align:center;">Нет других команд для обмена очками.</div>';
-        } else {
-          const other = state.teams[lowestIdx];
-          const myOld = team.score;
-          team.score = other.score;
-          other.score = myOld;
-          saveState(true);
-          area.innerHTML = `<div style="text-align:center; color:var(--accent-gold); font-weight:700;">
-            🔄 Обмен очками с командой «${other.name}»: теперь у «${team.name}» ${team.score}, у «${other.name}» ${other.score}!
-          </div>`;
-        }
-      } else if (card.id === 'plus') {
-        const added = applyScoreDeltaWithRules(teamIdx, card.value);
-        area.innerHTML = `<div style="text-align:center; color:#06d6a0; font-weight:800;">
-          +${added} очков начислено команде «${team.name}»!` +
-          (added !== card.value ? ' (половина из-за тюрьмы)' : '') + `</div>`;
-      } else if (card.id === 'minus') {
-        const lost = applyScoreDeltaWithRules(teamIdx, -card.value);
-        area.innerHTML = `<div style="text-align:center; color:#ff6b6b; font-weight:800;">
-          ${lost === 0 ? 'Иммунитет спас от потери очков!' : `${lost} очков списано у команды «${team.name}».`}
-        </div>`;
-      } else if (card.id === 'winter_coming') {
-        area.innerHTML = '<div style="text-align:center;">Карточка возвращается в колоду, колода перетасовывается...</div>';
-        footer.innerHTML = `<button class="btn-gold" onclick="winterReshuffleAndDraw(${teamIdx})">Перетасовать и взять новую</button>`;
-      } else if (card.id === 'summer_end') {
-        area.innerHTML = '<div style="text-align:center; color:var(--accent-cyan);">☀️ Спокойный день — ничего не происходит.</div>';
-      } else if (card.id === 'death_finger') {
-        area.innerHTML = '<div style="text-align:center; font-weight:700;">👉 Ткните пальцем в своего соперника!</div>';
-      } else if (card.id === 'penis') {
-        area.innerHTML = '<div style="text-align:center;">Если у команды нет пениса — можно бесплатно взять другую карту.</div>';
-        footer.innerHTML = `
-          <button class="btn-gold" onclick="drawCardForTeam(${teamIdx}, true)">Взять другую карту</button>
-          <button class="btn-primary" onclick="closeCardModal()">Оставить (-1 см)</button>
-        `;
-      } else if (card.id === 'jail') {
-        area.innerHTML = '<div style="text-align:center;">Выберите действие для команды:</div>';
-        const btnWrap = document.createElement('div');
-        btnWrap.style.cssText = 'display:flex; gap:8px; justify-content:center; flex-wrap:wrap;';
-        const payBtn = document.createElement('button');
-        payBtn.className = 'btn-gold';
-        payBtn.textContent = 'Заплатить 600 очков и не садиться';
-        payBtn.onclick = () => {
-          applyScoreDeltaWithRules(teamIdx, -600);
-          closeCardModal();
-        };
-        const goBtn = document.createElement('button');
-        goBtn.className = 'btn-danger';
-        goBtn.textContent = 'Сесть в тюрьму на 3 хода';
-        goBtn.onclick = () => {
-          team.jailTurns = 3;
-          saveState(true);
-          closeCardModal();
-        };
-        btnWrap.append(payBtn, goBtn);
-        area.appendChild(btnWrap);
-        footer.innerHTML = '';
-      } else if (card.id === 'rent') {
-        area.innerHTML = '<div style="text-align:center; font-weight:700;">Выберите тему (столбец), которую арендует команда:</div>';
-        const topicGrid = document.createElement('div');
-        topicGrid.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:6px;';
-        state.topics.forEach((t, tIdx) => {
-          const b = document.createElement('button');
-          b.className = 'btn-primary';
-          b.textContent = t.title;
-          b.onclick = () => {
-            activeRent = { ownerIdx: teamIdx, topicIdx: tIdx };
-            saveCardSystemState();
-            closeCardModal();
-          };
-          topicGrid.appendChild(b);
-        });
-        area.appendChild(topicGrid);
-        footer.innerHTML = '';
-      } else if (card.id === 'betrayal') {
-        renderTargetTeamTransferUI(area, teamIdx, 'Выберите команду соперника (вы меняетесь местами и забираете 600 очков):', (targetIdx) => {
-          applyScoreDeltaWithRules(targetIdx, -600);
-          applyScoreDeltaWithRules(teamIdx, 600);
-          closeCardModal();
-        });
-        footer.innerHTML = '<button class="btn-secondary" onclick="closeCardModal()">Закрыть</button>';
-      } else if (card.id === 'exchange') {
-        renderTargetTeamTransferUI(area, teamIdx, 'Выберите команду соперника (вы обязаны заплатить им 600 очков):', (targetIdx) => {
-          applyScoreDeltaWithRules(teamIdx, -600);
-          applyScoreDeltaWithRules(targetIdx, 600);
-          closeCardModal();
-        });
-        footer.innerHTML = '<button class="btn-secondary" onclick="closeCardModal()">Закрыть</button>';
-      } else if (card.id === 'wildlings') {
-        renderWildlingsUI(area, footer, card.power || 1000);
-      }
-
-      renderScoreboard();
-      modal.classList.add('active');
-    }
-
-    function winterReshuffleAndDraw(teamIdx) {
-      cardDeck.push({
-        id: 'winter_coming',
-        title: 'Зима близко',
-        shortTitle: '❄️ Зима близко',
-        timing: 'instant',
-        desc: 'Положите эту карточку обратно в колоду, перетасуйте ее и вытащите новую. Применяется сразу и в любом случае.'
-      });
-      cardDeck = shuffleArray(cardDeck);
-      saveCardSystemState();
-      drawCardForTeam(teamIdx, true);
-    }
-
-    function renderTargetTeamTransferUI(container, myIdx, promptText, onPick) {
-      const p = document.createElement('div');
-      p.style.cssText = 'text-align:center; font-weight:700; margin-bottom:4px;';
-      p.textContent = promptText;
-      container.appendChild(p);
-      const grid = document.createElement('div');
-      grid.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:6px;';
-      state.teams.forEach((t, idx) => {
-        if (idx === myIdx) return;
-        const btn = document.createElement('button');
-        btn.className = 'btn-gold';
-        btn.textContent = `${t.name} (${t.score})`;
-        btn.onclick = () => onPick(idx);
-        grid.appendChild(btn);
-      });
-      container.appendChild(grid);
-    }
-
-    function renderWildlingsUI(area, footer, power) {
-      const info = document.createElement('div');
-      info.style.cssText = 'text-align:center; font-weight:700; color:var(--accent-gold);';
-      info.textContent = `Введите ставки команд (нужно суммарно ≥ ${power} очков):`;
-      area.appendChild(info);
-
-      state.teams.forEach((t, idx) => {
-        const row = document.createElement('div');
-        row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px;';
-        row.innerHTML = `<span><strong>${t.name}</strong> (${t.score})</span>
-          <input type="number" min="0" value="0" id="wildBid_${idx}" class="form-control" style="width:120px; padding:4px 8px;" />`;
-        area.appendChild(row);
-      });
-
-      const resolveBtn = document.createElement('button');
-      resolveBtn.className = 'btn-danger';
-      resolveBtn.textContent = '⚔️ Разыграть нашествие';
-      resolveBtn.onclick = () => {
-        const bids = state.teams.map((_, idx) => Math.max(0, Number(document.getElementById(`wildBid_${idx}`).value) || 0));
-        const total = bids.reduce((a, b) => a + b, 0);
-        const defended = total >= power;
-        const outcome = drawWildlingOutcomeCard();
-
-        bids.forEach((b, idx) => {
-          if (b > 0) applyScoreDeltaWithRules(idx, -b);
-        });
-
-        const maxBid = Math.max(...bids);
-        const minBid = Math.min(...bids);
-        const winners = bids.map((b, i) => (b === maxBid ? i : -1)).filter(i => i !== -1);
-        const losers = bids.map((b, i) => (b === minBid ? i : -1)).filter(i => i !== -1);
-
-        let resultHtml = `<div style="text-align:center; font-weight:800; color:${defended ? '#06d6a0' : '#ff6b6b'};">
-          ${defended ? `✅ Отбились! (собрано ${total} из ${power})` : `❌ Проигрыш! (собрано ${total} из ${power})`}
-        </div>
-        <div style="text-align:center; margin-top:6px; font-weight:700; color:var(--accent-gold);">
-          ${defended ? outcome.winText : outcome.loseText}
-        </div>`;
-
-        if (defended) {
-          if (outcome.id === 'free_vs_triple') {
-            winners.forEach(i => { state.teams[i].freeCardAvailable = true; });
-          } else if (outcome.id === 'refund_vs_15x') {
-            winners.forEach(i => { applyScoreDeltaWithRules(i, bids[i], { ignoreJailHalf: true }); });
-          } else if (outcome.id === 'jail_other_vs_self') {
-            resultHtml += `<div style="text-align:center; font-size:0.85rem; margin-top:4px;">Высшая ставка (${winners.map(i => state.teams[i].name).join(', ')}): выберите команду для посадки в тюрьму ниже.</div>`;
-          }
-        } else {
-          if (outcome.id === 'free_vs_triple') {
-            losers.forEach(i => { state.teams[i].nextCardCostMult = 3; });
-          } else if (outcome.id === 'refund_vs_15x') {
-            losers.forEach(i => {
-              const extra = bids[i] === 0 ? power : Math.round(bids[i] * 0.5);
-              applyScoreDeltaWithRules(i, -extra);
-            });
-          } else if (outcome.id === 'jail_other_vs_self') {
-            losers.forEach(i => { state.teams[i].jailTurns = 3; });
-          }
-        }
-
-        saveState(true);
-        renderScoreboard();
-        area.innerHTML = resultHtml;
-
-        if (defended && outcome.id === 'jail_other_vs_self') {
-          const grid = document.createElement('div');
-          grid.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:6px; margin-top:8px;';
-          state.teams.forEach((t, idx) => {
-            const b = document.createElement('button');
-            b.className = 'btn-danger';
-            b.textContent = `В тюрьму: ${t.name}`;
-            b.onclick = () => {
-              t.jailTurns = 3;
-              saveState(true);
-              closeCardModal();
-            };
-            grid.appendChild(b);
-          });
-          area.appendChild(grid);
-        }
-
-        footer.innerHTML = '<button class="btn-primary" onclick="closeCardModal()">Готово</button>';
-      };
-
-      footer.innerHTML = '';
-      footer.appendChild(resolveBtn);
-    }
-
-    function useInventoryCard(teamIdx, cardIdx) {
-      const team = state.teams[teamIdx];
-      if (!team || !team.cards || !team.cards[cardIdx]) return;
-      ensureTeamCardFields(team);
-      const card = team.cards[cardIdx];
-
-      if (team.jailTurns > 0 && card.id !== 'jail_free' && card.id !== 'jail_swap') {
-        alert('🔒 Ваша команда в тюрьме! Нельзя использовать карточки, кроме «Выход из тюрьмы» и «Подмена».');
-        return;
-      }
-
-      const modal = document.getElementById('cardModal');
-      document.getElementById('cmHeader').textContent = `🃏 Применение карточки — ${team.name}`;
-      document.getElementById('cmTitle').textContent = card.title;
-      document.getElementById('cmDesc').textContent = card.desc;
-      document.getElementById('cmTag').textContent = 'Карточка из инвентаря';
-
-      const area = document.getElementById('cmActionArea');
-      const footer = document.getElementById('cmFooter');
-      area.innerHTML = '';
-      footer.innerHTML = '<button class="btn-secondary" onclick="closeCardModal()">Отмена</button>';
-
-      const consumeCard = () => {
-        team.cards.splice(cardIdx, 1);
-        saveState(true);
-      };
-
-      if (card.id === 'immunity') {
-        team.immunityActive = true;
-        consumeCard();
-        area.innerHTML = '<div style="text-align:center; color:#06d6a0; font-weight:800;">🛡 Иммунитет активирован! Следующая потеря очков будет отменена.</div>';
-        footer.innerHTML = '<button class="btn-primary" onclick="closeCardModal()">Готово</button>';
-      } else if (card.id === 'jail_free') {
-        team.jailTurns = 0;
-        consumeCard();
-        area.innerHTML = '<div style="text-align:center; color:#06d6a0; font-weight:800;">🗝 Команда вышла из тюрьмы!</div>';
-        footer.innerHTML = '<button class="btn-primary" onclick="closeCardModal()">Готово</button>';
-      } else if (card.id === 'jail_swap') {
-        if (team.jailTurns <= 0) {
-          area.innerHTML = '<div style="text-align:center; color:#fbbf24;">Ваша команда сейчас не в тюрьме.</div>';
-        } else {
-          renderTargetTeamTransferUI(area, teamIdx, 'Выберите команду, которая сядет в тюрьму вместо вас:', (targetIdx) => {
-            state.teams[targetIdx].jailTurns = team.jailTurns;
-            team.jailTurns = 0;
-            consumeCard();
-            closeCardModal();
-          });
-        }
-      } else if (card.id === 'steal_card') {
-        const victims = state.teams
-          .map((t, idx) => ({ t, idx }))
-          .filter(x => x.idx !== teamIdx && Array.isArray(x.t.cards) && x.t.cards.length > 0);
-        if (!victims.length) {
-          area.innerHTML = '<div style="text-align:center;">Ни у одной команды соперников сейчас нет карточек в инвентаре.</div>';
-        } else {
-          const p = document.createElement('div');
-          p.style.cssText = 'text-align:center; font-weight:700;';
-          p.textContent = 'Выберите команду, у которой не глядя украсть карточку:';
-          area.appendChild(p);
-          const grid = document.createElement('div');
-          grid.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:6px;';
-          victims.forEach(({ t, idx }) => {
-            const b = document.createElement('button');
-            b.className = 'btn-gold';
-            b.textContent = `${t.name} (${t.cards.length} шт.)`;
-            b.onclick = () => {
-              const rIdx = Math.floor(Math.random() * t.cards.length);
-              const stolen = t.cards.splice(rIdx, 1)[0];
-              team.cards.push(stolen);
-              consumeCard();
-              area.innerHTML = `<div style="text-align:center; color:#06d6a0; font-weight:800;">🕵️ Украдена карточка: «${stolen.title}»!</div>`;
-              footer.innerHTML = '<button class="btn-primary" onclick="closeCardModal()">Готово</button>';
-              renderScoreboard();
-            };
-            grid.appendChild(b);
-          });
-          area.appendChild(grid);
-        }
-      } else if (card.id === 'raid') {
-        renderTargetTeamTransferUI(area, teamIdx, 'Выберите цель налета (КНБЯС — до 3 побед / 3 поражений):', (targetIdx) => {
-          let wins = 0;
-          let losses = 0;
-          const renderRaidRound = () => {
-            area.innerHTML = `
-              <div style="text-align:center; font-weight:800;">
-                ⚔️ ${team.name} vs ${state.teams[targetIdx].name}<br/>
-                Победы налетчиков: <span style="color:#06d6a0;">${wins}/3</span> • Поражения: <span style="color:#ff6b6b;">${losses}/3</span>
-              </div>
-              <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:8px;">
-                <button class="btn-success" id="btnRaidWin">Победа налетчиков (+200)</button>
-                <button class="btn-danger" id="btnRaidLose">Поражение налетчиков</button>
-              </div>`;
-            document.getElementById('btnRaidWin').onclick = () => {
-              wins += 1;
-              applyScoreDeltaWithRules(targetIdx, -200);
-              applyScoreDeltaWithRules(teamIdx, 200);
-              if (wins >= 3) {
-                consumeCard();
-                area.innerHTML = `<div style="text-align:center; color:#06d6a0; font-weight:800;">🎉 Налет успешен! Украдено 600 очков!</div>`;
-                footer.innerHTML = '<button class="btn-primary" onclick="closeCardModal()">Готово</button>';
-                renderScoreboard();
-              } else {
-                renderRaidRound();
-              }
-            };
-            document.getElementById('btnRaidLose').onclick = () => {
-              losses += 1;
-              if (losses >= 3) {
-                team.jailTurns = 3;
-                consumeCard();
-                area.innerHTML = `<div style="text-align:center; color:#ff6b6b; font-weight:800;">🔒 Налетчики проиграли 3 раза и отправляются в тюрьму на 3 хода!</div>`;
-                footer.innerHTML = '<button class="btn-primary" onclick="closeCardModal()">Готово</button>';
-                renderScoreboard();
-              } else {
-                renderRaidRound();
-              }
-            };
-          };
-          renderRaidRound();
-        });
-      }
-
-      renderScoreboard();
-      modal.classList.add('active');
-    }
-
-    updateDeckCountBadge();
-
-
-
-    const BUZZER_REACTION_KEY = 'svoya_v4_buzzer_reaction';
-    const seenReactionIds = new Set();
-
-    function spawnFloatingEmoji(emoji, teamName, teamColor) {
-      if (isBuzzerModeActive()) return;
-      const layer = document.getElementById('floatingReactionsLayer');
-      if (!layer) return;
-
-      while (layer.children.length > 28) {
-        layer.removeChild(layer.firstChild);
-      }
-
-      const bubble = document.createElement('div');
-      bubble.className = 'floating-emoji-bubble';
-      const leftPct = 10 + Math.random() * 80;
-      const swayPx = Math.round((Math.random() - 0.5) * 70);
-      bubble.style.left = `${leftPct}%`;
-      bubble.style.setProperty('--sway-x', `${swayPx}px`);
-
-      const icon = document.createElement('div');
-      icon.className = 'floating-emoji-icon';
-      icon.textContent = emoji;
-
-      bubble.appendChild(icon);
-
-      if (teamName) {
-        const tag = document.createElement('div');
-        tag.className = 'floating-emoji-tag';
-        tag.textContent = teamName;
-        if (teamColor) tag.style.borderColor = teamColor;
-        bubble.appendChild(tag);
-      }
-
-      layer.appendChild(bubble);
-      setTimeout(() => {
-        if (bubble.parentNode) bubble.parentNode.removeChild(bubble);
-      }, 2700);
-    }
-
-    function handleIncomingReaction(msg) {
-      if (!msg || !msg.emoji) return;
-      const rid = msg.reactionId || `${msg.teamIdx}_${msg.emoji}_${msg._ts || ''}`;
-      if (seenReactionIds.has(rid)) return;
-      seenReactionIds.add(rid);
-      if (seenReactionIds.size > 1000) seenReactionIds.clear();
-
-      const idx = parseInt(msg.teamIdx, 10);
-      const team = (!isNaN(idx) && state.teams[idx]) ? state.teams[idx] : null;
-      const label = team ? team.name : (msg.teamName || '');
-      const color = team ? team.color : (msg.color || '#ffd166');
-      spawnFloatingEmoji(msg.emoji, label, color);
-    }
-
-    let lastReactionSentAt = 0;
-
-    function sendMobileReaction(emoji) {
-      const now = performance.now();
-      if (now - lastReactionSentAt < 220) return;
-      lastReactionSentAt = now;
-
-      try {
-        if (navigator.vibrate) navigator.vibrate(25);
-      } catch (e) {}
-
-      const teamIdx = getCurrentMobileTeamIdx();
-      const team = ensureTeamSlotForIndex(teamIdx);
-      const reactionMsg = {
-        type: 'BUZZ_REACTION',
-        room: buzzerState.room,
-        reactionId: `r_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
-        teamIdx,
-        teamName: team ? team.name : '',
-        color: team ? team.color : '#ffd166',
-        emoji,
-        _ts: Date.now()
-      };
-
-      try {
-        localStorage.setItem(BUZZER_REACTION_KEY, JSON.stringify(reactionMsg));
-      } catch (e) {}
-      broadcastRawMessage(reactionMsg);
-    }
-
-    document.querySelectorAll('#mbReactionsRow .buzzer-emoji-btn').forEach((btn) => {
-      let handled = false;
-      const emoji = btn.getAttribute('data-emoji') || btn.textContent.trim();
-      btn.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        handled = true;
-        e.preventDefault();
-        sendMobileReaction(emoji);
-      }, { passive: false });
-      btn.addEventListener('click', (e) => {
-        if (handled) {
-          handled = false;
-          return;
-        }
-        e.preventDefault();
-        sendMobileReaction(emoji);
-      });
-    });
 
     window.addEventListener('hashchange', checkAndInitMobileBuzzerView);
 
