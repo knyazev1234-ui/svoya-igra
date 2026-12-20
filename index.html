@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=I8vYOTTiyWCU_GoUhIWxG_JgYhGL6L-T55lZ2gxh1ykK8LxTLZOvrgldbXiw5PmUW2VCIwwWtIk5i6C9agI4ekyLn_gwMkn8U9pWVc2deu9mIQK6zvBa5kzeL7jq-g3u40Vq_6_OBZ1AiOHetvTeI2M1KDo5axiNahY3-13bQ12FFtBxaerMd6V4kJ1Wti0xuN6t5mVrsWM0hOTlY4BE3sZ1xvGnwHw4x15JIZzNvm0hIcHnmhLCpmkxGjFa4JY9Q8iBYBfrkewCT5x3xp4skkHSTvAppkg5fxkd95eGDUf8Cc-v3ejf_7kytkXnfiGfu1NTNr9lyUH8_GYi2T2zaQ" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBeE56UmpPVGs0WW1Fd09URTFZelZqTURBd05qWXpNVE5oTm1KaE9XTTBaREExWm1VME1EUTNPV0l5WkdVMU9EY1NDeElIRU1mSTlfSFpCUmdCJmZpbGVuYW1lPXN2b3lhX2lncmEtdjIyLmh0bWwmb3BpPTEwMzEzNTA1MA"/><style>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=6q2LtaiCspQlxLtBWSk15R0Sj7abDk9LOPiXKVe6BRp1nSj7BYv1d0awTTtKV9qZrrOgvk8eymyB1ANJeucxLn5VAM3XbXHcYBaIPEc1zKIRH2bHqI6tDPyjmRBBz85vujg5P-QNEoBFHgru9kGm-YQjhgHCqjPFRhiJtLUpwnUL7ZvfjXBPS_uCV6n7QNuJ9CIETQho2zx3zssDf4C4K64O__vIOzIZ5hCDth2eZ36lHkX5uQ_ludgN_jx-h0mxfDhU7HHpPi-qCScde4hA4uk0q6G8-XdwHHDd60qPVMqifqQlJx06ViUJUfZ-kKRm1dQ8u0Zd3XhYj1NrNhtrAg" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBNE1EQXpNbUpsWm1FNE1EVm1NR1UwTURBd05qWXpNVFExTTJRME1XWXhZekEzTURKbU9USTJPR014WVRBNE5EZ1NDeElIRU1mSTlfSFpCUmdCJmZpbGVuYW1lPXN2b3lhX2lncmEtdjIzLmh0bWwmb3BpPTEwMzEzNTA1MA"/><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -3424,6 +3424,11 @@
         localStorage.setItem(BUZZER_RELAY_URL_KEY, (val || '').trim());
       } catch (e) {}
       startRelayPollingIfConfigured();
+      if (qrRenderTimer) clearTimeout(qrRenderTimer);
+      qrRenderTimer = setTimeout(() => {
+        qrRenderTimer = null;
+        renderQrCards();
+      }, 150);
     }
 
     function testRelayConnection() {
@@ -3939,7 +3944,9 @@
       const baseRaw = (document.getElementById('qrBaseUrlInput')?.value || getDefaultBaseUrl()).trim();
       const cleanBase = baseRaw || 'https://knyazev1234-ui.github.io/svoya-igra/';
       const sep = cleanBase.includes('?') ? '&' : '?';
-      return `${cleanBase}${sep}buzzer=1&room=${encodeURIComponent(buzzerState.room)}&team=${teamIdx}#buzzerView`;
+      const relay = getRelayUrl();
+      const relayParam = relay ? `&relay=${encodeURIComponent(relay)}` : '';
+      return `${cleanBase}${sep}buzzer=1&room=${encodeURIComponent(buzzerState.room)}&team=${teamIdx}${relayParam}#buzzerView`;
     }
 
     function drawQrIntoElement(container, text, size = 156) {
@@ -4175,6 +4182,12 @@
     }
 
     function checkAndInitMobileBuzzerView() {
+      const qRelay = getQueryParam('relay');
+      if (qRelay && qRelay.trim()) {
+        try {
+          localStorage.setItem(BUZZER_RELAY_URL_KEY, qRelay.trim().replace(/\/+$/, ''));
+        } catch (e) {}
+      }
       const qRoom = getQueryParam('room');
       if (qRoom && qRoom.trim()) {
         const nextRoom = qRoom.trim().toUpperCase();
