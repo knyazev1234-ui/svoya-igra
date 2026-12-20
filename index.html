@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=Glg3tZijTGmEnTKdEgld7KQWut287qyTfC2Gzs6XQSPcyg-CoW6GTLHSGdLzLUJovohofXFZamYoR3xVfHxZJwnwaTSRjPOLj9HOJnNdUUmKfiLXq3BEoQsMrDT7u0BWaV0z0qY2KOB3mL3nsoSUE_b0aelr-vWAXPln6X_y0yCab66gtsDdSM7mJpbz0JDe372rtP5qHt1FfDA9iIY4CuN1-HLvopVzKBA048l0MI7M1wDqhbNEnnI6ateRq_jr7oSE5nVD84ZVWfnVb_XIiL2onOg061dKAGMUXR0_fZVAEYFzhqARBhbRyTvWiJG8EbsBvxBJk3Kxj2G0MUcffg" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCaVpXRXpNamRoTTJRME5EbGtaalEzTURBd05qWXpNVE01TnpVNFpEYzROekExWm1VME5HRTNaVGt5Wm1JMU1UUVNDeElIRU1mSTlfSFpCUmdCJmZpbGVuYW1lPXN2b3lhX2lncmEtdjIxLmh0bWwmb3BpPTEwMzEzNTA1MA"/><style>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=I8vYOTTiyWCU_GoUhIWxG_JgYhGL6L-T55lZ2gxh1ykK8LxTLZOvrgldbXiw5PmUW2VCIwwWtIk5i6C9agI4ekyLn_gwMkn8U9pWVc2deu9mIQK6zvBa5kzeL7jq-g3u40Vq_6_OBZ1AiOHetvTeI2M1KDo5axiNahY3-13bQ12FFtBxaerMd6V4kJ1Wti0xuN6t5mVrsWM0hOTlY4BE3sZ1xvGnwHw4x15JIZzNvm0hIcHnmhLCpmkxGjFa4JY9Q8iBYBfrkewCT5x3xp4skkHSTvAppkg5fxkd95eGDUf8Cc-v3ejf_7kytkXnfiGfu1NTNr9lyUH8_GYi2T2zaQ" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBeE56UmpPVGs0WW1Fd09URTFZelZqTURBd05qWXpNVE5oTm1KaE9XTTBaREExWm1VME1EUTNPV0l5WkdVMU9EY1NDeElIRU1mSTlfSFpCUmdCJmZpbGVuYW1lPXN2b3lhX2lncmEtdjIyLmh0bWwmb3BpPTEwMzEzNTA1MA"/><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -1522,8 +1522,17 @@
             <button class="btn-primary" onclick="autoFillBaseUrl()">Авто-URL</button>
           </div>
           <span style="font-size:0.78rem; color:var(--text-muted);">
-            Передача нажатий между устройствами по коду комнаты (облачный поток + BroadcastChannel и localStorage для вкладок одного браузера). До 12 команд одновременно.
+            Локальный канал (BroadcastChannel + localStorage) работает сразу без сети. Для разных устройств можно задать свой relay-URL (если пусто — облачная отправка отключена, чтобы не плодить 403/CORS).
           </span>
+        </div>
+        <div class="form-group">
+          <label>Свой relay-URL для телефонов (необязательно, например Cloudflare Worker):</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" class="form-control" id="qrRelayUrlInput" style="flex:1; min-width:240px;"
+                   placeholder="Оставьте пустым для локального режима"
+                   oninput="onRelayUrlChange(this.value)" />
+            <button class="btn-secondary" onclick="testRelayConnection()">Проверить relay</button>
+          </div>
         </div>
 
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
@@ -3398,35 +3407,96 @@
       return `https://ntfy.sh/${NTFY_PREFIX}${cleanRoom}`;
     }
 
-    function sendCloudMessage(msg) {
-      const topicUrl = getNtfyTopicUrl(msg.room || buzzerState.room);
-      const bodyStr = JSON.stringify(msg);
-      const payload = encodeURIComponent(bodyStr);
+    const BUZZER_RELAY_URL_KEY = 'svoya_v4_buzzer_relay_url';
+    let relayPollTimer = null;
+    let relayLastCursor = 0;
 
-      // Use GET publish endpoint supported by ntfy.sh OR simple POST with no-cors so browsers don't block on CORS preflight
-      fetch(`${topicUrl}/publish?message=${payload}`, {
-        method: 'GET',
-        mode: 'no-cors',
-        cache: 'no-store'
-      }).then(() => {
-        lastLinkStatus = `отправлено (${new Date().toLocaleTimeString('ru-RU', { hour12: false })})`;
+    function getRelayUrl() {
+      try {
+        return (localStorage.getItem(BUZZER_RELAY_URL_KEY) || '').trim().replace(/\/+$/, '');
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function onRelayUrlChange(val) {
+      try {
+        localStorage.setItem(BUZZER_RELAY_URL_KEY, (val || '').trim());
+      } catch (e) {}
+      startRelayPollingIfConfigured();
+    }
+
+    function testRelayConnection() {
+      const relay = getRelayUrl();
+      if (!relay) {
+        lastLinkStatus = 'локальный режим (relay не задан)';
+        updateSyncStatusLabel();
+        alert('Relay-URL не задан. Локальный канал (вкладки одного браузера) работает без сети.');
+        return;
+      }
+      const room = encodeURIComponent(buzzerState.room);
+      fetch(`${relay}/poll?room=${room}&since=0`, { cache: 'no-store' })
+        .then(r => {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          lastLinkStatus = 'relay онлайн';
+          updateSyncStatusLabel();
+          alert('Relay доступен (HTTP ' + r.status + ').');
+        })
+        .catch(e => {
+          lastLinkStatus = 'relay недоступен';
+          updateSyncStatusLabel();
+          alert('Ошибка проверки relay: ' + e.message);
+        });
+    }
+
+    function sendCloudMessage(msg) {
+      const relay = getRelayUrl();
+      if (!relay) {
+        lastLinkStatus = 'локальный канал';
         updateSyncStatusLabel();
         if (isBuzzerModeActive()) updateMobileBuzzerUI();
-      }).catch(() => {
-        fetch(topicUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          body: bodyStr
-        }).then(() => {
-          lastLinkStatus = `отправлено POST (${new Date().toLocaleTimeString('ru-RU', { hour12: false })})`;
-          updateSyncStatusLabel();
-          if (isBuzzerModeActive()) updateMobileBuzzerUI();
-        }).catch(() => {
-          lastLinkStatus = 'ошибка отправки в сеть';
-          updateSyncStatusLabel();
-          if (isBuzzerModeActive()) updateMobileBuzzerUI();
-        });
+        return;
+      }
+      const room = encodeURIComponent(msg.room || buzzerState.room);
+      fetch(`${relay}/publish?room=${room}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(msg),
+        keepalive: true
+      }).then((res) => {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        lastLinkStatus = `relay онлайн (${new Date().toLocaleTimeString('ru-RU', { hour12: false })})`;
+        updateSyncStatusLabel();
+        if (isBuzzerModeActive()) updateMobileBuzzerUI();
+      }).catch((err) => {
+        lastLinkStatus = `ошибка relay (${err.message || 'сеть'})`;
+        updateSyncStatusLabel();
+        if (isBuzzerModeActive()) updateMobileBuzzerUI();
       });
+    }
+
+    function startRelayPollingIfConfigured() {
+      if (relayPollTimer) {
+        clearInterval(relayPollTimer);
+        relayPollTimer = null;
+      }
+      const relay = getRelayUrl();
+      if (!relay) return;
+
+      const pollOnce = () => {
+        const room = encodeURIComponent(buzzerState.room);
+        fetch(`${relay}/poll?room=${room}&since=${relayLastCursor}`, { cache: 'no-store' })
+          .then(r => r.ok ? r.json() : null)
+          .then(data => {
+            if (!data || !Array.isArray(data.messages)) return;
+            if (typeof data.cursor === 'number') relayLastCursor = data.cursor;
+            data.messages.forEach(m => handleIncomingBuzzerMsg(m));
+          })
+          .catch(() => {});
+      };
+
+      pollOnce();
+      relayPollTimer = setInterval(pollOnce, 1200);
     }
 
     function broadcastRawMessage(msg) {
@@ -3486,60 +3556,26 @@
       const roomCode = String(buzzerState.room || '').toUpperCase();
       if (!roomCode) return;
 
-      if (ntfyEventSource && ntfyActiveRoom === roomCode && ntfyEventSource.readyState !== EventSource.CLOSED) {
-        updateSyncStatusLabel();
-        return;
-      }
-
       if (ntfyEventSource) {
         try { ntfyEventSource.close(); } catch (e) {}
         ntfyEventSource = null;
       }
-
       ntfyActiveRoom = roomCode;
-      const streamUrl = `${getNtfyTopicUrl(roomCode)}/sse?since=10m`;
 
-      try {
-        const es = new EventSource(streamUrl);
-        ntfyEventSource = es;
-
-        es.onopen = () => {
-          lastLinkStatus = 'подключено к комнате';
-          updateSyncStatusLabel();
-          if (isBuzzerModeActive()) {
-            sendCloudMessage({
-              type: 'BUZZ_HELLO',
-              room: buzzerState.room,
-              teamIdx: getCurrentMobileTeamIdx(),
-              playerName: (document.getElementById('mbPlayerName')?.value || '').trim()
-            });
-            updateMobileBuzzerUI();
-          } else {
-            syncTeamsRosterToPeers();
-          }
-        };
-
-        es.onmessage = (ev) => {
-          if (!ev || !ev.data) return;
-          try {
-            const outer = JSON.parse(ev.data);
-            const payloadStr = typeof outer.message === 'string' ? outer.message : ev.data;
-            const inner = JSON.parse(payloadStr);
-            if (inner && inner.type) {
-              handleIncomingBuzzerMsg(inner);
-            }
-          } catch (e) {}
-        };
-
-        es.onerror = () => {
-          lastLinkStatus = 'переподключение...';
-          updateSyncStatusLabel();
-          if (isBuzzerModeActive()) updateMobileBuzzerUI();
-        };
-      } catch (e) {
-        lastLinkStatus = 'локальный режим';
+      if (!getRelayUrl()) {
+        lastLinkStatus = 'локальный канал готов';
         updateSyncStatusLabel();
+        if (isBuzzerModeActive()) {
+          updateMobileBuzzerUI();
+        } else {
+          syncTeamsRosterToPeers();
+        }
+        return;
       }
+
+      lastLinkStatus = 'relay опрос...';
+      updateSyncStatusLabel();
+      startRelayPollingIfConfigured();
     }
 
     function applyPressEntry(rawEntry) {
@@ -3927,6 +3963,8 @@
     function openQrBuzzerModal() {
       const inp = document.getElementById('qrBaseUrlInput');
       if (inp) inp.value = getDefaultBaseUrl();
+      const relayInp = document.getElementById('qrRelayUrlInput');
+      if (relayInp) relayInp.value = getRelayUrl();
       syncTeamsRosterToPeers();
       renderQrBuzzerModal();
       document.getElementById('qrBuzzerModal').classList.add('active');
