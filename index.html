@@ -1422,6 +1422,8 @@
     <div id="buzzerPhoneStatus" style="font-size:1.05rem; color:var(--accent-cyan);">Подключение к ведущему...</div>
     <button type="button" class="buzzer-big-btn locked" id="buzzerPhoneBtn" disabled>ЖМИ!</button>
     <div id="buzzerPhoneHint" style="font-size:0.88rem; color:var(--text-muted);">Ожидание вопроса...</div>
+    <div id="buzzerPhoneError" style="font-size:0.82rem; color:#ff6b6b; max-width:92vw; word-break:break-word; min-height:1.2em;"></div>
+    <button type="button" id="buzzerPhoneRetryBtn" class="btn-secondary" style="display:none; padding:10px 18px;" onclick="location.reload()">🔄 Переподключиться</button>
   </div>
 
 <script>
@@ -3788,7 +3790,29 @@
     renderBoard();
 
   
-    /* ================= БАЗЗЕР ПО QR-КОДУ (PeerJS) ================= */
+    /* ================= БАЗЗЕР ПО QR-КОДУ (PeerJS + STUN/TURN) ================= */
+    const BUZZER_PEER_CONFIG = {
+      debug: 1,
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' },
+          { urls: 'stun:stun.relay.metered.ca:80' },
+          {
+            urls: 'turn:global.relay.metered.ca:80',
+            username: 'e8dd65c92f63c8b25a939e14',
+            credential: '2h9kF6lP8nQ3rT5w'
+          },
+          {
+            urls: 'turn:global.relay.metered.ca:443?transport=tcp',
+            username: 'e8dd65c92f63c8b25a939e14',
+            credential: '2h9kF6lP8nQ3rT5w'
+          }
+        ]
+      }
+    };
+
     let buzzerPeer = null;
     let buzzerRoomId = safeJsonParse('svoya_v4_buzzer_room', null);
     if (!buzzerRoomId) {
@@ -3805,11 +3829,24 @@
 
     function initBuzzerHost() {
       if (typeof Peer === 'undefined' || buzzerPeer) return;
-      buzzerPeer = new Peer(buzzerRoomId);
+      try {
+        buzzerPeer = new Peer(buzzerRoomId, BUZZER_PEER_CONFIG);
+      } catch (e) {
+        const lbl = document.getElementById('buzzerRoomLabel');
+        if (lbl) lbl.textContent = buzzerRoomId + ' (ошибка PeerJS: ' + e.message + ')';
+        return;
+      }
+
       buzzerPeer.on('open', () => {
         const lbl = document.getElementById('buzzerRoomLabel');
-        if (lbl) lbl.textContent = buzzerRoomId;
+        if (lbl) lbl.textContent = buzzerRoomId + ' • онлайн';
       });
+
+      buzzerPeer.on('error', (err) => {
+        const lbl = document.getElementById('buzzerRoomLabel');
+        if (lbl) lbl.textContent = buzzerRoomId + ' (ошибка: ' + (err.type || err.message) + ')';
+      });
+
       buzzerPeer.on('connection', (conn) => {
         conn.on('data', (msg) => {
           if (!msg || !msg.type) return;
@@ -3865,7 +3902,9 @@
       grid.innerHTML = '';
 
       const lbl = document.getElementById('buzzerRoomLabel');
-      if (lbl) lbl.textContent = buzzerRoomId;
+      if (lbl && !lbl.textContent.includes('онлайн') && !lbl.textContent.includes('ошибка')) {
+        lbl.textContent = buzzerRoomId;
+      }
 
       const baseUrl = getBuzzerBaseUrl();
       state.teams.forEach((team, idx) => {
@@ -3911,24 +3950,69 @@
       const statusEl = document.getElementById('buzzerPhoneStatus');
       const btn = document.getElementById('buzzerPhoneBtn');
       const hintEl = document.getElementById('buzzerPhoneHint');
+      const errEl = document.getElementById('buzzerPhoneError');
+      const retryBtn = document.getElementById('buzzerPhoneRetryBtn');
+
+      const showError = (msg) => {
+        if (errEl) errEl.textContent = msg;
+        if (retryBtn) retryBtn.style.display = 'inline-block';
+      };
 
       if (screen) screen.style.display = 'flex';
       titleEl.textContent = `Команда #${teamIdx + 1}`;
+      statusEl.textContent = 'Подключение к серверу...';
 
       if (typeof Peer === 'undefined') {
-        statusEl.textContent = 'Не удалось загрузить PeerJS';
+        statusEl.textContent = 'Ошибка загрузки библиотеки';
+        showError('Не удалось загрузить PeerJS (проверьте интернет или блокировщики).');
         return true;
       }
 
-      const peer = new Peer();
+      let connected = false;
+      const connectTimer = setTimeout(() => {
+        if (!connected) {
+          statusEl.textContent = 'Не удалось подключиться';
+          showError(`Таймаут соединения с комнатой "${room}". Попробуйте выключить VPN или подключиться к тому же Wi-Fi, что и компьютер ведущего.`);
+        }
+      }, 12000);
+
+      let peer;
+      try {
+        peer = new Peer(BUZZER_PEER_CONFIG);
+      } catch (e) {
+        clearTimeout(connectTimer);
+        statusEl.textContent = 'Ошибка WebRTC';
+        showError(e.message || String(e));
+        return true;
+      }
+
       let hostConn = null;
 
+      peer.on('error', (err) => {
+        clearTimeout(connectTimer);
+        statusEl.textContent = 'Ошибка соединения';
+        showError(`PeerJS: ${err.type || 'error'} — ${err.message || ''}`);
+      });
+
       peer.on('open', () => {
-        hostConn = peer.connect(room);
+        statusEl.textContent = 'Поиск ведущего...';
+        hostConn = peer.connect(room, { reliable: true });
+
+        hostConn.on('error', (err) => {
+          clearTimeout(connectTimer);
+          statusEl.textContent = 'Ошибка канала';
+          showError(`WebRTC: ${err.message || String(err)}`);
+        });
+
         hostConn.on('open', () => {
+          connected = true;
+          clearTimeout(connectTimer);
+          if (errEl) errEl.textContent = '';
+          if (retryBtn) retryBtn.style.display = 'none';
           statusEl.textContent = 'Подключено к игре!';
           hostConn.send({ type: 'join', teamIdx });
         });
+
         hostConn.on('data', (msg) => {
           if (!msg || msg.type !== 'state') return;
           if (msg.teamName) titleEl.textContent = msg.teamName;
@@ -3959,10 +4043,13 @@
             hintEl.textContent = 'Ожидание открытия вопроса...';
           }
         });
+
         hostConn.on('close', () => {
-          statusEl.textContent = 'Соединение потеряно. Обновите страницу.';
+          connected = false;
+          statusEl.textContent = 'Соединение потеряно.';
           btn.disabled = true;
           btn.classList.add('locked');
+          showError('Ведущий закрыл вкладку или прервалась связь.');
         });
       });
 
