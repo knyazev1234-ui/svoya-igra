@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=0qL5LwKuNkDbptu0234GhyeYm6TAouB1qZbwtUQfh-1sOYTdRdKM-UXILQNFij71rbpuZ8iYl5QX9tIgD0nf1jDYafpxUDT9e8PyH_6lOBH24QimHlqfuYQ1d-dfn6YFKK7qc4gQJUkIik6UE1SRaeKPluRkSEGBOuN6aMI9q8Tj1PsI8jvvufIsV96ZxP5KSPea9JyrpQVx45_dEn1O6acPMBgN5VOQ_0YHb6tOKJXWOYLLJkxgVA1ZVZPNQ8e7JT1d5w53pL8QWVzch04Wga-UAg_N0RjXOb-3rqxuyvMvZj8_JzEV9Tx8-jBcpdM6GQ61sGoCvPZM8KD6m-VouA" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCbFpHSTJNalZqTmpFMU1tVmpPVGsyTURBd05qWXpNVFJsTURKaE1UWXhZekExWm1VMlpERXpNREV5WXpVM09HTVNDeElIRU1mSTlfSFpCUmdCJmZpbGVuYW1lPXN2b3lhX2lncmEtdjI0Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><style>
+  <script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=B2m1cL4awVKH5EeDTlYImVjU1AbZen1gNHUVn2tNM1FtEDPcj81aLzLCyWaJ21yOslhR3FKG5aoy3GHl5wOrJrfhJ2eok9dYmLBoeHEgJ6tzXpogLurXYLNKj6206_vL6Bll9H67cOJjjYR87f8FNP8jeWOtgBBfBuLHBjQRqUQlBqud0edKLy759CmDYGstXtTPOzE-vS6YheC5Hq8_3ZpYhF--9jXxO3M3qAUoIbs5Sk3dW9AV3tTI-lj5io_VAerQiFttrF-ulLe0SpwmsMxdPF5MXS2d7RKEr00Rj_1syIQ886pZ0nc4v3s_VMyJ" charset="UTF-8"></script><style>
     :root {
       --bg-main: #0b132b;
       --bg-panel: #1c2541;
@@ -1183,6 +1183,56 @@
       padding: 11px 14px;
       border-radius: 10px;
     }
+  
+    .floating-reactions-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3000;
+      overflow: hidden;
+    }
+    .floating-emoji-bubble {
+      position: absolute;
+      bottom: -80px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      animation: floatEmojiUp 2.6s ease-out forwards;
+    }
+    .floating-emoji-icon {
+      font-size: 3rem;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+    }
+    .floating-emoji-tag {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(11, 19, 43, 0.88);
+      border: 1px solid var(--accent-gold);
+      color: #fff;
+      white-space: nowrap;
+    }
+    @keyframes floatEmojiUp {
+      0% { transform: translateY(0) translateX(0) scale(0.75); opacity: 0; }
+      15% { opacity: 1; transform: translateY(-60px) translateX(calc(var(--sway-x, 0px) * 0.3)) scale(1.08); }
+      100% { transform: translateY(-82vh) translateX(var(--sway-x, 0px)) scale(1.15); opacity: 0; }
+    }
+    .buzzer-reactions-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .buzzer-emoji-btn {
+      font-size: 1.8rem;
+      padding: 12px 8px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      touch-action: manipulation;
+    }
+
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -3846,6 +3896,7 @@
 
     function regenerateRoomCode() {
       connectedDevicesCount = 0;
+      relayLastCursor = 0;
       buzzerState = {
         room: generateRoomCode(),
         seq: 0,
@@ -4192,6 +4243,7 @@
       if (qRoom && qRoom.trim()) {
         const nextRoom = qRoom.trim().toUpperCase();
         if (buzzerState.room !== nextRoom) {
+          relayLastCursor = 0;
           buzzerState = { room: nextRoom, seq: 0, presses: [], isOpen: false, questionLabel: '' };
           seenPressIds.clear();
           saveBuzzerState(false);
