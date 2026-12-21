@@ -1087,7 +1087,7 @@
       align-items: center;
       justify-content: center;
     }
-  
+
     .buzzer-relay-bar {
       display: flex;
       flex-wrap: wrap;
@@ -1426,11 +1426,11 @@
         <button class="btn-secondary" onclick="closeModal('buzzerQrModal')">✕</button>
       </div>
       <div style="font-size:0.86rem; color:var(--text-muted); line-height:1.45;">
-        Связь работает через HTTPS/SSE-релей (без WebRTC и без ошибок PeerJS). ID комнаты: <strong id="buzzerRoomLabel" style="color:var(--accent-cyan);">—</strong>
+        Связь через ваш Cloudflare Worker (<code>/publish</code> и <code>/poll</code>). ID комнаты: <strong id="buzzerRoomLabel" style="color:var(--accent-cyan);">—</strong>
         • Статус: <strong id="buzzerHostStatus" style="color:#06d6a0;">подключение...</strong>
       </div>
       <div class="buzzer-relay-bar">
-        <label for="buzzerRelayInput" style="color:var(--accent-cyan); font-weight:700;">Релей:</label>
+        <label for="buzzerRelayInput" style="color:var(--accent-cyan); font-weight:700;">Worker URL:</label>
         <input type="text" id="buzzerRelayInput" class="form-control" style="flex:1; min-width:220px; padding:6px 10px; font-size:0.85rem;" />
         <button type="button" class="btn-secondary" style="padding:6px 10px; font-size:0.82rem;" onclick="applyBuzzerRelay()">Применить</button>
         <button type="button" class="btn-gold" style="padding:6px 10px; font-size:0.82rem;" onclick="rotateBuzzerRoom()">Новый ID комнаты</button>
@@ -1449,11 +1449,6 @@
     <div id="buzzerPhoneHint" style="font-size:0.88rem; color:var(--text-muted);">Ожидание вопроса...</div>
     <div id="buzzerPhoneDiag" class="buzzer-diag-text"></div>
     <button type="button" class="btn-secondary" id="buzzerReconnectBtn" onclick="reconnectBuzzerPhone()">↻ Переподключиться</button>
-  </div>
-
-<div id="buzzerPhoneStatus" style="font-size:1.05rem; color:var(--accent-cyan);">Подключение к ведущему...</div>
-    <button type="button" class="buzzer-big-btn locked" id="buzzerPhoneBtn" disabled>ЖМИ!</button>
-    <div id="buzzerPhoneHint" style="font-size:0.88rem; color:var(--text-muted);">Ожидание вопроса...</div>
   </div>
 
 <script>
@@ -3820,8 +3815,8 @@
     renderBoard();
 
   
-    /* ================= БАЗЗЕР ПО QR-КОДУ (HTTPS SSE Relay + BroadcastChannel) ================= */
-    const DEFAULT_BUZZER_RELAY = 'https://ntfy.sh';
+    /* ================= БАЗЗЕР ПО QR-КОДУ (Cloudflare Worker /publish + /poll + BroadcastChannel) ================= */
+    const DEFAULT_BUZZER_RELAY = 'https://svoya-igra-relay.knyazev1234.workers.dev';
     let buzzerRelayUrl = (safeJsonParse('svoya_v4_buzzer_relay', DEFAULT_BUZZER_RELAY) || DEFAULT_BUZZER_RELAY).replace(/\/+$/, '');
     let buzzerRoomId = safeJsonParse('svoya_v4_buzzer_room', null);
     if (!buzzerRoomId) {
@@ -3832,19 +3827,14 @@
     let buzzerWinnerIdx = null;
     let buzzerArmed = false;
     let buzzerEpoch = 0;
-    let buzzerHostSource = null;
+    let buzzerHostCursor = 0;
+    let buzzerHostPollTimer = null;
+    let buzzerHostPolling = false;
     let buzzerHostChannel = null;
-    let buzzerHostReconnectTimer = null;
     let buzzerClientState = null;
 
     function getBuzzerBaseUrl() {
       return window.location.origin + window.location.pathname;
-    }
-
-    function getBuzzerTopicName(room, relayBase) {
-      const base = (relayBase || buzzerRelayUrl || DEFAULT_BUZZER_RELAY).replace(/\/+$/, '');
-      const cleanRoom = String(room || buzzerRoomId).replace(/[^a-zA-Z0-9_-]/g, '');
-      return `${base}/${cleanRoom}`;
     }
 
     function setBuzzerHostStatus(text, isError = false) {
@@ -3854,10 +3844,10 @@
       el.style.color = isError ? '#ff6b6b' : '#06d6a0';
     }
 
-    async function publishBuzzerMessage(payload, roomOverride = null, relayOverride = null) {
-      const msg = { ...payload, ts: Date.now() };
+    async function workerPublish(payload, roomOverride = null, relayOverride = null) {
       const room = roomOverride || buzzerRoomId;
-      const relay = relayOverride || buzzerRelayUrl;
+      const relay = (relayOverride || buzzerRelayUrl || DEFAULT_BUZZER_RELAY).replace(/\/+$/, '');
+      const msg = { ...payload, ts: Date.now() };
 
       try {
         if (typeof BroadcastChannel !== 'undefined') {
@@ -3868,22 +3858,27 @@
       } catch (e) {}
 
       try {
-        await fetch(getBuzzerTopicName(room, relay), {
+        const res = await fetch(`${relay}/publish?room=${encodeURIComponent(room)}`, {
           method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(msg),
           keepalive: true
         });
+        return res.ok;
       } catch (e) {
         return false;
       }
-      return true;
+    }
+
+    function extractPollItems(json) {
+      const messages = Array.isArray(json?.messages) ? json.messages : [];
+      const nextCursor = typeof json?.cursor === 'number' ? json.cursor : null;
+      return { messages, nextCursor };
     }
 
     function handleHostIncomingMessage(msg) {
       if (!msg || typeof msg !== 'object' || !msg.type) return;
       if (msg.type === 'join') {
-        const tIdx = Number(msg.teamIdx);
-        if (isNaN(tIdx)) return;
         broadcastBuzzerState();
       } else if (msg.type === 'buzz') {
         if (!buzzerArmed || buzzerWinnerIdx !== null) return;
@@ -3902,66 +3897,60 @@
       }
     }
 
+    async function pollHostOnce() {
+      if (buzzerHostPolling) return;
+      buzzerHostPolling = true;
+      try {
+        const url = `${buzzerRelayUrl}/poll?room=${encodeURIComponent(buzzerRoomId)}&since=${buzzerHostCursor}`;
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const { messages, nextCursor } = extractPollItems(json);
+        if (nextCursor !== null && nextCursor >= buzzerHostCursor) {
+          buzzerHostCursor = nextCursor;
+        }
+        messages.forEach(item => {
+          const data = item && typeof item === 'object' && 'data' in item ? item.data : item;
+          handleHostIncomingMessage(data);
+        });
+        setBuzzerHostStatus('онлайн');
+      } catch (e) {
+        setBuzzerHostStatus('нет связи с воркером', true);
+      } finally {
+        buzzerHostPolling = false;
+      }
+    }
+
     function initBuzzerHost() {
       const lbl = document.getElementById('buzzerRoomLabel');
       if (lbl) lbl.textContent = buzzerRoomId;
       const inp = document.getElementById('buzzerRelayInput');
       if (inp && document.activeElement !== inp) inp.value = buzzerRelayUrl;
 
-      if (buzzerHostSource) {
-        try { buzzerHostSource.close(); } catch (e) {}
-        buzzerHostSource = null;
+      if (buzzerHostPollTimer) {
+        clearInterval(buzzerHostPollTimer);
+        buzzerHostPollTimer = null;
       }
       if (buzzerHostChannel) {
         try { buzzerHostChannel.close(); } catch (e) {}
         buzzerHostChannel = null;
       }
-      if (buzzerHostReconnectTimer) {
-        clearTimeout(buzzerHostReconnectTimer);
-        buzzerHostReconnectTimer = null;
-      }
+
+      buzzerHostCursor = 0;
 
       if (typeof BroadcastChannel !== 'undefined') {
         buzzerHostChannel = new BroadcastChannel('svoya_buzzer_' + buzzerRoomId);
         buzzerHostChannel.onmessage = (ev) => handleHostIncomingMessage(ev.data);
       }
 
-      const streamUrl = `${getBuzzerTopicName(buzzerRoomId, buzzerRelayUrl)}/sse`;
-      if (typeof EventSource === 'undefined') {
-        setBuzzerHostStatus('SSE не поддерживается (только локальные вкладки)', true);
-        return;
-      }
-
-      setBuzzerHostStatus('подключение к релею...');
-      const es = new EventSource(streamUrl);
-      buzzerHostSource = es;
-
-      es.onopen = () => {
-        setBuzzerHostStatus('онлайн');
-      };
-
-      es.onmessage = (ev) => {
-        try {
-          const outer = JSON.parse(ev.data);
-          if (outer && outer.event && outer.event !== 'message') return;
-          const payload = outer && typeof outer.message === 'string' ? JSON.parse(outer.message) : outer;
-          handleHostIncomingMessage(payload);
-        } catch (e) {}
-      };
-
-      es.onerror = () => {
-        setBuzzerHostStatus('переподключение к релею...', true);
-        try { es.close(); } catch (e) {}
-        buzzerHostSource = null;
-        buzzerHostReconnectTimer = setTimeout(() => {
-          if (!initBuzzerPhoneClientIfNeeded()) initBuzzerHost();
-        }, 3000);
-      };
+      setBuzzerHostStatus('подключение...');
+      pollHostOnce();
+      buzzerHostPollTimer = setInterval(pollHostOnce, 350);
     }
 
     function broadcastBuzzerState() {
       const teamNames = state.teams.map(t => t.name);
-      publishBuzzerMessage({
+      workerPublish({
         type: 'state',
         epoch: buzzerEpoch,
         armed: buzzerArmed,
@@ -4054,10 +4043,12 @@
       if (screen) screen.style.display = 'flex';
       titleEl.textContent = `Команда #${teamIdx + 1}`;
 
-      let source = null;
+      let cursor = 0;
+      let pollTimer = null;
+      let polling = false;
       let channel = null;
       let currentEpoch = 0;
-      let reconnectTimer = null;
+      let connectedOnce = false;
 
       function applyStateMsg(msg) {
         if (!msg || msg.type !== 'state') return;
@@ -4093,20 +4084,46 @@
         }
       }
 
+      async function pollOnce() {
+        if (polling) return;
+        polling = true;
+        try {
+          const url = `${relay}/poll?room=${encodeURIComponent(room)}&since=${cursor}`;
+          const res = await fetch(url, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const json = await res.json();
+          const { messages, nextCursor } = extractPollItems(json);
+          if (nextCursor !== null && nextCursor >= cursor) {
+            cursor = nextCursor;
+          }
+          if (!connectedOnce) {
+            connectedOnce = true;
+            statusEl.textContent = 'Подключено к игре!';
+            diagEl.textContent = '';
+          }
+          messages.forEach(item => {
+            const data = item && typeof item === 'object' && 'data' in item ? item.data : item;
+            applyStateMsg(data);
+          });
+        } catch (e) {
+          statusEl.textContent = 'Ошибка соединения';
+          diagEl.textContent = `Worker недоступен: ${e.message}`;
+        } finally {
+          polling = false;
+        }
+      }
+
       function connect() {
-        if (source) {
-          try { source.close(); } catch (e) {}
-          source = null;
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
         }
         if (channel) {
           try { channel.close(); } catch (e) {}
           channel = null;
         }
-        if (reconnectTimer) {
-          clearTimeout(reconnectTimer);
-          reconnectTimer = null;
-        }
-
+        connectedOnce = false;
+        cursor = 0;
         statusEl.textContent = 'Подключение к ведущему...';
         diagEl.textContent = '';
 
@@ -4115,38 +4132,9 @@
           channel.onmessage = (ev) => applyStateMsg(ev.data);
         }
 
-        if (typeof EventSource === 'undefined') {
-          statusEl.textContent = 'Ошибка соединения';
-          diagEl.textContent = 'Браузер не поддерживает EventSource (SSE)';
-          return;
-        }
-
-        const streamUrl = `${getBuzzerTopicName(room, relay)}/sse`;
-        const es = new EventSource(streamUrl);
-        source = es;
-
-        es.onopen = () => {
-          statusEl.textContent = 'Подключено к игре!';
-          diagEl.textContent = '';
-          publishBuzzerMessage({ type: 'join', teamIdx }, room, relay);
-        };
-
-        es.onmessage = (ev) => {
-          try {
-            const outer = JSON.parse(ev.data);
-            if (outer && outer.event && outer.event !== 'message') return;
-            const payload = outer && typeof outer.message === 'string' ? JSON.parse(outer.message) : outer;
-            applyStateMsg(payload);
-          } catch (e) {}
-        };
-
-        es.onerror = () => {
-          statusEl.textContent = 'Ошибка соединения';
-          diagEl.textContent = `SSE релей недоступен (${relay}). Нажмите «Переподключиться».`;
-          try { es.close(); } catch (e) {}
-          source = null;
-          reconnectTimer = setTimeout(connect, 4000);
-        };
+        workerPublish({ type: 'join', teamIdx }, room, relay);
+        pollOnce();
+        pollTimer = setInterval(pollOnce, 350);
       }
 
       buzzerClientState = { connect };
@@ -4156,7 +4144,7 @@
         btn.disabled = true;
         btn.classList.add('locked');
         btn.textContent = 'ОТПРАВКА...';
-        publishBuzzerMessage({ type: 'buzz', teamIdx, epoch: currentEpoch }, room, relay);
+        workerPublish({ type: 'buzz', teamIdx, epoch: currentEpoch }, room, relay);
       };
 
       connect();
