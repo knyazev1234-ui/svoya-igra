@@ -1087,8 +1087,27 @@
       align-items: center;
       justify-content: center;
     }
+  
+    .buzzer-relay-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      background: rgba(11, 19, 43, 0.75);
+      border: 1px solid rgba(91, 192, 190, 0.28);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+    }
+
+    .buzzer-diag-text {
+      font-size: 0.82rem;
+      color: #ff8fa3;
+      min-height: 1.2em;
+      max-width: 90vw;
+      word-break: break-word;
+    }
   </style>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
@@ -1401,14 +1420,20 @@
 
 
     <div class="modal-backdrop" id="buzzerQrModal">
-    <div class="modal-box" style="max-width: 900px;">
+    <div class="modal-box" style="max-width: 920px;">
       <div class="modal-header">
         <strong style="font-size: 1.18rem; color: var(--accent-gold);">📱 QR-коды кнопок для команд</strong>
         <button class="btn-secondary" onclick="closeModal('buzzerQrModal')">✕</button>
       </div>
       <div style="font-size:0.86rem; color:var(--text-muted); line-height:1.45;">
-        Чтобы ссылка с QR-кода открывалась на телефонах, разместите этот HTML-файл на любом статическом хостинге (например, GitHub Pages или Netlify) или на локальном веб-сервере.
-        ID комнаты: <strong id="buzzerRoomLabel" style="color:var(--accent-cyan);">—</strong>
+        Связь работает через HTTPS/SSE-релей (без WebRTC и без ошибок PeerJS). ID комнаты: <strong id="buzzerRoomLabel" style="color:var(--accent-cyan);">—</strong>
+        • Статус: <strong id="buzzerHostStatus" style="color:#06d6a0;">подключение...</strong>
+      </div>
+      <div class="buzzer-relay-bar">
+        <label for="buzzerRelayInput" style="color:var(--accent-cyan); font-weight:700;">Релей:</label>
+        <input type="text" id="buzzerRelayInput" class="form-control" style="flex:1; min-width:220px; padding:6px 10px; font-size:0.85rem;" />
+        <button type="button" class="btn-secondary" style="padding:6px 10px; font-size:0.82rem;" onclick="applyBuzzerRelay()">Применить</button>
+        <button type="button" class="btn-gold" style="padding:6px 10px; font-size:0.82rem;" onclick="rotateBuzzerRoom()">Новый ID комнаты</button>
       </div>
       <div class="buzzer-qr-grid" id="buzzerQrGrid"></div>
       <div class="modal-footer" style="justify-content:flex-end;">
@@ -1422,8 +1447,13 @@
     <div id="buzzerPhoneStatus" style="font-size:1.05rem; color:var(--accent-cyan);">Подключение к ведущему...</div>
     <button type="button" class="buzzer-big-btn locked" id="buzzerPhoneBtn" disabled>ЖМИ!</button>
     <div id="buzzerPhoneHint" style="font-size:0.88rem; color:var(--text-muted);">Ожидание вопроса...</div>
-    <div id="buzzerPhoneError" style="font-size:0.82rem; color:#ff6b6b; max-width:92vw; word-break:break-word; min-height:1.2em;"></div>
-    <button type="button" id="buzzerPhoneRetryBtn" class="btn-secondary" style="display:none; padding:10px 18px;" onclick="location.reload()">🔄 Переподключиться</button>
+    <div id="buzzerPhoneDiag" class="buzzer-diag-text"></div>
+    <button type="button" class="btn-secondary" id="buzzerReconnectBtn" onclick="reconnectBuzzerPhone()">↻ Переподключиться</button>
+  </div>
+
+<div id="buzzerPhoneStatus" style="font-size:1.05rem; color:var(--accent-cyan);">Подключение к ведущему...</div>
+    <button type="button" class="buzzer-big-btn locked" id="buzzerPhoneBtn" disabled>ЖМИ!</button>
+    <div id="buzzerPhoneHint" style="font-size:0.88rem; color:var(--text-muted);">Ожидание вопроса...</div>
   </div>
 
 <script>
@@ -3790,109 +3820,171 @@
     renderBoard();
 
   
-    /* ================= БАЗЗЕР ПО QR-КОДУ (PeerJS + STUN/TURN) ================= */
-    const BUZZER_PEER_CONFIG = {
-      debug: 1,
-      config: {
-        iceServers: [
-          { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:stun1.l.google.com:19302' },
-          { urls: 'stun:stun2.l.google.com:19302' },
-          { urls: 'stun:stun.relay.metered.ca:80' },
-          {
-            urls: 'turn:global.relay.metered.ca:80',
-            username: 'e8dd65c92f63c8b25a939e14',
-            credential: '2h9kF6lP8nQ3rT5w'
-          },
-          {
-            urls: 'turn:global.relay.metered.ca:443?transport=tcp',
-            username: 'e8dd65c92f63c8b25a939e14',
-            credential: '2h9kF6lP8nQ3rT5w'
-          }
-        ]
-      }
-    };
-
-    let buzzerPeer = null;
+    /* ================= БАЗЗЕР ПО QR-КОДУ (HTTPS SSE Relay + BroadcastChannel) ================= */
+    const DEFAULT_BUZZER_RELAY = 'https://ntfy.sh';
+    let buzzerRelayUrl = (safeJsonParse('svoya_v4_buzzer_relay', DEFAULT_BUZZER_RELAY) || DEFAULT_BUZZER_RELAY).replace(/\/+$/, '');
     let buzzerRoomId = safeJsonParse('svoya_v4_buzzer_room', null);
     if (!buzzerRoomId) {
       buzzerRoomId = 'svoya-' + Math.random().toString(36).slice(2, 8);
       try { localStorage.setItem('svoya_v4_buzzer_room', JSON.stringify(buzzerRoomId)); } catch (e) {}
     }
-    const buzzerConnections = new Map(); // teamIdx -> DataConnection
+
     let buzzerWinnerIdx = null;
     let buzzerArmed = false;
+    let buzzerEpoch = 0;
+    let buzzerHostSource = null;
+    let buzzerHostChannel = null;
+    let buzzerHostReconnectTimer = null;
+    let buzzerClientState = null;
 
     function getBuzzerBaseUrl() {
       return window.location.origin + window.location.pathname;
     }
 
-    function initBuzzerHost() {
-      if (typeof Peer === 'undefined' || buzzerPeer) return;
+    function getBuzzerTopicName(room, relayBase) {
+      const base = (relayBase || buzzerRelayUrl || DEFAULT_BUZZER_RELAY).replace(/\/+$/, '');
+      const cleanRoom = String(room || buzzerRoomId).replace(/[^a-zA-Z0-9_-]/g, '');
+      return `${base}/${cleanRoom}`;
+    }
+
+    function setBuzzerHostStatus(text, isError = false) {
+      const el = document.getElementById('buzzerHostStatus');
+      if (!el) return;
+      el.textContent = text;
+      el.style.color = isError ? '#ff6b6b' : '#06d6a0';
+    }
+
+    async function publishBuzzerMessage(payload, roomOverride = null, relayOverride = null) {
+      const msg = { ...payload, ts: Date.now() };
+      const room = roomOverride || buzzerRoomId;
+      const relay = relayOverride || buzzerRelayUrl;
+
       try {
-        buzzerPeer = new Peer(buzzerRoomId, BUZZER_PEER_CONFIG);
+        if (typeof BroadcastChannel !== 'undefined') {
+          const ch = new BroadcastChannel('svoya_buzzer_' + room);
+          ch.postMessage(msg);
+          ch.close();
+        }
+      } catch (e) {}
+
+      try {
+        await fetch(getBuzzerTopicName(room, relay), {
+          method: 'POST',
+          body: JSON.stringify(msg),
+          keepalive: true
+        });
       } catch (e) {
-        const lbl = document.getElementById('buzzerRoomLabel');
-        if (lbl) lbl.textContent = buzzerRoomId + ' (ошибка PeerJS: ' + e.message + ')';
+        return false;
+      }
+      return true;
+    }
+
+    function handleHostIncomingMessage(msg) {
+      if (!msg || typeof msg !== 'object' || !msg.type) return;
+      if (msg.type === 'join') {
+        const tIdx = Number(msg.teamIdx);
+        if (isNaN(tIdx)) return;
+        broadcastBuzzerState();
+      } else if (msg.type === 'buzz') {
+        if (!buzzerArmed || buzzerWinnerIdx !== null) return;
+        if (typeof msg.epoch === 'number' && msg.epoch !== buzzerEpoch) return;
+        const tIdx = Number(msg.teamIdx);
+        if (!state.teams[tIdx]) return;
+        buzzerWinnerIdx = tIdx;
+        buzzerArmed = false;
+        manualVerdictTeamIdx = tIdx;
+        updateVerdictPanelUI();
+        broadcastBuzzerState();
+        const statusEl = document.getElementById('mFirstTeamStatus');
+        if (statusEl) {
+          statusEl.innerHTML = `🔔 Первой нажала: <span style="color:#06d6a0;">${state.teams[tIdx].name}</span>`;
+        }
+      }
+    }
+
+    function initBuzzerHost() {
+      const lbl = document.getElementById('buzzerRoomLabel');
+      if (lbl) lbl.textContent = buzzerRoomId;
+      const inp = document.getElementById('buzzerRelayInput');
+      if (inp && document.activeElement !== inp) inp.value = buzzerRelayUrl;
+
+      if (buzzerHostSource) {
+        try { buzzerHostSource.close(); } catch (e) {}
+        buzzerHostSource = null;
+      }
+      if (buzzerHostChannel) {
+        try { buzzerHostChannel.close(); } catch (e) {}
+        buzzerHostChannel = null;
+      }
+      if (buzzerHostReconnectTimer) {
+        clearTimeout(buzzerHostReconnectTimer);
+        buzzerHostReconnectTimer = null;
+      }
+
+      if (typeof BroadcastChannel !== 'undefined') {
+        buzzerHostChannel = new BroadcastChannel('svoya_buzzer_' + buzzerRoomId);
+        buzzerHostChannel.onmessage = (ev) => handleHostIncomingMessage(ev.data);
+      }
+
+      const streamUrl = `${getBuzzerTopicName(buzzerRoomId, buzzerRelayUrl)}/sse`;
+      if (typeof EventSource === 'undefined') {
+        setBuzzerHostStatus('SSE не поддерживается (только локальные вкладки)', true);
         return;
       }
 
-      buzzerPeer.on('open', () => {
-        const lbl = document.getElementById('buzzerRoomLabel');
-        if (lbl) lbl.textContent = buzzerRoomId + ' • онлайн';
-      });
+      setBuzzerHostStatus('подключение к релею...');
+      const es = new EventSource(streamUrl);
+      buzzerHostSource = es;
 
-      buzzerPeer.on('error', (err) => {
-        const lbl = document.getElementById('buzzerRoomLabel');
-        if (lbl) lbl.textContent = buzzerRoomId + ' (ошибка: ' + (err.type || err.message) + ')';
-      });
+      es.onopen = () => {
+        setBuzzerHostStatus('онлайн');
+      };
 
-      buzzerPeer.on('connection', (conn) => {
-        conn.on('data', (msg) => {
-          if (!msg || !msg.type) return;
-          if (msg.type === 'join') {
-            const tIdx = Number(msg.teamIdx);
-            buzzerConnections.set(tIdx, conn);
-            conn.send({
-              type: 'state',
-              armed: buzzerArmed,
-              winnerIdx: buzzerWinnerIdx,
-              teamName: state.teams[tIdx]?.name || `Команда ${tIdx + 1}`
-            });
-          } else if (msg.type === 'buzz') {
-            if (!buzzerArmed || buzzerWinnerIdx !== null) return;
-            const tIdx = Number(msg.teamIdx);
-            if (!state.teams[tIdx]) return;
-            buzzerWinnerIdx = tIdx;
-            buzzerArmed = false;
-            manualVerdictTeamIdx = tIdx;
-            updateVerdictPanelUI();
-            broadcastBuzzerState();
-            const statusEl = document.getElementById('mFirstTeamStatus');
-            if (statusEl) {
-              statusEl.innerHTML = `🔔 Первой нажала: <span style="color:#06d6a0;">${state.teams[tIdx].name}</span>`;
-            }
-          }
-        });
-        conn.on('close', () => {
-          for (const [k, v] of buzzerConnections.entries()) {
-            if (v === conn) buzzerConnections.delete(k);
-          }
-        });
-      });
+      es.onmessage = (ev) => {
+        try {
+          const outer = JSON.parse(ev.data);
+          if (outer && outer.event && outer.event !== 'message') return;
+          const payload = outer && typeof outer.message === 'string' ? JSON.parse(outer.message) : outer;
+          handleHostIncomingMessage(payload);
+        } catch (e) {}
+      };
+
+      es.onerror = () => {
+        setBuzzerHostStatus('переподключение к релею...', true);
+        try { es.close(); } catch (e) {}
+        buzzerHostSource = null;
+        buzzerHostReconnectTimer = setTimeout(() => {
+          if (!initBuzzerPhoneClientIfNeeded()) initBuzzerHost();
+        }, 3000);
+      };
     }
 
     function broadcastBuzzerState() {
-      buzzerConnections.forEach((conn, tIdx) => {
-        if (conn.open) {
-          conn.send({
-            type: 'state',
-            armed: buzzerArmed,
-            winnerIdx: buzzerWinnerIdx,
-            teamName: state.teams[tIdx]?.name || `Команда ${tIdx + 1}`
-          });
-        }
+      const teamNames = state.teams.map(t => t.name);
+      publishBuzzerMessage({
+        type: 'state',
+        epoch: buzzerEpoch,
+        armed: buzzerArmed,
+        winnerIdx: buzzerWinnerIdx,
+        teamNames
       });
+    }
+
+    function applyBuzzerRelay() {
+      const inp = document.getElementById('buzzerRelayInput');
+      const val = (inp?.value || '').trim().replace(/\/+$/, '');
+      if (!val) return;
+      buzzerRelayUrl = val;
+      try { localStorage.setItem('svoya_v4_buzzer_relay', JSON.stringify(buzzerRelayUrl)); } catch (e) {}
+      initBuzzerHost();
+      openBuzzerQrModal();
+    }
+
+    function rotateBuzzerRoom() {
+      buzzerRoomId = 'svoya-' + Math.random().toString(36).slice(2, 8);
+      try { localStorage.setItem('svoya_v4_buzzer_room', JSON.stringify(buzzerRoomId)); } catch (e) {}
+      initBuzzerHost();
+      openBuzzerQrModal();
     }
 
     function openBuzzerQrModal() {
@@ -3902,9 +3994,9 @@
       grid.innerHTML = '';
 
       const lbl = document.getElementById('buzzerRoomLabel');
-      if (lbl && !lbl.textContent.includes('онлайн') && !lbl.textContent.includes('ошибка')) {
-        lbl.textContent = buzzerRoomId;
-      }
+      if (lbl) lbl.textContent = buzzerRoomId;
+      const inp = document.getElementById('buzzerRelayInput');
+      if (inp) inp.value = buzzerRelayUrl;
 
       const baseUrl = getBuzzerBaseUrl();
       state.teams.forEach((team, idx) => {
@@ -3918,7 +4010,7 @@
         const qrBox = document.createElement('div');
         qrBox.className = 'buzzer-qr-box';
 
-        const url = `${baseUrl}?room=${encodeURIComponent(buzzerRoomId)}&team=${idx}`;
+        const url = `${baseUrl}?room=${encodeURIComponent(buzzerRoomId)}&team=${idx}&relay=${encodeURIComponent(buzzerRelayUrl)}`;
         if (typeof QRCode !== 'undefined') {
           new QRCode(qrBox, { text: url, width: 150, height: 150 });
         } else {
@@ -3938,126 +4030,136 @@
       document.getElementById('buzzerQrModal').classList.add('active');
     }
 
+    function reconnectBuzzerPhone() {
+      if (buzzerClientState) {
+        buzzerClientState.connect();
+      }
+    }
+
     function initBuzzerPhoneClientIfNeeded() {
       const params = new URLSearchParams(window.location.search);
       const room = params.get('room');
       const teamParam = params.get('team');
       if (!room || teamParam === null) return false;
 
+      const relay = (params.get('relay') || buzzerRelayUrl || DEFAULT_BUZZER_RELAY).replace(/\/+$/, '');
       const teamIdx = Number(teamParam);
       const screen = document.getElementById('buzzerPhoneScreen');
       const titleEl = document.getElementById('buzzerPhoneTeamTitle');
       const statusEl = document.getElementById('buzzerPhoneStatus');
       const btn = document.getElementById('buzzerPhoneBtn');
       const hintEl = document.getElementById('buzzerPhoneHint');
-      const errEl = document.getElementById('buzzerPhoneError');
-      const retryBtn = document.getElementById('buzzerPhoneRetryBtn');
-
-      const showError = (msg) => {
-        if (errEl) errEl.textContent = msg;
-        if (retryBtn) retryBtn.style.display = 'inline-block';
-      };
+      const diagEl = document.getElementById('buzzerPhoneDiag');
 
       if (screen) screen.style.display = 'flex';
       titleEl.textContent = `Команда #${teamIdx + 1}`;
-      statusEl.textContent = 'Подключение к серверу...';
 
-      if (typeof Peer === 'undefined') {
-        statusEl.textContent = 'Ошибка загрузки библиотеки';
-        showError('Не удалось загрузить PeerJS (проверьте интернет или блокировщики).');
-        return true;
-      }
+      let source = null;
+      let channel = null;
+      let currentEpoch = 0;
+      let reconnectTimer = null;
 
-      let connected = false;
-      const connectTimer = setTimeout(() => {
-        if (!connected) {
-          statusEl.textContent = 'Не удалось подключиться';
-          showError(`Таймаут соединения с комнатой "${room}". Попробуйте выключить VPN или подключиться к тому же Wi-Fi, что и компьютер ведущего.`);
+      function applyStateMsg(msg) {
+        if (!msg || msg.type !== 'state') return;
+        if (typeof msg.epoch === 'number') currentEpoch = msg.epoch;
+        if (Array.isArray(msg.teamNames) && msg.teamNames[teamIdx]) {
+          titleEl.textContent = msg.teamNames[teamIdx];
         }
-      }, 12000);
+        btn.classList.remove('locked', 'winner');
 
-      let peer;
-      try {
-        peer = new Peer(BUZZER_PEER_CONFIG);
-      } catch (e) {
-        clearTimeout(connectTimer);
-        statusEl.textContent = 'Ошибка WebRTC';
-        showError(e.message || String(e));
-        return true;
-      }
-
-      let hostConn = null;
-
-      peer.on('error', (err) => {
-        clearTimeout(connectTimer);
-        statusEl.textContent = 'Ошибка соединения';
-        showError(`PeerJS: ${err.type || 'error'} — ${err.message || ''}`);
-      });
-
-      peer.on('open', () => {
-        statusEl.textContent = 'Поиск ведущего...';
-        hostConn = peer.connect(room, { reliable: true });
-
-        hostConn.on('error', (err) => {
-          clearTimeout(connectTimer);
-          statusEl.textContent = 'Ошибка канала';
-          showError(`WebRTC: ${err.message || String(err)}`);
-        });
-
-        hostConn.on('open', () => {
-          connected = true;
-          clearTimeout(connectTimer);
-          if (errEl) errEl.textContent = '';
-          if (retryBtn) retryBtn.style.display = 'none';
-          statusEl.textContent = 'Подключено к игре!';
-          hostConn.send({ type: 'join', teamIdx });
-        });
-
-        hostConn.on('data', (msg) => {
-          if (!msg || msg.type !== 'state') return;
-          if (msg.teamName) titleEl.textContent = msg.teamName;
-          btn.classList.remove('locked', 'winner');
-
-          if (msg.winnerIdx === teamIdx) {
-            btn.disabled = true;
-            btn.classList.add('winner');
-            btn.textContent = 'ВЫ ПЕРВЫЕ!';
-            statusEl.textContent = 'Отвечайте!';
-            hintEl.textContent = 'Ведущий видит вашу команду';
-          } else if (msg.winnerIdx !== null) {
-            btn.disabled = true;
-            btn.classList.add('locked');
-            btn.textContent = 'ЗАНЯТО';
-            statusEl.textContent = 'Другая команда нажала быстрее';
-            hintEl.textContent = 'Ждите следующего вопроса';
-          } else if (msg.armed) {
-            btn.disabled = false;
-            btn.textContent = 'ЖМИ!';
-            statusEl.textContent = 'Вопрос открыт!';
-            hintEl.textContent = 'Нажмите кнопку как можно быстрее';
-          } else {
-            btn.disabled = true;
-            btn.classList.add('locked');
-            btn.textContent = 'ЖДИТЕ';
-            statusEl.textContent = 'Пауза';
-            hintEl.textContent = 'Ожидание открытия вопроса...';
-          }
-        });
-
-        hostConn.on('close', () => {
-          connected = false;
-          statusEl.textContent = 'Соединение потеряно.';
+        if (msg.winnerIdx === teamIdx) {
+          btn.disabled = true;
+          btn.classList.add('winner');
+          btn.textContent = 'ВЫ ПЕРВЫЕ!';
+          statusEl.textContent = 'Отвечайте!';
+          hintEl.textContent = 'Ведущий видит вашу команду';
+        } else if (msg.winnerIdx !== null && msg.winnerIdx !== undefined) {
           btn.disabled = true;
           btn.classList.add('locked');
-          showError('Ведущий закрыл вкладку или прервалась связь.');
-        });
-      });
+          btn.textContent = 'ЗАНЯТО';
+          statusEl.textContent = 'Другая команда нажала быстрее';
+          hintEl.textContent = 'Ждите следующего вопроса';
+        } else if (msg.armed) {
+          btn.disabled = false;
+          btn.textContent = 'ЖМИ!';
+          statusEl.textContent = 'Вопрос открыт!';
+          hintEl.textContent = 'Нажмите кнопку как можно быстрее';
+        } else {
+          btn.disabled = true;
+          btn.classList.add('locked');
+          btn.textContent = 'ЖДИТЕ';
+          statusEl.textContent = 'Пауза';
+          hintEl.textContent = 'Ожидание открытия вопроса...';
+        }
+      }
+
+      function connect() {
+        if (source) {
+          try { source.close(); } catch (e) {}
+          source = null;
+        }
+        if (channel) {
+          try { channel.close(); } catch (e) {}
+          channel = null;
+        }
+        if (reconnectTimer) {
+          clearTimeout(reconnectTimer);
+          reconnectTimer = null;
+        }
+
+        statusEl.textContent = 'Подключение к ведущему...';
+        diagEl.textContent = '';
+
+        if (typeof BroadcastChannel !== 'undefined') {
+          channel = new BroadcastChannel('svoya_buzzer_' + room);
+          channel.onmessage = (ev) => applyStateMsg(ev.data);
+        }
+
+        if (typeof EventSource === 'undefined') {
+          statusEl.textContent = 'Ошибка соединения';
+          diagEl.textContent = 'Браузер не поддерживает EventSource (SSE)';
+          return;
+        }
+
+        const streamUrl = `${getBuzzerTopicName(room, relay)}/sse`;
+        const es = new EventSource(streamUrl);
+        source = es;
+
+        es.onopen = () => {
+          statusEl.textContent = 'Подключено к игре!';
+          diagEl.textContent = '';
+          publishBuzzerMessage({ type: 'join', teamIdx }, room, relay);
+        };
+
+        es.onmessage = (ev) => {
+          try {
+            const outer = JSON.parse(ev.data);
+            if (outer && outer.event && outer.event !== 'message') return;
+            const payload = outer && typeof outer.message === 'string' ? JSON.parse(outer.message) : outer;
+            applyStateMsg(payload);
+          } catch (e) {}
+        };
+
+        es.onerror = () => {
+          statusEl.textContent = 'Ошибка соединения';
+          diagEl.textContent = `SSE релей недоступен (${relay}). Нажмите «Переподключиться».`;
+          try { es.close(); } catch (e) {}
+          source = null;
+          reconnectTimer = setTimeout(connect, 4000);
+        };
+      }
+
+      buzzerClientState = { connect };
 
       btn.onclick = () => {
-        if (hostConn && hostConn.open && !btn.disabled) {
-          hostConn.send({ type: 'buzz', teamIdx });
-        }
+        if (btn.disabled) return;
+        btn.disabled = true;
+        btn.classList.add('locked');
+        btn.textContent = 'ОТПРАВКА...';
+        publishBuzzerMessage({ type: 'buzz', teamIdx, epoch: currentEpoch }, room, relay);
       };
+
+      connect();
       return true;
     }
 
@@ -4066,6 +4168,7 @@
       _origOpenQuestionModal(tIdx, qIdx, subIdx);
       const qObj = state.topics[tIdx]?.questions[qIdx];
       const isWaitingSub = hasSubtopics(qObj) && (subIdx === null);
+      buzzerEpoch += 1;
       buzzerWinnerIdx = null;
       buzzerArmed = !isWaitingSub;
       broadcastBuzzerState();
