@@ -1078,12 +1078,16 @@
       inset: 0;
       width: 100vw;
       height: 100dvh;
+      min-height: 100vh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       z-index: 2500;
       display: none;
       flex-direction: column;
-      justify-content: space-between;
-      padding: 20px;
-      gap: 16px;
+      justify-content: flex-start;
+      padding: max(12px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+      gap: 12px;
       background: linear-gradient(180deg, #1c2541 0%, #0b132b 100%);
     }
 
@@ -1100,8 +1104,8 @@
     }
 
     .buzzer-big-btn {
-      flex: 1;
-      min-height: 220px;
+      flex: 1 0 auto;
+      min-height: clamp(150px, 28vh, 260px);
       border-radius: 24px;
       font-size: 1.85rem;
       font-weight: 900;
@@ -1128,6 +1132,35 @@
       cursor: not-allowed;
       transform: none;
       filter: grayscale(0.25);
+    }
+
+    .buzzer-connection-panel {
+      width: min(94vw, 560px);
+      margin: 10px auto 18px;
+      padding: 14px;
+      background: #1c2541;
+      border: 1px solid #5bc0be;
+      border-radius: 12px;
+      display: grid;
+      gap: 10px;
+      text-align: left;
+      flex: 0 0 auto;
+    }
+
+    .buzzer-connection-panel textarea {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      min-height: 116px;
+      resize: vertical;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      white-space: pre-wrap;
+      -webkit-user-select: text;
+      user-select: text;
     }
 
     .buzzer-status-box {
@@ -1591,7 +1624,7 @@
     <div class="buzzer-status-box" id="mbStatusBox">
       Готов к нажатию. Нажмите кнопку первым, чтобы занять очередь!
     </div>
-    <div style="width:min(94vw,560px);margin:10px auto;padding:12px;background:#1c2541;border:1px solid #5bc0be;border-radius:12px;display:grid;gap:8px;text-align:left;">
+    <div class="buzzer-connection-panel" id="buzzerConnectionPanel">
       <strong style="color:#ffd166">🔗 Подключение напрямую без relay</strong>
       <span style="font-size:.82rem;color:#adb5bd">Вставьте код ведущего, создайте ответ и отправьте его ведущему.</span>
       <textarea id="rtcPhoneOffer" class="form-control" rows="3" placeholder="Вставьте код ведущего"></textarea>
