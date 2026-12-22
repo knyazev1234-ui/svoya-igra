@@ -1,0 +1,833 @@
+
+let state = {
+  meta: safeJsonParse('svoya_v4_meta', DEFAULT_GAME_META),
+  teams: safeJsonParse('svoya_v4_teams', DEFAULT_TEAMS),
+  topics: safeJsonParse('svoya_v4_topics', null) || FULL_TOPICS_DATA.map(t => ({
+    ...t,
+    questions: t.questions.map(q => ({
+      ...q,
+      options: q.options ? [...q.options] : undefined,
+      subtopics: q.subtopics ? q.subtopics.map(s => ({ ...s, options: s.options ? [...s.options] : [] })) : undefined
+    }))
+  }))
+};
+
+if (!Array.isArray(state.teams) || state.teams.length === 0) {
+  state.teams = DEFAULT_TEAMS.map(t => ({ ...t }));
+} else if (state.teams.length > 12) {
+  state.teams = state.teams.slice(0, 12);
+}
+
+let currentCell = null;
+let activeModalCard = null;
+let optionsUsedInCurrentQuestion = false;
+let manualVerdictTeamIdx = null;
+let edTopicIdx = 0;
+let edQuestionIdx = 0;
+let edSubtopicIdx = 0;
+let saveStateTimer = null;
+let qrRenderTimer = null;
+
+function isQuestionReadyForBuzz() {
+  if (!currentCell) return false;
+  const topic = state.topics[currentCell.tIdx];
+  if (!topic) return false;
+  const qObj = topic.questions[currentCell.qIdx];
+  if (!qObj) return false;
+  if (hasSubtopics(qObj)) {
+    return typeof currentCell.subIdx === 'number' && currentCell.subIdx >= 0 && currentCell.subIdx < qObj.subtopics.length;
+  }
+  return true;
+}
+
+function getCurrentQuestionMetaLabel() {
+  if (!currentCell) return '';
+  const topic = state.topics[currentCell.tIdx];
+  if (!topic) return '';
+  const qObj = topic.questions[currentCell.qIdx];
+  if (!qObj) return '';
+  if (hasSubtopics(qObj) && typeof currentCell.subIdx === 'number' && qObj.subtopics[currentCell.subIdx]) {
+    return `${topic.title} • ${qObj.subtopics[currentCell.subIdx].name} (${qObj.points})`;
+  }
+  return `${topic.title} (${qObj.points})`;
+}
+
+function initGameHeaderMeta() {
+  const titleInp = document.getElementById('gameTitleInput');
+  const subInp = document.getElementById('gameSubtitleInput');
+  if (titleInp && state.meta && typeof state.meta.title === 'string') {
+    titleInp.value = state.meta.title;
+    document.title = state.meta.title || 'Своя Игра';
+  }
+  if (subInp && state.meta && typeof state.meta.subtitle === 'string') {
+    subInp.value = state.meta.subtitle;
+  }
+}
+
+function updateGameHeaderMeta() {
+  const titleVal = document.getElementById('gameTitleInput')?.value ?? '';
+  const subVal = document.getElementById('gameSubtitleInput')?.value ?? '';
+  state.meta = { title: titleVal, subtitle: subVal };
+  document.title = titleVal.trim() || 'Своя Игра';
+  saveState();
+}
+
+function toggleHeaderControls() {
+  const panel = document.getElementById('headerControlsPanel');
+  const btn = document.getElementById('btnToggleControls');
+  if (!panel || !btn) return;
+  const isCollapsed = panel.classList.toggle('collapsed');
+  btn.textContent = isCollapsed ? '⚙️ Меню ◀' : '⚙️ Скрыть ▶';
+}
+
+function flushSaveState() {
+  try {
+    localStorage.setItem('svoya_v4_meta', JSON.stringify(state.meta));
+    localStorage.setItem('svoya_v4_teams', JSON.stringify(state.teams));
+    localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics));
+  } catch (e) {}
+}
+
+function saveState(immediate = false) {
+  if (immediate) {
+    if (saveStateTimer) {
+      clearTimeout(saveStateTimer);
+      saveStateTimer = null;
+    }
+    flushSaveState();
+    return;
+  }
+  if (saveStateTimer) clearTimeout(saveStateTimer);
+  saveStateTimer = setTimeout(() => {
+    saveStateTimer = null;
+    flushSaveState();
+  }, 150);
+}
+
+function hasSubtopics(qObj) {
+  return Array.isArray(qObj.subtopics) && qObj.subtopics.length > 0;
+}
+
+function getActiveCardData(qObj, subIdx) {
+  if (hasSubtopics(qObj)) {
+    const safeIdx = Math.min(Math.max(0, subIdx || 0), qObj.subtopics.length - 1);
+    return qObj.subtopics[safeIdx];
+  }
+  return qObj;
+}
+
+function isLightColor(hex) {
+  if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex)) return false;
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) > 0.45;
+}
+
+function darkenHex(hex, factor = 0.62) {
+  if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex)) return '#1c2541';
+  const r = Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(1, 3), 16) * factor)));
+  const g = Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(3, 5), 16) * factor)));
+  const b = Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(5, 7), 16) * factor)));
+  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+}
+
+function applyCustomCardStyle(card, team) {
+  if (team.color && /^#[0-9a-fA-F]{6}$/.test(team.color)) {
+    const dark = darkenHex(team.color, 0.58);
+    card.style.background = `linear-gradient(135deg, ${team.color}, ${dark})`;
+    card.style.color = isLightColor(team.color) ? '#111111' : '#ffffff';
+  }
+}
+
+function changeTeamColor(idx, newColor) {
+  if (!state.teams[idx]) return;
+  state.teams[idx].color = newColor;
+  saveState(true);
+  syncTeamsRosterToPeers();
+  const cards = document.querySelectorAll('#scoreboard .team-card');
+  if (cards[idx]) {
+    applyCustomCardStyle(cards[idx], state.teams[idx]);
+  }
+}
+
+function makeTeamSlot(idx) {
+  const preset = TEAM_PRESETS[idx % TEAM_PRESETS.length];
+  return {
+    id: idx,
+    name: preset.name,
+    score: 0,
+    colorClass: preset.colorClass,
+    color: preset.color
+  };
+}
+
+function setTeamCount(rawCount) {
+  const parsed = parseInt(rawCount, 10);
+  if (isNaN(parsed)) return;
+  const count = Math.min(12, Math.max(1, parsed));
+
+  if (count > state.teams.length) {
+    for (let i = state.teams.length; i < count; i++) {
+      state.teams.push(makeTeamSlot(i));
+    }
+  } else if (count < state.teams.length) {
+    state.teams = state.teams.slice(0, count);
+  }
+  state.teams.forEach((t, idx) => { t.id = idx; });
+  saveState(true);
+  syncTeamsRosterToPeers();
+  renderScoreboard();
+  if (document.getElementById('qrBuzzerModal')?.classList.contains('active')) {
+    renderQrBuzzerModal();
+  }
+}
+
+function addTeam() {
+  if (state.teams.length >= 12) return;
+  state.teams.push(makeTeamSlot(state.teams.length));
+  saveState(true);
+  syncTeamsRosterToPeers();
+  renderScoreboard();
+  if (document.getElementById('qrBuzzerModal')?.classList.contains('active')) {
+    renderQrBuzzerModal();
+  }
+}
+
+function renderTeamCountControls() {
+  const pillsWrap = document.getElementById('teamCountPills');
+  if (!pillsWrap) return;
+
+  const currentCount = state.teams.length;
+  const frag = document.createDocumentFragment();
+
+  for (let n = 1; n <= 12; n++) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `team-count-btn ${currentCount === n ? 'active' : ''}`;
+    btn.textContent = String(n);
+    btn.onclick = () => setTeamCount(n);
+    frag.appendChild(btn);
+  }
+  pillsWrap.replaceChildren(frag);
+}
+
+function renderScoreboard() {
+  renderTeamCountControls();
+  const container = document.getElementById('scoreboard');
+  const frag = document.createDocumentFragment();
+
+  state.teams.slice(0, 12).forEach((team, idx) => {
+    const preset = TEAM_PRESETS[idx % TEAM_PRESETS.length];
+    const currentColor = team.color || (preset ? preset.color : '#263359');
+    const card = document.createElement('div');
+    card.className = `team-card ${team.colorClass || ''}`;
+    applyCustomCardStyle(card, { ...team, color: currentColor });
+
+    const picker = document.createElement('input');
+    picker.type = 'color';
+    picker.className = 'team-color-picker';
+    picker.value = currentColor;
+    picker.title = 'Выбрать цвет команды';
+    picker.onchange = (e) => changeTeamColor(idx, e.target.value);
+
+    ensureTeamCardFields(team);
+
+    const nameInp = document.createElement('input');
+    nameInp.className = 'team-name';
+    nameInp.value = team.name;
+    nameInp.onchange = (e) => renameTeam(idx, e.target.value);
+
+    const cardCost = getNextCardCost(team);
+    const takeCardBtn = document.createElement('button');
+    takeCardBtn.type = 'button';
+    takeCardBtn.className = 'btn-take-card';
+    takeCardBtn.textContent = cardCost === 0
+      ? '🃏 Взять карточку (Бесплатно)'
+      : `🃏 Взять карточку (-${cardCost})`;
+    takeCardBtn.onclick = () => drawCardForTeam(idx);
+
+    const statusesDiv = document.createElement('div');
+    statusesDiv.className = 'team-statuses';
+    if (team.jailTurns > 0) {
+      const sp = document.createElement('span');
+      sp.className = 'team-status-pill jail';
+      sp.textContent = `🔒 Тюрьма: ${team.jailTurns} х.`;
+      statusesDiv.appendChild(sp);
+    }
+    if (team.immunityActive) {
+      const sp = document.createElement('span');
+      sp.className = 'team-status-pill immunity';
+      sp.textContent = '🛡 Иммунитет';
+      statusesDiv.appendChild(sp);
+    }
+    if (activeRent && activeRent.ownerIdx === idx) {
+      const tTitle = state.topics[activeRent.topicIdx]?.title || 'Тема';
+      const sp = document.createElement('span');
+      sp.className = 'team-status-pill rent';
+      sp.textContent = `🏠 Аренда: ${tTitle}`;
+      statusesDiv.appendChild(sp);
+    }
+    if (team.nextCardCostMult === 3) {
+      const sp = document.createElement('span');
+      sp.className = 'team-status-pill triple';
+      sp.textContent = '⚠️ След. карта ×3';
+      statusesDiv.appendChild(sp);
+    }
+    if (team.freeCardAvailable) {
+      const sp = document.createElement('span');
+      sp.className = 'team-status-pill free';
+      sp.textContent = '🎁 Бесплатная карта';
+      statusesDiv.appendChild(sp);
+    }
+
+    const scoreDiv = document.createElement('div');
+    scoreDiv.className = 'team-score';
+    scoreDiv.textContent = String(team.score);
+
+    const actionsDiv = document.createElement('div');
+    actionsDiv.className = 'team-actions';
+
+    const minusBtn = document.createElement('button');
+    minusBtn.textContent = '-100';
+    minusBtn.onclick = () => changeScore(idx, -100);
+
+    const plusBtn = document.createElement('button');
+    plusBtn.textContent = '+100';
+    plusBtn.onclick = () => changeScore(idx, 100);
+
+    actionsDiv.append(minusBtn, plusBtn);
+
+    const invDiv = document.createElement('div');
+    invDiv.className = 'team-inventory';
+    (team.cards || []).forEach((cObj, cIdx) => {
+      const cBtn = document.createElement('button');
+      cBtn.type = 'button';
+      cBtn.className = 'inv-card-btn';
+      cBtn.textContent = cObj.shortTitle || cObj.title;
+      cBtn.title = cObj.desc;
+      cBtn.onclick = () => useInventoryCard(idx, cIdx);
+      invDiv.appendChild(cBtn);
+    });
+
+    card.append(picker, nameInp, takeCardBtn, statusesDiv, scoreDiv, actionsDiv, invDiv);
+    frag.appendChild(card);
+  });
+
+  container.replaceChildren(frag);
+  highlightFirstTeamCard();
+}
+
+function updateTeamScoreDom(idx, score) {
+  const cards = document.querySelectorAll('#scoreboard .team-card');
+  if (cards[idx]) {
+    const scoreEl = cards[idx].querySelector('.team-score');
+    if (scoreEl) scoreEl.textContent = String(score);
+  }
+}
+
+function renderBoard() {
+  const table = document.getElementById('boardTable');
+  const tbody = document.createElement('tbody');
+
+  state.topics.forEach((topic, tIdx) => {
+    const tr = document.createElement('tr');
+    const tdTopic = document.createElement('td');
+    tdTopic.className = 'topic-cell';
+    tdTopic.textContent = topic.title;
+
+    const subSpan = document.createElement('span');
+    subSpan.className = 'topic-sub';
+    subSpan.textContent = topic.sub || '';
+    tdTopic.appendChild(subSpan);
+    tr.appendChild(tdTopic);
+
+    topic.questions.forEach((qObj, qIdx) => {
+      const td = document.createElement('td');
+
+      if (hasSubtopics(qObj) && qObj.subtopicDisplay === 'board') {
+        const allSubsPlayed = qObj.subtopics.every(s => Boolean(s.played));
+        if (allSubsPlayed && !qObj.played) qObj.played = true;
+        const box = document.createElement('div');
+        box.className = `board-sub-cell ${qObj.played || allSubsPlayed ? 'played' : ''}`;
+
+        qObj.subtopics.forEach((subItem, sIdx) => {
+          const partBtn = document.createElement('button');
+          partBtn.type = 'button';
+          partBtn.className = `board-split-part ${subItem.played ? 'played' : ''}`;
+          const subLabel = subItem.name || `Подт. ${sIdx + 1}`;
+          partBtn.title = `${qObj.points} — ${subLabel}`;
+
+          const ptsSpan = document.createElement('span');
+          ptsSpan.className = 'board-split-pts';
+          ptsSpan.textContent = String(qObj.points);
+
+          const lblSpan = document.createElement('span');
+          lblSpan.className = 'board-split-label';
+          lblSpan.textContent = subLabel;
+
+          partBtn.append(ptsSpan, lblSpan);
+          partBtn.onclick = (e) => {
+            e.stopPropagation();
+            openQuestionModal(tIdx, qIdx, sIdx);
+          };
+          box.appendChild(partBtn);
+        });
+
+        td.appendChild(box);
+      } else {
+        const btn = document.createElement('button');
+        btn.className = `q-btn ${qObj.played ? 'played' : ''}`;
+        btn.textContent = String(qObj.points);
+
+        if (hasSubtopics(qObj)) {
+          const badge = document.createElement('span');
+          badge.className = 'q-sub-badge';
+          badge.textContent = `${qObj.subtopics.length} подт.`;
+          btn.appendChild(badge);
+        }
+
+        btn.onclick = () => {
+          const initialSubIdx = hasSubtopics(qObj) ? null : 0;
+          openQuestionModal(tIdx, qIdx, initialSubIdx);
+        };
+        td.appendChild(btn);
+      }
+
+      tr.appendChild(td);
+    });
+
+    tbody.appendChild(tr);
+  });
+
+  table.replaceChildren(tbody);
+}
+
+function renameTeam(idx, newName) {
+  state.teams[idx].name = newName;
+  saveState(true);
+  syncTeamsRosterToPeers();
+}
+
+function changeScore(idx, delta) {
+  if (!state.teams[idx]) return;
+  state.teams[idx].score += delta;
+  saveState();
+  updateTeamScoreDom(idx, state.teams[idx].score);
+}
+
+function getActiveAnsweringTeamIdx() {
+  if (buzzerState && buzzerState.presses && buzzerState.presses.length > 0) {
+    return buzzerState.presses[0].teamIdx;
+  }
+  if (typeof manualVerdictTeamIdx === 'number' && state.teams[manualVerdictTeamIdx]) {
+    return manualVerdictTeamIdx;
+  }
+  const wrongSet = new Set(Array.isArray(buzzerState?.wrongTeams) ? buzzerState.wrongTeams : []);
+  const firstEligible = state.teams.findIndex((_, idx) => !wrongSet.has(idx));
+  if (firstEligible !== -1) return firstEligible;
+  return state.teams.length > 0 ? 0 : null;
+}
+
+function onManualVerdictTeamChange(val) {
+  const parsed = parseInt(val, 10);
+  manualVerdictTeamIdx = isNaN(parsed) ? null : parsed;
+  updateVerdictPanelUI();
+}
+
+function updateVerdictPanelUI() {
+  const panel = document.getElementById('mVerdictPanel');
+  if (!panel || !currentCell) return;
+
+  const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
+  const basePts = Number(qObj.points) || 0;
+  const winPts = optionsUsedInCurrentQuestion ? Math.round(basePts / 2) : basePts;
+  const losePts = basePts;
+
+  const statusEl = document.getElementById('mFirstTeamStatus');
+  const selectEl = document.getElementById('mVerdictTeamSelect');
+  const btnOk = document.getElementById('btnVerdictCorrect');
+  const btnBad = document.getElementById('btnVerdictWrong');
+
+  const hasBuzzerWinner = buzzerState && buzzerState.presses && buzzerState.presses.length > 0;
+  const wrongList = Array.isArray(buzzerState?.wrongTeams) ? buzzerState.wrongTeams : [];
+  const activeIdx = getActiveAnsweringTeamIdx();
+
+  if (selectEl) {
+    selectEl.innerHTML = '';
+    state.teams.forEach((t, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = wrongList.includes(idx) ? `${t.name} (ошибка)` : t.name;
+      if (idx === activeIdx) opt.selected = true;
+      selectEl.appendChild(opt);
+    });
+  }
+
+  const activeTeam = activeIdx !== null ? state.teams[activeIdx] : null;
+  const teamLabel = activeTeam ? activeTeam.name : 'Команда';
+
+  if (statusEl) {
+    if (hasBuzzerWinner) {
+      const first = buzzerState.presses[0];
+      const who = first.playerName ? `${first.teamName} (${first.playerName})` : first.teamName;
+      const placeLabel = first.order > 1 ? `Отвечает (нажала #${first.order})` : 'Первой нажала';
+      const queueTail = buzzerState.presses.length > 1
+        ? ` <span style="color:var(--text-muted); font-size:0.82rem;">• Далее в очереди: ${buzzerState.presses.slice(1).map(p => p.teamName).join(' → ')}</span>`
+        : '';
+      statusEl.innerHTML = `🏆 ${placeLabel}: <span style="color:#06d6a0;">${escapeBuzzerText(who)}</span>` +
+        (optionsUsedInCurrentQuestion ? ` <span style="color:#ffd166; font-size:0.82rem;">(с вариантами — ½ очков)</span>` : '') +
+        queueTail;
+    } else if (wrongList.length > 0) {
+      statusEl.innerHTML = `⏳ Ожидание нажатия от остальных команд...` +
+        (optionsUsedInCurrentQuestion ? ` <span style="color:#ffd166; font-size:0.82rem;">(с вариантами — ½ очков)</span>` : '');
+    } else {
+      statusEl.innerHTML = `⏳ Ожидание нажатия кнопки командой...` +
+        (optionsUsedInCurrentQuestion ? ` <span style="color:#ffd166; font-size:0.82rem;">(с вариантами — ½ очков)</span>` : '');
+    }
+  }
+
+  if (btnOk) {
+    btnOk.textContent = `✅ Верно: ${teamLabel} (+${winPts})`;
+    btnOk.disabled = !activeTeam;
+  }
+  if (btnBad) {
+    btnBad.textContent = `❌ Неверно: ${teamLabel} (-${losePts})`;
+    btnBad.disabled = !activeTeam;
+  }
+}
+
+function advanceQueueAfterWrongAnswer(wrongTeamIdx) {
+  if (!buzzerState) return;
+  if (!Array.isArray(buzzerState.wrongTeams)) buzzerState.wrongTeams = [];
+  if (!buzzerState.wrongTeams.includes(wrongTeamIdx)) {
+    buzzerState.wrongTeams.push(wrongTeamIdx);
+  }
+  if (Array.isArray(buzzerState.presses)) {
+    buzzerState.presses = buzzerState.presses.filter(p => p.teamIdx !== wrongTeamIdx);
+  }
+  manualVerdictTeamIdx = null;
+  saveBuzzerState(true);
+}
+
+function judgeCurrentTeamAnswer(isCorrect) {
+  if (!currentCell) return;
+  const activeIdx = getActiveAnsweringTeamIdx();
+  if (activeIdx === null || !state.teams[activeIdx]) return;
+
+  const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
+  const basePts = Number(qObj.points) || 0;
+  const winPts = optionsUsedInCurrentQuestion ? Math.round(basePts / 2) : basePts;
+  const delta = isCorrect ? winPts : -basePts;
+  const teamName = state.teams[activeIdx].name;
+
+  const qTopicIdx = currentCell.tIdx;
+  const isRentedByOther = activeRent && activeRent.topicIdx === qTopicIdx && activeRent.ownerIdx !== activeIdx;
+  if (isRentedByOther) {
+    const half = Math.round(delta / 2);
+    if (isCorrect) {
+      applyScoreDeltaWithRules(activeIdx, half);
+      applyScoreDeltaWithRules(activeRent.ownerIdx, half, { ignoreJailHalf: true });
+    } else {
+      applyScoreDeltaWithRules(activeIdx, half);
+    }
+  } else {
+    applyScoreDeltaWithRules(activeIdx, delta);
+  }
+
+  const fbEl = document.getElementById('mFeedback');
+  if (isCorrect) {
+    if (fbEl) {
+      fbEl.textContent = `✅ Верно! Команда «${teamName}» получает +${winPts} очков` +
+        (optionsUsedInCurrentQuestion ? ' (половина за подсказку с вариантами)!' : '!');
+      fbEl.className = 'feedback-banner feedback-ok';
+      fbEl.style.display = 'block';
+    }
+    revealAnswer();
+  } else {
+    advanceQueueAfterWrongAnswer(activeIdx);
+    const nextIdx = buzzerState.presses.length > 0 ? buzzerState.presses[0].teamIdx : null;
+    const nextTeamName = (nextIdx !== null && state.teams[nextIdx]) ? state.teams[nextIdx].name : null;
+
+    if (fbEl) {
+      fbEl.textContent = nextTeamName
+        ? `❌ Неверно! У команды «${teamName}» списано ${basePts} очков. Следующей отвечает команда «${nextTeamName}»!`
+        : `❌ Неверно! У команды «${teamName}» списано ${basePts} очков. Очередь пуста — другие команды могут нажать кнопку!`;
+      fbEl.className = 'feedback-banner feedback-bad';
+      fbEl.style.display = 'block';
+    }
+  }
+}
+
+function openQuestionModal(tIdx, qIdx, subIdx = null) {
+  const topic = state.topics[tIdx];
+  const qObj = topic.questions[qIdx];
+  const hasSubs = hasSubtopics(qObj);
+
+  const isSubSelected = !hasSubs || (typeof subIdx === 'number' && subIdx >= 0 && subIdx < qObj.subtopics.length);
+  currentCell = { tIdx, qIdx, subIdx: isSubSelected ? (subIdx || 0) : null };
+  optionsUsedInCurrentQuestion = false;
+  manualVerdictTeamIdx = null;
+
+  answerShown = false;
+  resetBuzzerRound(true);
+
+  document.getElementById('mPoints').textContent = `${qObj.points} очков`;
+
+  const gateEl = document.getElementById('mSubtopicGate');
+  const gateBtns = document.getElementById('mGateButtons');
+  const subBarEl = document.getElementById('mSubSubjects');
+  const qBodyEl = document.getElementById('mQuestionBody');
+  const qActionsEl = document.getElementById('mQuestionActionBtns');
+  const awardPanel = document.getElementById('mAwardPanel');
+
+  awardPanel.style.display = 'none';
+  document.getElementById('mAwardVal').textContent = qObj.points;
+  const awardBtns = document.getElementById('mAwardButtons');
+  awardBtns.innerHTML = '';
+  state.teams.forEach((team, idx) => {
+    const wrap = document.createElement('div');
+    wrap.style.display = 'flex';
+    wrap.style.flexDirection = 'column';
+    wrap.style.gap = '4px';
+
+    const plusBtn = document.createElement('button');
+    plusBtn.className = `award-btn ${team.colorClass}`;
+    plusBtn.textContent = `+${qObj.points} ${team.name}`;
+    plusBtn.onclick = () => changeScore(idx, qObj.points);
+
+    const minusBtn = document.createElement('button');
+    minusBtn.className = 'award-btn btn-secondary';
+    minusBtn.textContent = `-${qObj.points}`;
+    minusBtn.onclick = () => changeScore(idx, -qObj.points);
+
+    wrap.append(plusBtn, minusBtn);
+    awardBtns.appendChild(wrap);
+  });
+
+  if (hasSubs && !isSubSelected) {
+    document.getElementById('mTopic').textContent = `${topic.title} — Выбор подтемы`;
+    gateEl.style.display = 'flex';
+    subBarEl.style.display = 'none';
+    qBodyEl.style.display = 'none';
+    qActionsEl.style.display = 'none';
+
+    gateBtns.innerHTML = '';
+    qObj.subtopics.forEach((subItem, i) => {
+      const pill = document.createElement('button');
+      pill.className = 'sub-pill';
+      pill.textContent = subItem.name || `Подтема ${i + 1}`;
+      pill.onclick = () => openQuestionModal(tIdx, qIdx, i);
+      gateBtns.appendChild(pill);
+    });
+
+    document.getElementById('questionModal').classList.add('active');
+    return;
+  }
+
+  gateEl.style.display = 'none';
+  qBodyEl.style.display = 'flex';
+  qActionsEl.style.display = 'flex';
+
+  const safeSubIdx = hasSubs ? currentCell.subIdx : 0;
+  const card = getActiveCardData(qObj, safeSubIdx);
+  activeModalCard = card;
+
+  document.getElementById('mTopic').textContent = hasSubs
+    ? `${topic.title} — ${card.name}`
+    : topic.title;
+  document.getElementById('mQuestion').textContent = (card.q || '').replace(/\\n/g, '\n');
+
+  if (hasSubs) {
+    subBarEl.innerHTML = '<span style="font-size:0.82rem; color:var(--text-muted); margin-right:4px;">Подтема:</span>';
+    qObj.subtopics.forEach((subItem, i) => {
+      const pill = document.createElement('span');
+      pill.className = `sub-pill ${i === safeSubIdx ? 'active' : ''}`;
+      pill.style.padding = '5px 13px';
+      pill.style.fontSize = '0.88rem';
+      pill.textContent = subItem.name || `Подтема ${i + 1}`;
+      pill.onclick = () => openQuestionModal(tIdx, qIdx, i);
+      subBarEl.appendChild(pill);
+    });
+    subBarEl.style.display = 'flex';
+  } else {
+    subBarEl.style.display = 'none';
+  }
+
+  const mediaEl = document.getElementById('mMedia');
+  mediaEl.innerHTML = '';
+  mediaEl.style.display = 'none';
+  if (card.image) {
+    const stage = document.createElement('div');
+    stage.className = 'media-stage';
+
+    const img = document.createElement('img');
+    img.id = 'mQuestionPhoto';
+    img.className = 'question-photo';
+    img.src = card.image;
+    img.alt = 'Картинка к вопросу';
+    stage.appendChild(img);
+
+    if (card.maskImage) {
+      const maskImg = document.createElement('img');
+      maskImg.id = 'mMaskOverlay';
+      maskImg.className = 'question-mask-overlay';
+      maskImg.src = card.maskImage;
+      maskImg.alt = 'Маска';
+      stage.appendChild(maskImg);
+    }
+
+    mediaEl.appendChild(stage);
+    mediaEl.style.display = 'block';
+  }
+  if (card.audio) {
+    const aud = document.createElement('audio');
+    aud.controls = true;
+    aud.src = card.audio;
+    aud.style.cssText = 'margin-top:8px; width:100%;';
+    mediaEl.appendChild(aud);
+    mediaEl.style.display = 'block';
+  }
+
+  const fbEl = document.getElementById('mFeedback');
+  fbEl.style.display = 'none';
+  fbEl.className = 'feedback-banner';
+
+  const optEl = document.getElementById('mOptions');
+  const btnOpt = document.getElementById('btnShowOptions');
+  optEl.style.display = 'none';
+  optEl.innerHTML = '';
+  if (btnOpt) {
+    btnOpt.textContent = 'Варианты (½ очков)';
+  }
+  if (card.options && card.options.length > 0) {
+    btnOpt.style.display = 'inline-block';
+    card.options.forEach((optText, oIdx) => {
+      const div = document.createElement('div');
+      div.className = 'option-item';
+      div.textContent = optText;
+      div.onclick = () => {
+        optionsUsedInCurrentQuestion = true;
+        updateVerdictPanelUI();
+        const isRight = typeof card.correctIdx === 'number' && oIdx === card.correctIdx;
+        div.classList.add(isRight ? 'correct' : 'wrong');
+        judgeCurrentTeamAnswer(isRight);
+      };
+      optEl.appendChild(div);
+    });
+  } else {
+    btnOpt.style.display = 'none';
+  }
+
+  const ansEl = document.getElementById('mAnswer');
+  ansEl.style.display = 'none';
+  ansEl.textContent = `Ответ: ${card.a || ''}`;
+
+  updateVerdictPanelUI();
+  document.getElementById('questionModal').classList.add('active');
+}
+
+function editCurrentQuestionFromModal() {
+  if (!currentCell) return;
+  edTopicIdx = currentCell.tIdx;
+  edQuestionIdx = currentCell.qIdx;
+  edSubtopicIdx = typeof currentCell.subIdx === 'number' ? currentCell.subIdx : 0;
+  closeQuestionModal(false);
+  openVisualEditor();
+}
+
+function toggleOptions() {
+  const optEl = document.getElementById('mOptions');
+  const willShow = optEl.style.display === 'none';
+  optEl.style.display = willShow ? 'grid' : 'none';
+  if (willShow) {
+    optionsUsedInCurrentQuestion = true;
+    updateVerdictPanelUI();
+  }
+}
+
+function revealAnswer() {
+  answerShown = true;
+  closeBuzzing();
+  document.getElementById('mAnswer').style.display = 'block';
+  const maskEl = document.getElementById('mMaskOverlay');
+  if (maskEl) maskEl.classList.add('revealed');
+  if (activeModalCard && activeModalCard.answerImage) {
+    const mediaEl = document.getElementById('mMedia');
+    let photoEl = document.getElementById('mQuestionPhoto');
+    if (!photoEl && mediaEl) {
+      const stage = document.createElement('div');
+      stage.className = 'media-stage';
+      photoEl = document.createElement('img');
+      photoEl.id = 'mQuestionPhoto';
+      photoEl.className = 'question-photo';
+      stage.appendChild(photoEl);
+      mediaEl.prepend(stage);
+      mediaEl.style.display = 'block';
+    }
+    if (photoEl) {
+      photoEl.src = activeModalCard.answerImage;
+    }
+  }
+}
+
+function toggleAwardPanel() {
+  const p = document.getElementById('mAwardPanel');
+  p.style.display = p.style.display === 'none' ? 'flex' : 'none';
+}
+
+function closeQuestionModal(markPlayed) {
+  if (markPlayed && currentCell) {
+    const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
+    const isSplitOnBoard = hasSubtopics(qObj) && qObj.subtopicDisplay === 'board';
+    if (isSplitOnBoard && typeof currentCell.subIdx === 'number' && qObj.subtopics[currentCell.subIdx]) {
+      qObj.subtopics[currentCell.subIdx].played = true;
+      qObj.played = qObj.subtopics.every(s => Boolean(s.played));
+    } else {
+      qObj.played = true;
+    }
+    state.teams.forEach(t => {
+      if (t.jailTurns > 0) t.jailTurns -= 1;
+    });
+    saveState(true);
+    renderScoreboard();
+    renderBoard();
+  }
+  document.getElementById('questionModal').classList.remove('active');
+  currentCell = null;
+  optionsUsedInCurrentQuestion = false;
+  manualVerdictTeamIdx = null;
+  answerShown = false;
+  resetBuzzerRound(true);
+}
+
+function openScoreModal() {
+  const container = document.getElementById('manualScoreInputs');
+  container.innerHTML = '';
+  state.teams.forEach((team, idx) => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:10px;';
+    row.innerHTML = `
+      <span><strong>${team.name}</strong> (сейчас: ${team.score})</span>
+      <input type="number" id="deltaInput_${idx}" placeholder="+/- очки" style="width:120px; padding:6px; border-radius:6px; border:none;" />
+    `;
+    container.appendChild(row);
+  });
+  document.getElementById('scoreModal').classList.add('active');
+}
+
+function applyManualScores() {
+  let changed = false;
+  state.teams.forEach((team, idx) => {
+    const val = Number(document.getElementById(`deltaInput_${idx}`).value);
+    if (!isNaN(val) && val !== 0) {
+      team.score += val;
+      updateTeamScoreDom(idx, team.score);
+      changed = true;
+    }
+  });
+  if (changed) saveState(true);
+  closeModal('scoreModal');
+}
+
+
