@@ -412,6 +412,14 @@
       transform: translateY(-1px);
     }
 
+
+    .board-split-part.played {
+      background: rgba(11, 19, 43, 0.55);
+      border-color: transparent;
+      opacity: 0.35;
+      text-decoration: line-through;
+    }
+
     .board-split-pts {
       font-size: 0.92rem;
       font-weight: 800;
@@ -538,6 +546,73 @@
 
     .media-container {
       text-align: center;
+    }
+
+
+    .media-stage {
+      position: relative;
+      display: inline-block;
+      max-width: 100%;
+    }
+
+    .media-stage img.question-photo {
+      display: block;
+      max-width: 100%;
+      max-height: 290px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .media-stage img.question-mask-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: fill;
+      border-radius: 10px;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.45s ease;
+    }
+
+    .media-stage img.question-mask-overlay.revealed {
+      opacity: 0;
+    }
+
+    .mask-painter-modal {
+      z-index: 1500;
+    }
+
+    .mask-canvas-wrap {
+      position: relative;
+      display: inline-block;
+      margin: 0 auto;
+      background: #0b132b;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 2px solid rgba(91, 192, 190, 0.4);
+      max-width: 100%;
+      max-height: 55vh;
+    }
+
+    .mask-canvas-wrap img.mask-bg-photo {
+      display: block;
+      max-width: 100%;
+      max-height: 55vh;
+      width: auto;
+      height: auto;
+      user-select: none;
+      -webkit-user-select: none;
+      pointer-events: none;
+    }
+
+    .mask-canvas-wrap canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
     }
 
     .media-container img {
@@ -950,7 +1025,7 @@
 
     .buzzer-emoji-btn {
       flex: 1;
-      max-width: 110px;
+      max-width: 82px;
       height: 58px;
       border-radius: 16px;
       font-size: 1.85rem;
@@ -1313,18 +1388,32 @@
 
           <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
             <div class="form-group">
-              <label>Картинка (загрузить файл или вставить ссылку):</label>
+              <label>Картинка (файл или ссылка):</label>
               <div class="media-upload-row">
                 <input type="text" class="form-control" id="edImageUrl" placeholder="URL или загрузите файл..." oninput="saveCurrentCardEdits()" />
                 <label class="btn-primary" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; cursor:pointer; white-space:nowrap;">
                   📁 Выбрать фото
                   <input type="file" accept="image/*" style="display:none;" onchange="handleMediaUpload(event, 'image')" />
                 </label>
+                <button type="button" class="btn-gold" id="btnOpenMaskPainter" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; white-space:nowrap;" onclick="openMaskPainter()">
+                  🎭 Маска лица
+                </button>
               </div>
             </div>
 
             <div class="form-group">
-              <label>Аудио (загрузить MP3/WAV или вставить ссылку):</label>
+              <label>Фото при показе ответа:</label>
+              <div class="media-upload-row">
+                <input type="text" class="form-control" id="edAnswerImageUrl" placeholder="URL или загрузите фото ответа..." oninput="saveCurrentCardEdits()" />
+                <label class="btn-primary" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; cursor:pointer; white-space:nowrap;">
+                  📁 Фото ответа
+                  <input type="file" accept="image/*" style="display:none;" onchange="handleMediaUpload(event, 'answerImage')" />
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Аудио (MP3/WAV или ссылка):</label>
               <div class="media-upload-row">
                 <input type="text" class="form-control" id="edAudioUrl" placeholder="URL или загрузите MP3..." oninput="saveCurrentCardEdits()" />
                 <label class="btn-primary" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; cursor:pointer; white-space:nowrap;">
@@ -1340,6 +1429,37 @@
             <button class="btn-gold" onclick="closeModal('visualEditorModal')">Готово — вернуться к игре</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop mask-painter-modal" id="maskPainterModal">
+    <div class="modal-box" style="max-width: 780px;">
+      <div class="modal-header">
+        <strong style="font-size: 1.15rem; color: var(--accent-gold);">🎭 Закраска лица белым (маска для «Тёмной лошадки»)</strong>
+        <button class="btn-secondary" onclick="closeMaskPainter(false)">✕</button>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background: rgba(11,19,43,0.65); padding:10px 12px; border-radius:10px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <label for="maskBrushSize" style="font-size:0.85rem; color:var(--accent-cyan); font-weight:700;">Размер кисти:</label>
+          <input type="range" id="maskBrushSize" min="8" max="90" value="32" oninput="document.getElementById('maskBrushVal').textContent = this.value + 'px'" />
+          <span id="maskBrushVal" style="font-size:0.82rem; color:var(--accent-gold); font-weight:700;">32px</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" id="btnMaskEraser" onclick="toggleMaskEraser()">🧽 Ластик</button>
+          <button type="button" class="btn-danger" onclick="clearMaskCanvas()">Очистить маску</button>
+        </div>
+      </div>
+      <div class="mask-canvas-wrap" id="maskCanvasWrap">
+        <img id="maskBgPhoto" class="mask-bg-photo" alt="Фон для маски" />
+        <canvas id="maskPainterCanvas"></canvas>
+      </div>
+      <div style="font-size:0.82rem; color:var(--text-muted); text-align:center;">
+        Закрасьте белым лицо персонажа. На экране вопроса оно будет скрыто белой маской и плавно откроется при верном ответе или по кнопке «Ответ».
+      </div>
+      <div class="modal-footer" style="justify-content:flex-end;">
+        <button type="button" class="btn-secondary" onclick="closeMaskPainter(false)">Отмена</button>
+        <button type="button" class="btn-gold" onclick="closeMaskPainter(true)">Сохранить маску</button>
       </div>
     </div>
   </div>
@@ -1401,9 +1521,10 @@
     </button>
 
     <div class="buzzer-reactions-row" id="mbReactionsRow">
-      <button type="button" class="buzzer-emoji-btn" data-emoji="🔥" aria-label="Огонь">🔥</button>
+      <button type="button" class="buzzer-emoji-btn" data-emoji="💩" aria-label="Какашка">💩</button>
       <button type="button" class="buzzer-emoji-btn" data-emoji="😂" aria-label="Смех">😂</button>
-      <button type="button" class="buzzer-emoji-btn" data-emoji="👏" aria-label="Аплодисменты">👏</button>
+      <button type="button" class="buzzer-emoji-btn" data-emoji="🔥" aria-label="Огонь">🔥</button>
+      <button type="button" class="buzzer-emoji-btn" data-emoji="❄️" aria-label="Снежинка">❄️</button>
     </div>
 
     <div class="buzzer-status-box" id="mbStatusBox">
@@ -1742,6 +1863,7 @@
     }
 
     let currentCell = null;
+    let activeModalCard = null;
     let optionsUsedInCurrentQuestion = false;
     let manualVerdictTeamIdx = null;
     let edTopicIdx = 0;
@@ -2010,13 +2132,15 @@
           const td = document.createElement('td');
 
           if (hasSubtopics(qObj) && qObj.subtopicDisplay === 'board') {
+            const allSubsPlayed = qObj.subtopics.every(s => Boolean(s.played));
+            if (allSubsPlayed && !qObj.played) qObj.played = true;
             const box = document.createElement('div');
-            box.className = `board-sub-cell ${qObj.played ? 'played' : ''}`;
+            box.className = `board-sub-cell ${qObj.played || allSubsPlayed ? 'played' : ''}`;
 
             qObj.subtopics.forEach((subItem, sIdx) => {
               const partBtn = document.createElement('button');
               partBtn.type = 'button';
-              partBtn.className = 'board-split-part';
+              partBtn.className = `board-split-part ${subItem.played ? 'played' : ''}`;
               const subLabel = subItem.name || `Подт. ${sIdx + 1}`;
               partBtn.title = `${qObj.points} — ${subLabel}`;
 
@@ -2280,6 +2404,7 @@
 
       const safeSubIdx = hasSubs ? currentCell.subIdx : 0;
       const card = getActiveCardData(qObj, safeSubIdx);
+      activeModalCard = card;
 
       document.getElementById('mTopic').textContent = hasSubs
         ? `${topic.title} — ${card.name}`
@@ -2306,10 +2431,26 @@
       mediaEl.innerHTML = '';
       mediaEl.style.display = 'none';
       if (card.image) {
+        const stage = document.createElement('div');
+        stage.className = 'media-stage';
+
         const img = document.createElement('img');
+        img.id = 'mQuestionPhoto';
+        img.className = 'question-photo';
         img.src = card.image;
         img.alt = 'Картинка к вопросу';
-        mediaEl.appendChild(img);
+        stage.appendChild(img);
+
+        if (card.maskImage) {
+          const maskImg = document.createElement('img');
+          maskImg.id = 'mMaskOverlay';
+          maskImg.className = 'question-mask-overlay';
+          maskImg.src = card.maskImage;
+          maskImg.alt = 'Маска';
+          stage.appendChild(maskImg);
+        }
+
+        mediaEl.appendChild(stage);
         mediaEl.style.display = 'block';
       }
       if (card.audio) {
@@ -2380,6 +2521,25 @@
 
     function revealAnswer() {
       document.getElementById('mAnswer').style.display = 'block';
+      const maskEl = document.getElementById('mMaskOverlay');
+      if (maskEl) maskEl.classList.add('revealed');
+      if (activeModalCard && activeModalCard.answerImage) {
+        const mediaEl = document.getElementById('mMedia');
+        let photoEl = document.getElementById('mQuestionPhoto');
+        if (!photoEl && mediaEl) {
+          const stage = document.createElement('div');
+          stage.className = 'media-stage';
+          photoEl = document.createElement('img');
+          photoEl.id = 'mQuestionPhoto';
+          photoEl.className = 'question-photo';
+          stage.appendChild(photoEl);
+          mediaEl.prepend(stage);
+          mediaEl.style.display = 'block';
+        }
+        if (photoEl) {
+          photoEl.src = activeModalCard.answerImage;
+        }
+      }
     }
 
     function toggleAwardPanel() {
@@ -2389,7 +2549,14 @@
 
     function closeQuestionModal(markPlayed) {
       if (markPlayed && currentCell) {
-        state.topics[currentCell.tIdx].questions[currentCell.qIdx].played = true;
+        const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
+        const isSplitOnBoard = hasSubtopics(qObj) && qObj.subtopicDisplay === 'board';
+        if (isSplitOnBoard && typeof currentCell.subIdx === 'number' && qObj.subtopics[currentCell.subIdx]) {
+          qObj.subtopics[currentCell.subIdx].played = true;
+          qObj.played = qObj.subtopics.every(s => Boolean(s.played));
+        } else {
+          qObj.played = true;
+        }
         saveState(true);
         renderBoard();
       }
@@ -2515,6 +2682,7 @@
       document.getElementById('edQuestionText').value = card.q || '';
       document.getElementById('edAnswerText').value = card.a || '';
       document.getElementById('edImageUrl').value = card.image || '';
+      document.getElementById('edAnswerImageUrl').value = card.answerImage || '';
       document.getElementById('edAudioUrl').value = card.audio || '';
 
       renderEditorOptions();
@@ -2694,8 +2862,191 @@
       card.q = document.getElementById('edQuestionText').value;
       card.a = document.getElementById('edAnswerText').value;
       card.image = document.getElementById('edImageUrl').value;
+      card.answerImage = document.getElementById('edAnswerImageUrl').value;
       card.audio = document.getElementById('edAudioUrl').value;
       saveState();
+    }
+
+    let maskEraserActive = false;
+    let maskDrawing = false;
+    let maskBgImg = null;
+    let maskOverlayImg = null;
+
+    function toggleMaskEraser() {
+      maskEraserActive = !maskEraserActive;
+      const btn = document.getElementById('btnMaskEraser');
+      if (btn) {
+        btn.className = maskEraserActive ? 'btn-gold' : 'btn-secondary';
+        btn.textContent = maskEraserActive ? '🧽 Ластик: ВКЛ' : '🧽 Ластик';
+      }
+    }
+
+    function clearMaskCanvas() {
+      const canvas = document.getElementById('maskPainterCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function drawMaskPainterFrame() {
+      const canvas = document.getElementById('maskPainterCanvas');
+      if (!canvas || !maskBgImg) return;
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(maskBgImg, 0, 0, canvas.width, canvas.height);
+      if (maskOverlayImg) {
+        ctx.drawImage(maskOverlayImg, 0, 0, canvas.width, canvas.height);
+      }
+      ctx.restore();
+    }
+
+    function openMaskPainter() {
+      const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
+      const card = getActiveCardData(qObj, edSubtopicIdx);
+      const rawUrl = (document.getElementById('edImageUrl')?.value || '').trim();
+      const imgSrc = (card.image && card.image.startsWith('data:'))
+        ? card.image
+        : (rawUrl && !rawUrl.startsWith('[') ? rawUrl : card.image);
+
+      if (!imgSrc) {
+        alert('Сначала добавьте картинку к вопросу (загрузите фото или вставьте ссылку).');
+        return;
+      }
+
+      maskEraserActive = false;
+      const erBtn = document.getElementById('btnMaskEraser');
+      if (erBtn) {
+        erBtn.className = 'btn-secondary';
+        erBtn.textContent = '🧽 Ластик';
+      }
+
+      const bgImgEl = document.getElementById('maskBgPhoto');
+      const bg = new Image();
+      if (!imgSrc.startsWith('data:')) {
+        bg.crossOrigin = 'anonymous';
+      }
+      bg.onload = () => {
+        const w = bg.naturalWidth || 640;
+        const h = bg.naturalHeight || 400;
+
+        if (bgImgEl) {
+          bgImgEl.src = imgSrc;
+        }
+
+        const canvas = document.getElementById('maskPainterCanvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, w, h);
+
+        if (card.maskImage) {
+          const ov = new Image();
+          ov.onload = () => {
+            ctx.drawImage(ov, 0, 0, w, h);
+            document.getElementById('maskPainterModal').classList.add('active');
+          };
+          ov.onerror = () => {
+            document.getElementById('maskPainterModal').classList.add('active');
+          };
+          ov.src = card.maskImage;
+        } else {
+          document.getElementById('maskPainterModal').classList.add('active');
+        }
+      };
+      bg.onerror = () => {
+        if (bgImgEl) bgImgEl.src = imgSrc;
+        const canvas = document.getElementById('maskPainterCanvas');
+        canvas.width = 640;
+        canvas.height = 400;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, 640, 400);
+        document.getElementById('maskPainterModal').classList.add('active');
+      };
+      bg.src = imgSrc;
+    }
+
+    (function initMaskPainterEvents() {
+      const canvas = document.getElementById('maskPainterCanvas');
+      if (!canvas) return;
+
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        const sx = canvas.width / (rect.width || 1);
+        const sy = canvas.height / (rect.height || 1);
+        return {
+          x: (e.clientX - rect.left) * sx,
+          y: (e.clientY - rect.top) * sy
+        };
+      }
+
+      function paintAt(pt) {
+        const ctx = canvas.getContext('2d');
+        const sliderVal = Number(document.getElementById('maskBrushSize')?.value || 32);
+        const ratio = canvas.width / 640;
+        const size = Math.max(4, Math.round(sliderVal * Math.max(0.5, ratio)));
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = size;
+        if (maskEraserActive) {
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.strokeStyle = 'rgba(0,0,0,1)';
+        } else {
+          ctx.globalCompositeOperation = 'source-over';
+          ctx.strokeStyle = '#ffffff';
+        }
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y);
+        ctx.restore();
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        canvas.setPointerCapture?.(e.pointerId);
+        maskDrawing = true;
+        const ctx = canvas.getContext('2d');
+        const pt = getCanvasPoint(e);
+        ctx.beginPath();
+        ctx.moveTo(pt.x, pt.y);
+        paintAt(pt);
+      }, { passive: false });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!maskDrawing) return;
+        e.preventDefault();
+        paintAt(getCanvasPoint(e));
+      }, { passive: false });
+
+      const stopDraw = () => {
+        if (!maskDrawing) return;
+        maskDrawing = false;
+        const ctx = canvas.getContext('2d');
+        ctx.beginPath();
+      };
+
+      canvas.addEventListener('pointerup', stopDraw);
+      canvas.addEventListener('pointercancel', stopDraw);
+    })();
+
+    function closeMaskPainter(saveMask) {
+      if (saveMask) {
+        const canvas = document.getElementById('maskPainterCanvas');
+        if (canvas) {
+          const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
+          const card = getActiveCardData(qObj, edSubtopicIdx);
+          try {
+            card.maskImage = canvas.toDataURL('image/png');
+            saveState(true);
+          } catch (e) {
+            alert('Не удалось сохранить маску: ' + e.message);
+          }
+        }
+      }
+      document.getElementById('maskPainterModal').classList.remove('active');
     }
 
     function handleMediaUpload(event, type) {
@@ -2708,6 +3059,9 @@
         if (type === 'image') {
           card.image = e.target.result;
           document.getElementById('edImageUrl').value = '[Встроенное изображение загружено]';
+        } else if (type === 'answerImage') {
+          card.answerImage = e.target.result;
+          document.getElementById('edAnswerImageUrl').value = '[Встроенное фото ответа загружено]';
         } else {
           card.audio = e.target.result;
           document.getElementById('edAudioUrl').value = '[Встроенное аудио загружено]';
@@ -2832,7 +3186,12 @@
     function resetGame() {
       if (confirm('Обнулить очки всех команд и открыть все ячейки?')) {
         state.teams.forEach(t => t.score = 0);
-        state.topics.forEach(topic => topic.questions.forEach(q => q.played = false));
+        state.topics.forEach(topic => topic.questions.forEach(q => {
+          q.played = false;
+          if (Array.isArray(q.subtopics)) {
+            q.subtopics.forEach(s => s.played = false);
+          }
+        }));
         saveState(true);
         renderScoreboard();
         renderBoard();
