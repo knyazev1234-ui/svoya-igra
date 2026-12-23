@@ -1222,8 +1222,8 @@
 #mbStatusBox {white-space:pre-line}
 
 /* Полноэкранный режим основной игры */
-:fullscreen body,
-:-webkit-full-screen body {
+:fullscreen,
+:-webkit-full-screen {
   min-height: 100vh;
   height: 100vh;
   padding: 10px 14px;
@@ -1301,4 +1301,19 @@
   0% { transform: translateY(0) translateX(0) scale(0.75); opacity: 0; }
   15% { opacity: 1; transform: translateY(-60px) translateX(calc(var(--sway-x, 0px) * 0.3)) scale(1.08); }
   100% { transform: translateY(-82vh) translateX(var(--sway-x, 0px)) scale(1.15); opacity: 0; }
+}
+
+:fullscreen,
+:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  background: #070d1f;
+}
+
+#btnFullscreen {
+  position: relative;
+  z-index: 20;
+  pointer-events: auto;
 }
