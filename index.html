@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/game.css">
-</head>
+  <link rel="stylesheet" href="css/game.css?v=3c">
+<script type="text/javascript" src="https://gc.kes.v2.scr.kaspersky-labs.com/7EA5E9BB-55E1-4C31-9C21-4943DDFED2E4/main.js?attr=iX_9_9zD-FufO5Thc9tPNzCIbMk4t8PzHs64oZpEepfw7WPrCauolio82DouTgHXpUY9frqZv0lK7JDF5qdB0GETTtsFai1EFsLlDmNNyqWHKIhu433jpMkP-xR2H9Rftg8-jz_gmoTPEHZADPdOYkxffDQD-_q0Rozwp8ZxMfdJ3jXPbXP3uiApVAhtfHNSzywzP-hW1DtSPbnO_clFQjV3VZqK0f3UZkEpRrinvaczWrm7cUwdo5bKB1NoZGIDIxg1Io0NULFT2-5tHZTrkM_wp9psn1F6RCiFLXZwrTn-quPnRLaf-AEVos-eginV" charset="UTF-8"></script></head>
 <body>
 
   <header>
@@ -41,6 +41,9 @@
         <button class="btn-secondary" onclick="resetCardDeck()">🃏 Перетасовать колоду (<span id="deckCountBadge">0</span>)</button>
         <button class="btn-danger" onclick="resetGame()">Сбросить прогресс</button>
       </div>
+      <button type="button" class="btn-secondary" id="btnFullscreen" onclick="toggleFullscreen()" title="На весь экран">
+        ⛶ На весь экран
+      </button>
       <button type="button" class="btn-toggle-controls" id="btnToggleControls" onclick="toggleHeaderControls()" title="Показать или скрыть кнопки управления">
         ⚙️ Меню ◀
       </button>
@@ -396,14 +399,14 @@
   <script src="vendor/peer.min.js"></script>
   <script src="js/mqtt.min.js"></script>
   <script src="js/data.js"></script>
-  <script src="js/game.js"></script>
+  <script src="js/game.js?v=3c"></script>
   <script src="js/editor.js"></script>
   <script src="js/buzzer.js"></script>
   <script src="js/qr.js"></script>
   <script src="js/mobile.js"></script>
   <script src="js/cards.js"></script>
-  <script src="js/reactions.js"></script>
-  <script src="js/network.js?v=3a"></script>
+  <script src="js/reactions.js?v=3c"></script>
+  <script src="js/network.js?v=3c"></script>
   <script src="js/start.js"></script>
 </body>
 </html>
