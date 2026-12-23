@@ -1364,35 +1364,69 @@
 }
 
 
-/* Large pictures only in the question dialog; keep the rest of the game unchanged. */
+/* Image questions: reserve space for all controls, then fit the picture into the remaining area. */
 #questionModal .modal-box:has(#mQuestionBody:not([style*="display: none"]) .question-photo) {
   max-width: 96vw;
-  max-height: 96vh;
-  max-height: 96dvh;
+  height: calc(100vh - 32px);
+  height: calc(100dvh - 32px);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   padding: clamp(10px, 1.2vw, 22px);
-  gap: 10px;
+  gap: 8px;
 }
 #questionModal .modal-box:has(#mQuestionBody:not([style*="display: none"]) .question-photo) > :not(#mQuestionBody) {
   flex-shrink: 0;
 }
 #questionModal #mQuestionBody:has(.question-photo) {
+  flex: 1 1 0;
   min-height: 0;
+  gap: 8px !important;
   overflow-y: auto;
   overflow-x: hidden;
-  flex: 1 1 auto;
 }
-#questionModal #mQuestionBody:has(.question-photo) > * {
-  flex-shrink: 0;
+#questionModal #mQuestionBody:has(.question-photo) > :not(#mMedia) {
+  flex: 0 0 auto;
 }
-#questionModal #mMedia .media-stage img.question-photo {
-  width: auto;
-  height: auto;
+#questionModal #mQuestionBody:has(.question-photo) .question-text {
+  padding: 8px 12px;
+}
+#questionModal #mQuestionBody:has(.question-photo) .verdict-panel {
+  padding: 8px 12px;
+  gap: 6px;
+}
+#questionModal #mQuestionBody:has(.question-photo) .option-item {
+  padding: 7px 12px;
+}
+#questionModal #mMedia:has(.question-photo) {
+  display: flex !important;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 80px;
+  min-width: 0;
+}
+#questionModal #mMedia:has(.question-photo) > :not(.media-stage) {
+  flex: 0 0 auto;
   max-width: 100%;
-  max-height: min(78vh, max(180px, calc(96vh - 225px)));
-  max-height: min(78dvh, max(180px, calc(96dvh - 225px)));
-  object-fit: contain;
 }
+#questionModal #mMedia:has(.question-photo) > video {
+  max-height: 35% !important;
+}
+#questionModal #mMedia .media-stage {
+  display: block;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+#questionModal #mMedia .media-stage img.question-photo,
 #questionModal #mMedia .media-stage img.question-mask-overlay {
-  max-height: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   max-width: none;
+  max-height: none;
+  object-fit: contain;
+  border: 0;
+  border-radius: 0;
 }
