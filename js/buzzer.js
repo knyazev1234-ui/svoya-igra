@@ -15,7 +15,8 @@ function getCompactRoster() {
   return state.teams.slice(0, 12).map((t, idx) => ({
     idx,
     name: t.name || `Команда ${idx + 1}`,
-    color: t.color || TEAM_PRESETS[idx % TEAM_PRESETS.length].color
+    color: t.color || TEAM_PRESETS[idx % TEAM_PRESETS.length].color,
+    cards: (t.cards || []).map(c => ({ title: c.title || c.shortTitle || 'Карточка', desc: c.desc || 'Описание эффекта отсутствует.', timing: c.timing || 'instant' }))
   }));
 }
 
