@@ -86,6 +86,7 @@ function loadEditorForm() {
   document.getElementById('edImageUrl').value = card.image || '';
   document.getElementById('edAnswerImageUrl').value = card.answerImage || '';
   document.getElementById('edAudioUrl').value = card.audio || '';
+  document.getElementById('edVideoUrl').value = card.video || '';
 
   renderEditorOptions();
 }
@@ -266,6 +267,7 @@ function saveCurrentCardEdits() {
   card.image = document.getElementById('edImageUrl').value;
   card.answerImage = document.getElementById('edAnswerImageUrl').value;
   card.audio = document.getElementById('edAudioUrl').value;
+  card.video = document.getElementById('edVideoUrl')?.value || '';
   saveState();
 }
 
