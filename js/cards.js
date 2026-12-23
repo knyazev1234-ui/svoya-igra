@@ -366,11 +366,15 @@ function applyScoreDeltaWithRules(teamIdx, delta, options = {}) {
   let d = Number(delta) || 0;
 
   if (d < 0 && !options.ignoreImmunity && team.immunityActive) {
-    team.immunityActive = false;
-    saveState(true);
-    renderScoreboard();
-    alert(`🛡 Команда «${team.name}» использовала иммунитет и не потеряла ${Math.abs(d)} очков!`);
-    return 0;
+    const useImmunity = window.confirm(`🛡 Команда «${team.name}» должна потерять ${Math.abs(d)} очков.\\n\\nХотите использовать карточку иммунитета?`);
+    if (useImmunity) {
+      team.immunityActive = false;
+      saveState(true);
+      syncTeamsRosterToPeers();
+      renderScoreboard();
+      alert(`🛡 Команда «${team.name}» использовала иммунитет. Очки сохранены!`);
+      return 0;
+    }
   }
 
   if (d > 0 && !options.ignoreJailHalf && team.jailTurns > 0) {
@@ -416,7 +420,7 @@ function drawCardForTeam(teamIdx, isFreeOverride = false) {
     if (team.freeCardAvailable) {
       team.freeCardAvailable = false;
     } else {
-      team.score -= cost;
+      applyScoreDeltaWithRules(teamIdx, -cost);
       if (team.nextCardCostMult === 3) team.nextCardCostMult = 1;
     }
     saveState(true);
@@ -536,6 +540,8 @@ function presentDrawnCard(teamIdx, card) {
       b.onclick = () => {
         activeRent = { ownerIdx: teamIdx, topicIdx: tIdx };
         saveCardSystemState();
+        renderBoard();
+        renderScoreboard();
         closeCardModal();
       };
       topicGrid.appendChild(b);
