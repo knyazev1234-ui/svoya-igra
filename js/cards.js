@@ -359,6 +359,35 @@ function getNextCardCost(team) {
   return BASE_CARD_COST * (team.nextCardCostMult === 3 ? 3 : 1);
 }
 
+let pendingImmunityDecision = null;
+
+function openImmunityModal(teamIdx, delta) {
+  const team = state.teams[teamIdx];
+  const modal = document.getElementById('immunityModal');
+  const message = document.getElementById('immunityMessage');
+  if (!team || !modal || !message) return;
+  message.textContent = `Команда «${team.name}» должна потерять ${Math.abs(delta)} очков. Хотите использовать карточку иммунитета?`;
+  modal.classList.add('active');
+}
+
+function resolveImmunityDecision(useImmunity) {
+  const pending = pendingImmunityDecision;
+  if (!pending) return;
+  pendingImmunityDecision = null;
+  const modal = document.getElementById('immunityModal');
+  if (modal) modal.classList.remove('active');
+  const team = state.teams[pending.teamIdx];
+  if (!team) return;
+  if (useImmunity && team.immunityActive) {
+    team.immunityActive = false;
+    saveState(true);
+    syncTeamsRosterToPeers();
+    renderScoreboard();
+    return;
+  }
+  applyScoreDeltaWithRules(pending.teamIdx, pending.delta, { ...pending.options, ignoreImmunity: true });
+}
+
 function applyScoreDeltaWithRules(teamIdx, delta, options = {}) {
   const team = state.teams[teamIdx];
   if (!team) return 0;
@@ -366,15 +395,9 @@ function applyScoreDeltaWithRules(teamIdx, delta, options = {}) {
   let d = Number(delta) || 0;
 
   if (d < 0 && !options.ignoreImmunity && team.immunityActive) {
-    const useImmunity = window.confirm(`🛡 Команда «${team.name}» должна потерять ${Math.abs(d)} очков.\\n\\nХотите использовать карточку иммунитета?`);
-    if (useImmunity) {
-      team.immunityActive = false;
-      saveState(true);
-      syncTeamsRosterToPeers();
-      renderScoreboard();
-      alert(`🛡 Команда «${team.name}» использовала иммунитет. Очки сохранены!`);
-      return 0;
-    }
+    pendingImmunityDecision = { teamIdx, delta: d, options: { ...options } };
+    openImmunityModal(teamIdx, d);
+    return 0;
   }
 
   if (d > 0 && !options.ignoreJailHalf && team.jailTurns > 0) {
