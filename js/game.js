@@ -298,6 +298,17 @@ function renderScoreboard() {
 
     actionsDiv.append(minusBtn, plusBtn);
 
+    const inventoryHead = document.createElement('div');
+    inventoryHead.className = 'team-inventory-head';
+    const inventoryLabel = document.createElement('span');
+    inventoryLabel.textContent = `🎴 Карточки: ${(team.cards || []).length}`;
+    const inspectBtn = document.createElement('button');
+    inspectBtn.type = 'button';
+    inspectBtn.className = 'btn-secondary team-inventory-inspect';
+    inspectBtn.textContent = 'Посмотреть';
+    inspectBtn.onclick = () => openTeamInventory(idx);
+    inventoryHead.append(inventoryLabel, inspectBtn);
+
     const invDiv = document.createElement('div');
     invDiv.className = 'team-inventory';
     (team.cards || []).forEach((cObj, cIdx) => {
@@ -310,7 +321,7 @@ function renderScoreboard() {
       invDiv.appendChild(cBtn);
     });
 
-    card.append(picker, nameInp, takeCardBtn, statusesDiv, scoreDiv, actionsDiv, invDiv);
+    card.append(picker, nameInp, takeCardBtn, statusesDiv, scoreDiv, actionsDiv, inventoryHead, invDiv);
     frag.appendChild(card);
   });
 

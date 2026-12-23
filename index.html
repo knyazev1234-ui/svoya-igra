@@ -38,6 +38,7 @@
         <button class="btn-success" onclick="openQrBuzzerModal()">📱 QR-кнопки команд</button>
         <button class="btn-primary" onclick="openScoreModal()">Очки! (Ручной ввод)</button>
         <button class="btn-secondary" onclick="exportGameFile()">💾 Скачать игру с правками</button>
+        <button class="btn-secondary" onclick="openCardManager()">🗂 Менеджер карточек</button>
         <button class="btn-secondary" onclick="resetCardDeck()">🃏 Перетасовать колоду (<span id="deckCountBadge">0</span>)</button>
         <button class="btn-danger" onclick="resetGame()">Сбросить прогресс</button>
       </div>
@@ -316,6 +317,32 @@
         <button type="button" class="btn-secondary" onclick="closeMaskPainter(false)">Отмена</button>
         <button type="button" class="btn-gold" onclick="closeMaskPainter(true)">Сохранить маску</button>
       </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="cardManagerModal">
+    <div class="modal-box card-manager-modal">
+      <div class="modal-header">
+        <strong style="font-size:1.15rem;color:var(--accent-gold);">🗂 Менеджер карточек</strong>
+        <button class="btn-secondary" onclick="closeCardManager()">✕</button>
+      </div>
+      <p class="card-manager-help">Отметьте карточки, которые могут выпадать командам. Изменения применяются к колоде сразу после сохранения.</p>
+      <div id="cardManagerList" class="card-manager-list"></div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="setAllCardTypes(true)">Выбрать все</button>
+        <button class="btn-secondary" onclick="setAllCardTypes(false)">Снять все</button>
+        <button class="btn-gold" onclick="applyCardManager()">Сохранить набор</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="teamInventoryModal">
+    <div class="modal-box team-inventory-modal">
+      <div class="modal-header">
+        <strong id="teamInventoryTitle" style="font-size:1.15rem;color:var(--accent-gold);">🎴 Карточки команды</strong>
+        <button class="btn-secondary" onclick="closeTeamInventory()">✕</button>
+      </div>
+      <div id="teamInventoryContent" class="team-inventory-content"></div>
     </div>
   </div>
 
