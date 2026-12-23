@@ -712,7 +712,7 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   if (card.audio) {
     const aud = document.createElement('audio');
     aud.controls = true;
-    aud.src = card.audio;
+    aud.src = typeof normalizeGitHubMediaUrl === 'function' ? normalizeGitHubMediaUrl(card.audio) : card.audio;
     aud.style.cssText = 'margin-top:8px; width:100%;';
     mediaEl.appendChild(aud);
     mediaEl.style.display = 'block';

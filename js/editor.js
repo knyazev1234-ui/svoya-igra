@@ -1,3 +1,22 @@
+// Преобразует обычную ссылку GitHub на страницу файла в прямую ссылку на содержимое.
+function normalizeGitHubMediaUrl(value) {
+  const input = String(value || '').trim();
+  if (!input) return input;
+  try {
+    const url = new URL(input);
+    if ((url.hostname === 'github.com' || url.hostname === 'www.github.com') && url.pathname.includes('/blob/')) {
+      url.hostname = 'raw.githubusercontent.com';
+      url.pathname = url.pathname.replace('/blob/', '/');
+      url.search = '';
+      url.hash = '';
+      return url.toString();
+    }
+  } catch (error) {
+    // Оставляем введённое значение без изменений, если это не полноценный URL.
+  }
+  return input;
+}
+
 function openVisualEditor() {
   if (edTopicIdx >= state.topics.length) edTopicIdx = 0;
   if (edQuestionIdx >= state.topics[edTopicIdx].questions.length) edQuestionIdx = 0;
@@ -85,7 +104,7 @@ function loadEditorForm() {
   document.getElementById('edAnswerText').value = card.a || '';
   document.getElementById('edImageUrl').value = card.image || '';
   document.getElementById('edAnswerImageUrl').value = card.answerImage || '';
-  document.getElementById('edAudioUrl').value = card.audio || '';
+  document.getElementById('edAudioUrl').value = normalizeGitHubMediaUrl(card.audio || '');
   document.getElementById('edVideoUrl').value = card.video || '';
 
   renderEditorOptions();
@@ -266,7 +285,8 @@ function saveCurrentCardEdits() {
   card.a = document.getElementById('edAnswerText').value;
   card.image = document.getElementById('edImageUrl').value;
   card.answerImage = document.getElementById('edAnswerImageUrl').value;
-  card.audio = document.getElementById('edAudioUrl').value;
+  card.audio = normalizeGitHubMediaUrl(document.getElementById('edAudioUrl').value);
+  document.getElementById('edAudioUrl').value = card.audio;
   card.video = document.getElementById('edVideoUrl')?.value || '';
   saveState();
 }
