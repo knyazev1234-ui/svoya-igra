@@ -12,7 +12,9 @@ let state = {
   }))
 };
 
-const heardAudioFiles = [
+const heardAudioFiles = Array.from({ length: 9 }, (_, index) => `media/audio/саундтрек/${index + 1}.mp3`);
+const heardHardAudioFiles = Array.from({ length: 9 }, (_, index) => `media/audio/саундтрек/${index + 1} (Усложненный).mp3`);
+const previousAutoAudioFiles = [
   'media/audio/саундтрек/1.mp3',
   'media/audio/саундтрек/1 (Усложненный).mp3',
   'media/audio/саундтрек/2.mp3',
@@ -27,9 +29,37 @@ let heardAudioMigrationChanged = false;
 const heardTopic = state.topics.find(topic => topic.title === 'Я где-то это слышал');
 if (heardTopic && Array.isArray(heardTopic.questions)) {
   heardTopic.questions.forEach((question, index) => {
-    if (heardAudioFiles[index] && !String(question.audio || '').trim()) {
-      question.audio = heardAudioFiles[index];
-      heardAudioMigrationChanged = true;
+    const correctNormalAudio = heardAudioFiles[index];
+    const correctHardAudio = heardHardAudioFiles[index];
+    const oldAutoAudio = previousAutoAudioFiles.includes(String(question.audio || '').trim());
+    if (correctNormalAudio && (!String(question.audio || '').trim() || oldAutoAudio)) {
+      if (question.audio !== correctNormalAudio) {
+        question.audio = correctNormalAudio;
+        heardAudioMigrationChanged = true;
+      }
+    }
+    if (correctHardAudio) {
+      if (!Array.isArray(question.subtopics) || question.subtopics.length === 0) {
+        question.subtopics = [{
+          name: 'Усложненный',
+          q: question.q || '',
+          options: Array.isArray(question.options) ? [...question.options] : [],
+          correctIdx: question.correctIdx ?? 0,
+          a: question.a || '',
+          image: question.image || '',
+          audio: correctHardAudio,
+          played: false
+        }];
+        heardAudioMigrationChanged = true;
+      } else {
+        const hardSubtopic = question.subtopics.find(subtopic => subtopic.name === 'Усложненный');
+        if (hardSubtopic && (!String(hardSubtopic.audio || '').trim() || previousAutoAudioFiles.includes(String(hardSubtopic.audio || '').trim()))) {
+          if (hardSubtopic.audio !== correctHardAudio) {
+            hardSubtopic.audio = correctHardAudio;
+            heardAudioMigrationChanged = true;
+          }
+        }
+      }
     }
   });
 }
