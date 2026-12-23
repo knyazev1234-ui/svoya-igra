@@ -680,6 +680,16 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
     mediaEl.appendChild(stage);
     mediaEl.style.display = 'block';
   }
+  if (card.video) {
+    const video = document.createElement('video');
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    video.src = card.video;
+    video.style.cssText = 'display:block;max-width:100%;max-height:360px;margin:10px auto;border-radius:10px;';
+    mediaEl.appendChild(video);
+    mediaEl.style.display = 'block';
+  }
   if (card.audio) {
     const aud = document.createElement('audio');
     aud.controls = true;

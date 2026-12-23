@@ -271,6 +271,14 @@
             </div>
           </div>
 
+          <div class="form-group">
+            <label>Видео к вопросу (MP4/WebM или ссылка):</label>
+            <div class="media-upload-row">
+              <input type="text" class="form-control" id="edVideoUrl" placeholder="URL видео из медиатеки..." oninput="saveCurrentCardEdits()" />
+              <button type="button" class="btn-primary" onclick="openMediaLibrary('video')">🎬 Выбрать видео</button>
+            </div>
+          </div>
+
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
             <span id="edSaveStatus" style="font-size:0.82rem; color:#06d6a0;">✓ Все изменения сохраняются автоматически</span>
             <button class="btn-gold" onclick="closeModal('visualEditorModal')">Готово — вернуться к игре</button>
@@ -400,7 +408,30 @@
   <script src="js/mqtt.min.js"></script>
   <script src="js/data.js"></script>
   <script src="js/game.js?v=3c"></script>
+  <div class="modal-backdrop" id="mediaLibraryModal" style="z-index:1800;">
+    <div class="modal-box media-library-modal">
+      <div class="modal-header">
+        <strong style="font-size:1.15rem;color:var(--accent-gold);">🗂 Медиатека v25</strong>
+        <button class="btn-secondary" onclick="closeMediaLibrary()">✕</button>
+      </div>
+      <div class="media-library-toolbar">
+        <div class="media-library-tabs">
+          <button class="btn-secondary" data-media-kind="image" onclick="loadMediaLibrary('image')">🖼 Изображения</button>
+          <button class="btn-secondary" data-media-kind="audio" onclick="loadMediaLibrary('audio')">🎵 Аудио</button>
+          <button class="btn-secondary" data-media-kind="video" onclick="loadMediaLibrary('video')">🎬 Видео</button>
+        </div>
+        <input id="mediaLibrarySearch" class="form-control" type="search" placeholder="Поиск по имени файла…" oninput="filterMediaLibrary(this.value)" />
+      </div>
+      <div id="mediaLibraryStatus" class="media-library-status">Загрузка списка файлов…</div>
+      <div id="mediaLibraryGrid" class="media-library-grid"></div>
+      <div class="media-library-footer">
+        <span>Файлы берутся из папок media/images, media/audio и media/video репозитория GitHub.</span>
+        <a href="https://github.com/knyazev1234-ui/svoya-igra/tree/main/media" target="_blank" rel="noopener">Открыть папку media в GitHub ↗</a>
+      </div>
+    </div>
+  </div>
   <script src="js/editor.js"></script>
+  <script src="js/media-library.js"></script>
   <script src="js/buzzer.js"></script>
   <script src="js/qr.js"></script>
   <script src="js/mobile.js"></script>
