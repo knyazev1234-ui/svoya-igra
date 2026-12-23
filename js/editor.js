@@ -90,6 +90,7 @@ function loadEditorForm() {
     btnRemoveSub.style.display = 'inline-block';
     const activeSub = qObj.subtopics[edSubtopicIdx];
     document.getElementById('edSubtopicName').value = activeSub.name || '';
+    document.getElementById('edSubtopicPoints').value = Number.isFinite(Number(activeSub.points)) ? activeSub.points : qObj.points;
     lblQ.textContent = `Текст вопроса для подтемы «${activeSub.name || 'Без названия'}»:`;
   } else {
     tabsWrap.innerHTML = '<span style="font-size:0.8rem; color:var(--text-muted);">Обычный вопрос (1 вариант). Нажмите «+ Добавить подтему», чтобы разбить вопрос на несколько подтем (например 2 или 4).</span>';
@@ -108,6 +109,16 @@ function loadEditorForm() {
   document.getElementById('edVideoUrl').value = card.video || '';
 
   renderEditorOptions();
+}
+
+function updateSubtopicPoints() {
+  const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
+  if (!hasSubtopics(qObj)) return;
+  const value = Number(document.getElementById('edSubtopicPoints').value);
+  if (!Number.isFinite(value) || value < 0) return;
+  qObj.subtopics[edSubtopicIdx].points = value;
+  saveState(true);
+  renderBoard();
 }
 
 function updateSubtopicDisplayMode() {

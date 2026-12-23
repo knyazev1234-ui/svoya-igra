@@ -47,9 +47,9 @@ function getCurrentQuestionMetaLabel() {
   const qObj = topic.questions[currentCell.qIdx];
   if (!qObj) return '';
   if (hasSubtopics(qObj) && typeof currentCell.subIdx === 'number' && qObj.subtopics[currentCell.subIdx]) {
-    return `${topic.title} • ${qObj.subtopics[currentCell.subIdx].name} (${qObj.points})`;
+    return `${topic.title} • ${qObj.subtopics[currentCell.subIdx].name} (${getQuestionPoints(qObj, currentCell.subIdx)})`;
   }
-  return `${topic.title} (${qObj.points})`;
+  return `${topic.title} (${getQuestionPoints(qObj)})`;
 }
 
 function initGameHeaderMeta() {
@@ -114,6 +114,14 @@ function getActiveCardData(qObj, subIdx) {
     return qObj.subtopics[safeIdx];
   }
   return qObj;
+}
+
+function getQuestionPoints(qObj, subIdx = null) {
+  const card = hasSubtopics(qObj) && typeof subIdx === 'number'
+    ? getActiveCardData(qObj, subIdx)
+    : qObj;
+  const points = Number(card.points);
+  return Number.isFinite(points) && points >= 0 ? points : (Number(qObj.points) || 0);
 }
 
 function isLightColor(hex) {
@@ -365,11 +373,11 @@ function renderBoard() {
             partBtn.style.borderColor = rentOwner.color;
           }
           const subLabel = subItem.name || `Подт. ${sIdx + 1}`;
-          partBtn.title = `${qObj.points} — ${subLabel}`;
+          partBtn.title = `${getQuestionPoints(qObj, sIdx)} — ${subLabel}`;
 
           const ptsSpan = document.createElement('span');
           ptsSpan.className = 'board-split-pts';
-          ptsSpan.textContent = String(qObj.points);
+          ptsSpan.textContent = String(getQuestionPoints(qObj, sIdx));
 
           const lblSpan = document.createElement('span');
           lblSpan.className = 'board-split-label';
@@ -459,7 +467,7 @@ function updateVerdictPanelUI() {
   if (!panel || !currentCell) return;
 
   const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
-  const basePts = Number(qObj.points) || 0;
+  const basePts = getQuestionPoints(qObj, currentCell.subIdx);
   const winPts = optionsUsedInCurrentQuestion ? Math.round(basePts / 2) : basePts;
   const losePts = basePts;
 
@@ -591,7 +599,8 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   answerShown = false;
   resetBuzzerRound(true);
 
-  document.getElementById('mPoints').textContent = `${qObj.points} очков`;
+  const questionPoints = getQuestionPoints(qObj, isSubSelected ? (subIdx || 0) : null);
+  document.getElementById('mPoints').textContent = `${questionPoints} очков`;
 
   const gateEl = document.getElementById('mSubtopicGate');
   const gateBtns = document.getElementById('mGateButtons');
@@ -601,7 +610,7 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   const awardPanel = document.getElementById('mAwardPanel');
 
   awardPanel.style.display = 'none';
-  document.getElementById('mAwardVal').textContent = qObj.points;
+  document.getElementById('mAwardVal').textContent = questionPoints;
   const awardBtns = document.getElementById('mAwardButtons');
   awardBtns.innerHTML = '';
   state.teams.forEach((team, idx) => {
@@ -612,13 +621,13 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
 
     const plusBtn = document.createElement('button');
     plusBtn.className = `award-btn ${team.colorClass}`;
-    plusBtn.textContent = `+${qObj.points} ${team.name}`;
-    plusBtn.onclick = () => changeScore(idx, qObj.points);
+    plusBtn.textContent = `+${questionPoints} ${team.name}`;
+    plusBtn.onclick = () => changeScore(idx, questionPoints);
 
     const minusBtn = document.createElement('button');
     minusBtn.className = 'award-btn btn-secondary';
-    minusBtn.textContent = `-${qObj.points}`;
-    minusBtn.onclick = () => changeScore(idx, -qObj.points);
+    minusBtn.textContent = `-${questionPoints}`;
+    minusBtn.onclick = () => changeScore(idx, -questionPoints);
 
     wrap.append(plusBtn, minusBtn);
     awardBtns.appendChild(wrap);
