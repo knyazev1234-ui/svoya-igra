@@ -2,6 +2,7 @@
 const CARDS_DECK_KEY = 'svoya_v4_cards_deck';
 const WILDLING_DECK_KEY = 'svoya_v4_wildling_deck';
 const ACTIVE_RENT_KEY = 'svoya_v4_active_rent';
+const CARD_TYPES_KEY = 'svoya_v4_enabled_card_types';
 
 const BASE_CARD_COST = 100;
 
@@ -199,12 +200,25 @@ function buildInitialWildlingDeck() {
 let cardDeck = safeJsonParse(CARDS_DECK_KEY, null) || buildInitialCardDeck();
 let wildlingDeck = safeJsonParse(WILDLING_DECK_KEY, null) || buildInitialWildlingDeck();
 let activeRent = safeJsonParse(ACTIVE_RENT_KEY, null);
+const CARD_TYPE_CATALOG = (() => {
+  const grouped = new Map();
+  buildInitialCardDeck().forEach(card => {
+    const id = card.id;
+    if (!grouped.has(id)) grouped.set(id, { id, title: card.id === 'wildlings' ? 'Нашествие одичалых' : card.title, desc: card.desc || '', count: 0 });
+    grouped.get(id).count += 1;
+    if (!grouped.get(id).desc && card.desc) grouped.get(id).desc = card.desc;
+  });
+  return [...grouped.values()];
+})();
+let enabledCardTypes = safeJsonParse(CARD_TYPES_KEY, null);
+if (!Array.isArray(enabledCardTypes)) enabledCardTypes = CARD_TYPE_CATALOG.map(x => x.id);
 
 function saveCardSystemState() {
   try {
     localStorage.setItem(CARDS_DECK_KEY, JSON.stringify(cardDeck));
     localStorage.setItem(WILDLING_DECK_KEY, JSON.stringify(wildlingDeck));
     localStorage.setItem(ACTIVE_RENT_KEY, JSON.stringify(activeRent));
+    localStorage.setItem(CARD_TYPES_KEY, JSON.stringify(enabledCardTypes));
   } catch (e) {}
   updateDeckCountBadge();
 }
@@ -214,9 +228,116 @@ function updateDeckCountBadge() {
   if (el) el.textContent = String(cardDeck.length);
 }
 
+function getConfiguredCardDeck() {
+  return shuffleArray(buildInitialCardDeck().filter(card => enabledCardTypes.includes(card.id)));
+}
+
+function openCardManager() {
+  renderCardManager();
+  document.getElementById('cardManagerModal')?.classList.add('active');
+}
+
+function closeCardManager() {
+  document.getElementById('cardManagerModal')?.classList.remove('active');
+}
+
+function renderCardManager() {
+  const list = document.getElementById('cardManagerList');
+  if (!list) return;
+  list.innerHTML = '';
+  CARD_TYPE_CATALOG.forEach(type => {
+    const row = document.createElement('label');
+    row.className = 'card-manager-row';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.value = type.id;
+    checkbox.checked = enabledCardTypes.includes(type.id);
+    checkbox.dataset.cardType = type.id;
+    const info = document.createElement('span');
+    info.className = 'card-manager-info';
+    const title = document.createElement('strong');
+    title.textContent = type.title;
+    const desc = document.createElement('small');
+    desc.textContent = type.desc || 'Эффект карточки описан на самой карточке.';
+    const count = document.createElement('em');
+    count.textContent = `В полной колоде: ${type.count}`;
+    info.append(title, desc, count);
+    row.append(checkbox, info);
+    list.appendChild(row);
+  });
+}
+
+function setAllCardTypes(enabled) {
+  document.querySelectorAll('#cardManagerList input[data-card-type]').forEach(input => { input.checked = enabled; });
+}
+
+function applyCardManager() {
+  const chosen = [...document.querySelectorAll('#cardManagerList input[data-card-type]:checked')].map(input => input.dataset.cardType);
+  if (!chosen.length) {
+    alert('Оставьте включённой хотя бы одну карточку.');
+    return;
+  }
+  enabledCardTypes = chosen;
+  cardDeck = getConfiguredCardDeck();
+  saveCardSystemState();
+  closeCardManager();
+  renderScoreboard();
+  alert(`Набор обновлён. В колоде ${cardDeck.length} карточек.`);
+}
+
+function openTeamInventory(teamIdx) {
+  const team = state.teams[teamIdx];
+  if (!team) return;
+  ensureTeamCardFields(team);
+  document.getElementById('teamInventoryTitle').textContent = `🎴 Карточки команды «${team.name}»`;
+  const content = document.getElementById('teamInventoryContent');
+  content.innerHTML = '';
+  if (!team.cards.length) {
+    const empty = document.createElement('p');
+    empty.className = 'card-inventory-empty';
+    empty.textContent = 'У команды пока нет сохранённых карточек.';
+    content.appendChild(empty);
+  } else {
+    team.cards.forEach((card, idx) => {
+      const item = document.createElement('article');
+      item.className = 'team-inventory-item';
+      const title = document.createElement('strong');
+      title.textContent = card.title || card.shortTitle || 'Карточка';
+      const desc = document.createElement('p');
+      desc.textContent = card.desc || 'Описание эффекта отсутствует.';
+      const tag = document.createElement('span');
+      tag.className = 'team-inventory-tag';
+      tag.textContent = card.timing === 'hold' ? 'Можно применить позже' : 'Мгновенная карточка';
+      item.append(title, tag, desc);
+      content.appendChild(item);
+    });
+  }
+  document.getElementById('teamInventoryModal')?.classList.add('active');
+}
+
+function closeTeamInventory() {
+  document.getElementById('teamInventoryModal')?.classList.remove('active');
+}
+
+function resetCardSystemForNewGame() {
+  state.teams.forEach(team => {
+    ensureTeamCardFields(team);
+    team.cards = [];
+    team.jailTurns = 0;
+    team.immunityActive = false;
+    team.nextCardCostMult = 1;
+    team.freeCardAvailable = false;
+  });
+  cardDeck = getConfiguredCardDeck();
+  wildlingDeck = buildInitialWildlingDeck();
+  activeRent = null;
+  saveCardSystemState();
+  saveState(true);
+}
+
 function resetCardDeck() {
   if (confirm('Перетасовать и восстановить полную колоду карточек?')) {
-    cardDeck = buildInitialCardDeck();
+    cardDeck = getConfiguredCardDeck();
     wildlingDeck = buildInitialWildlingDeck();
     activeRent = null;
     saveCardSystemState();
@@ -264,7 +385,7 @@ function applyScoreDeltaWithRules(teamIdx, delta, options = {}) {
 
 function drawRawCard() {
   if (!cardDeck.length) {
-    cardDeck = buildInitialCardDeck();
+    cardDeck = getConfiguredCardDeck();
   }
   const card = cardDeck.shift();
   saveCardSystemState();
