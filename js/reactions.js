@@ -52,29 +52,33 @@ function handleIncomingReaction(msg) {
 
 let lastReactionSentAt = 0;
 
-function sendMobileReaction(emoji) {
+function sendMobileReaction(emoji, sourceBtn = null) {
+  if (!emoji) return;
   const now = performance.now();
-  if (now - lastReactionSentAt < 220) return;
+  if (now - lastReactionSentAt < 250) return;
   lastReactionSentAt = now;
 
   try {
     if (navigator.vibrate) navigator.vibrate(25);
   } catch (e) {}
 
-  const teamIdx = getCurrentMobileTeamIdx();
-  const team = ensureTeamSlotForIndex(teamIdx);
-  const reactionMsg = {
-    type: 'BUZZ_REACTION',
-    room: buzzerState.room,
-    reactionId: `r_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
-    teamIdx,
-    teamName: team ? team.name : '',
-    color: team ? team.color : '#ffd166',
-    emoji,
-    _ts: Date.now()
-  };
+  if (sourceBtn) {
+    sourceBtn.classList.add('pressed-flash');
+    setTimeout(() => sourceBtn.classList.remove('pressed-flash'), 220);
+  }
 
-  sendReaction(emoji);
+  const teamIdx = getCurrentMobileTeamIdx();
+  const reactionId = `r_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+
+  if (typeof sendReaction === 'function') {
+    if (sendReaction.length >= 2) {
+      sendReaction(emoji, reactionId);
+    } else {
+      sendReaction(emoji);
+    }
+  } else {
+    handleIncomingReaction({ teamIdx, emoji, reactionId, _ts: Date.now() });
+  }
 }
 
 document.querySelectorAll('#mbReactionsRow .buzzer-emoji-btn').forEach((btn) => {
@@ -84,7 +88,7 @@ document.querySelectorAll('#mbReactionsRow .buzzer-emoji-btn').forEach((btn) => 
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     handled = true;
     e.preventDefault();
-    sendMobileReaction(emoji);
+    sendMobileReaction(emoji, btn);
   }, { passive: false });
   btn.addEventListener('click', (e) => {
     if (handled) {
@@ -92,7 +96,6 @@ document.querySelectorAll('#mbReactionsRow .buzzer-emoji-btn').forEach((btn) => 
       return;
     }
     e.preventDefault();
-    sendMobileReaction(emoji);
+    sendMobileReaction(emoji, btn);
   });
 });
-

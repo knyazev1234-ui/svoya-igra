@@ -139,8 +139,8 @@ function sendPress(name) {
   for (const delay of [220,650,1500]) setTimeout(transmit,delay);
   updateMobileBuzzerUI();
 }
-function sendReaction(emoji) {
-  if (phoneReady) publish(getCurrentMobileTeamIdx(),{type:'reaction',device,emoji,id:randomKey()});
+function sendReaction(emoji, id = randomKey()) {
+  if (phoneReady) publish(getCurrentMobileTeamIdx(),{type:'reaction',device,emoji,id});
 }
 function hello() {
   publish(getCurrentMobileTeamIdx(),{type:'hello',device,seq:++session.seq,
