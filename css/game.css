@@ -1337,3 +1337,28 @@
   .media-library-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
   .media-library-modal { padding:14px; max-height:94vh; }
 }
+
+
+/* v26 — менеджер карточек и просмотр инвентаря */
+.card-manager-modal { max-width:900px; max-height:90vh; overflow:auto; }
+.card-manager-help { color:var(--text-muted); font-size:.88rem; margin-bottom:10px; }
+.card-manager-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:8px; max-height:58vh; overflow:auto; padding:2px; }
+.card-manager-row { display:flex; align-items:flex-start; gap:10px; background:rgba(11,19,43,.75); border:1px solid rgba(91,192,190,.25); border-radius:9px; padding:10px; cursor:pointer; }
+.card-manager-row input { margin-top:4px; accent-color:var(--accent-cyan); width:18px; height:18px; flex:none; }
+.card-manager-info { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.card-manager-info strong { color:var(--accent-gold); }
+.card-manager-info small { color:var(--text-muted); line-height:1.35; }
+.card-manager-info em { color:var(--accent-cyan); font-size:.75rem; font-style:normal; }
+.team-inventory-head { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; font-size:.78rem; color:var(--text-muted); }
+.team-inventory-inspect { padding:4px 8px; font-size:.75rem; }
+.team-inventory-modal { max-width:720px; max-height:88vh; overflow:auto; }
+.team-inventory-content { display:flex; flex-direction:column; gap:10px; }
+.team-inventory-item { background:rgba(11,19,43,.78); border:1px solid rgba(91,192,190,.3); border-radius:10px; padding:12px; }
+.team-inventory-item strong { display:block; color:var(--accent-gold); margin-bottom:5px; }
+.team-inventory-item p { color:var(--text-light); line-height:1.45; margin-top:7px; }
+.team-inventory-tag { display:inline-block; font-size:.72rem; color:var(--accent-cyan); background:rgba(91,192,190,.1); padding:3px 7px; border-radius:5px; }
+.card-inventory-empty { color:var(--text-muted); text-align:center; padding:20px; }
+@media(max-width:600px) {
+  .card-manager-list { grid-template-columns:1fr; max-height:55vh; }
+  .card-manager-modal,.team-inventory-modal { padding:14px; width:96vw; }
+}
