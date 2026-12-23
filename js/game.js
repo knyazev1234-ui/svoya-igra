@@ -830,4 +830,17 @@ function applyManualScores() {
   closeModal('scoreModal');
 }
 
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+}
 
+document.addEventListener('fullscreenchange', () => {
+  const btn = document.getElementById('btnFullscreen');
+  if (btn) {
+    btn.textContent = document.fullscreenElement ? '🗗 Выйти' : '⛶ На весь экран';
+  }
+});
