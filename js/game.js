@@ -12,60 +12,33 @@ let state = {
   }))
 };
 
-const heardAudioFiles = Array.from({ length: 9 }, (_, index) => `media/audio/саундтрек/${index + 1}.mp3`);
-const heardHardAudioFiles = Array.from({ length: 9 }, (_, index) => `media/audio/саундтрек/${index + 1} (Усложненный).mp3`);
-const previousAutoAudioFiles = [
-  'media/audio/саундтрек/1.mp3',
-  'media/audio/саундтрек/1 (Усложненный).mp3',
-  'media/audio/саундтрек/2.mp3',
-  'media/audio/саундтрек/2 (Усложненный).mp3',
-  'media/audio/саундтрек/3.mp3',
-  'media/audio/саундтрек/3 (Усложненный).mp3',
-  'media/audio/саундтрек/4.mp3',
-  'media/audio/саундтрек/4 (Усложненный).mp3',
-  'media/audio/саундтрек/5.mp3'
-];
+const heardAudioFiles = Array.from({ length: 9 }, (_, index) => 'media/audio/саундтрек/' + (index + 1) + '.mp3');
+const heardHardAudioFiles = Array.from({ length: 9 }, (_, index) => 'media/audio/саундтрек/' + (index + 1) + ' (Усложненный).mp3');
+const previousAutoAudioFiles = ['media/audio/саундтрек/1.mp3','media/audio/саундтрек/1 (Усложненный).mp3','media/audio/саундтрек/2.mp3','media/audio/саундтрек/2 (Усложненный).mp3','media/audio/саундтрек/3.mp3','media/audio/саундтрек/3 (Усложненный).mp3','media/audio/саундтрек/4.mp3','media/audio/саундтрек/4 (Усложненный).mp3','media/audio/саундтрек/5.mp3'];
 let heardAudioMigrationChanged = false;
 const heardTopic = state.topics.find(topic => topic.title === 'Я где-то это слышал');
 if (heardTopic && Array.isArray(heardTopic.questions)) {
   heardTopic.questions.forEach((question, index) => {
-    const correctNormalAudio = heardAudioFiles[index];
-    const correctHardAudio = heardHardAudioFiles[index];
-    const oldAutoAudio = previousAutoAudioFiles.includes(String(question.audio || '').trim());
-    if (correctNormalAudio && (!String(question.audio || '').trim() || oldAutoAudio)) {
-      if (question.audio !== correctNormalAudio) {
-        question.audio = correctNormalAudio;
-        heardAudioMigrationChanged = true;
-      }
-    }
-    if (correctHardAudio) {
-      if (!Array.isArray(question.subtopics) || question.subtopics.length === 0) {
-        question.subtopics = [{
-          name: 'Усложненный',
-          q: question.q || '',
-          options: Array.isArray(question.options) ? [...question.options] : [],
-          correctIdx: question.correctIdx ?? 0,
-          a: question.a || '',
-          image: question.image || '',
-          audio: correctHardAudio,
-          played: false
-        }];
-        heardAudioMigrationChanged = true;
-      } else {
-        const hardSubtopic = question.subtopics.find(subtopic => subtopic.name === 'Усложненный');
-        if (hardSubtopic && (!String(hardSubtopic.audio || '').trim() || previousAutoAudioFiles.includes(String(hardSubtopic.audio || '').trim()))) {
-          if (hardSubtopic.audio !== correctHardAudio) {
-            hardSubtopic.audio = correctHardAudio;
-            heardAudioMigrationChanged = true;
-          }
-        }
-      }
+    const normalAudio = heardAudioFiles[index];
+    const hardAudio = heardHardAudioFiles[index];
+    const oldAudio = String(question.audio || '').trim();
+    if (normalAudio && (!oldAudio || previousAutoAudioFiles.includes(oldAudio))) { question.audio = normalAudio; heardAudioMigrationChanged = true; }
+    if (normalAudio && hardAudio) {
+      if (!Array.isArray(question.subtopics)) question.subtopics = [];
+      let normalSub = question.subtopics.find(s => s.name === 'Обычный');
+      if (!normalSub) {
+        normalSub = { name: 'Обычный', points: question.points, q: question.q || '', options: Array.isArray(question.options) ? [...question.options] : [], correctIdx: question.correctIdx ?? 0, a: question.a || '', image: question.image || '', audio: normalAudio, played: false };
+        question.subtopics.unshift(normalSub); heardAudioMigrationChanged = true;
+      } else if (!String(normalSub.audio || '').trim() || previousAutoAudioFiles.includes(String(normalSub.audio || '').trim())) { normalSub.audio = normalAudio; heardAudioMigrationChanged = true; }
+      let hardSub = question.subtopics.find(s => s.name === 'Усложненный');
+      if (!hardSub) {
+        hardSub = { name: 'Усложненный', points: question.points, q: 'Усложненный вариант. Включите аудиофрагмент №' + (index + 1) + ' и угадайте источник звука или композицию.', options: ['Вариант A','Вариант B','Вариант C','Вариант D'], correctIdx: 0, a: 'Усложненный аудиофрагмент №' + (index + 1), image: '', audio: hardAudio, played: false };
+        question.subtopics.push(hardSub); heardAudioMigrationChanged = true;
+      } else if (!String(hardSub.audio || '').trim() || previousAutoAudioFiles.includes(String(hardSub.audio || '').trim())) { hardSub.audio = hardAudio; heardAudioMigrationChanged = true; }
     }
   });
 }
-if (heardAudioMigrationChanged) {
-  try { localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics)); } catch (e) {}
-}
+if (heardAudioMigrationChanged) { try { localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics)); } catch (e) {} }
 
 
 if (!Array.isArray(state.teams) || state.teams.length === 0) {
