@@ -31,9 +31,17 @@
     }
 
     body.buzzer-only-mode {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      height: 100vh;
       padding: 0;
+      margin: 0;
       gap: 0;
       overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
     }
 
     body.buzzer-only-mode > :not(#mobileBuzzerScreen) {
@@ -1072,16 +1080,14 @@
       inset: 0;
       width: 100vw;
       height: 100dvh;
-      min-height: 100vh;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      -webkit-overflow-scrolling: touch;
+      max-height: 100dvh;
+      overflow: hidden;
       z-index: 2500;
       display: none;
       flex-direction: column;
-      justify-content: flex-start;
-      padding: max(12px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
-      gap: 12px;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      gap: 10px;
       background: linear-gradient(180deg, #1c2541 0%, #0b132b 100%);
     }
 
@@ -1098,8 +1104,9 @@
     }
 
     .buzzer-big-btn {
-      flex: 1 0 auto;
-      min-height: clamp(150px, 28vh, 260px);
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
       border-radius: 24px;
       font-size: 1.85rem;
       font-weight: 900;
@@ -1213,3 +1220,85 @@
 #mbPressBtn:disabled {opacity:.62;cursor:default;animation:none}
 .qr-box-wrap img,.qr-box-wrap canvas {width:168px;height:168px;image-rendering:pixelated}
 #mbStatusBox {white-space:pre-line}
+
+/* Полноэкранный режим основной игры */
+:fullscreen body,
+:-webkit-full-screen body {
+  min-height: 100vh;
+  height: 100vh;
+  padding: 10px 14px;
+  gap: 10px;
+}
+
+.buzzer-top-card {
+  flex: 0 0 auto;
+  padding: 12px 14px;
+}
+
+.buzzer-reactions-row {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.buzzer-emoji-btn {
+  font-size: 1.7rem;
+  padding: 10px 6px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  touch-action: manipulation;
+}
+
+.buzzer-emoji-btn.pressed-flash {
+  background: rgba(6, 214, 160, 0.35);
+  border-color: #06d6a0;
+  transform: scale(0.95);
+}
+
+.buzzer-status-box {
+  flex: 0 0 auto;
+  padding: 10px 12px;
+  font-size: 0.92rem;
+}
+
+.floating-reactions-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3000;
+  overflow: hidden;
+}
+
+.floating-emoji-bubble {
+  position: absolute;
+  bottom: -80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  animation: floatEmojiUp 2.6s ease-out forwards;
+}
+
+.floating-emoji-icon {
+  font-size: 3rem;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.55));
+}
+
+.floating-emoji-tag {
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(11, 19, 43, 0.88);
+  border: 1px solid var(--accent-gold);
+  color: #fff;
+  white-space: nowrap;
+}
+
+@keyframes floatEmojiUp {
+  0% { transform: translateY(0) translateX(0) scale(0.75); opacity: 0; }
+  15% { opacity: 1; transform: translateY(-60px) translateX(calc(var(--sway-x, 0px) * 0.3)) scale(1.08); }
+  100% { transform: translateY(-82vh) translateX(var(--sway-x, 0px)) scale(1.15); opacity: 0; }
+}
