@@ -1388,8 +1388,8 @@
   width: auto;
   height: auto;
   max-width: 100%;
-  max-height: 78vh;
-  max-height: 78dvh;
+  max-height: min(78vh, max(180px, calc(96vh - 225px)));
+  max-height: min(78dvh, max(180px, calc(96dvh - 225px)));
   object-fit: contain;
 }
 #questionModal #mMedia .media-stage img.question-mask-overlay {
