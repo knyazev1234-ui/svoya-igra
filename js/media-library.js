@@ -3,9 +3,9 @@ const MEDIA_REPO_OWNER = 'knyazev1234-ui';
 const MEDIA_REPO_NAME = 'svoya-igra';
 const MEDIA_FOLDERS = { image: 'images', audio: 'audio', video: 'video' };
 const MEDIA_EXTENSIONS = {
-  image: /\\.(png|jpe?g|gif|webp|svg|avif)$/i,
-  audio: /\\.(mp3|wav|ogg|m4a|aac|flac)$/i,
-  video: /\\.(mp4|webm|ogv|mov|m4v)$/i
+  image: /\.(png|jpe?g|gif|webp|svg|avif)$/i,
+  audio: /\.(mp3|wav|ogg|m4a|aac|flac)$/i,
+  video: /\.(mp4|webm|ogv|mov|m4v)$/i
 };
 let mediaLibraryKind = 'image';
 let mediaLibraryFiles = [];
