@@ -543,7 +543,7 @@ function judgeCurrentTeamAnswer(isCorrect) {
   if (activeIdx === null || !state.teams[activeIdx]) return;
 
   const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
-  const basePts = Number(qObj.points) || 0;
+  const basePts = getQuestionPoints(qObj, currentCell.subIdx);
   const winPts = optionsUsedInCurrentQuestion ? Math.round(basePts / 2) : basePts;
   const delta = isCorrect ? winPts : -basePts;
   const teamName = state.teams[activeIdx].name;

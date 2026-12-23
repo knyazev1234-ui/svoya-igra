@@ -66,6 +66,7 @@ function loadEditorForm() {
   const qObj = topic.questions[edQuestionIdx];
   const tabsWrap = document.getElementById('edSubtopicsTabs');
   const nameWrap = document.getElementById('edSubtopicNameWrap');
+  const pointsWrap = document.getElementById('edSubtopicPointsWrap');
   const displayWrap = document.getElementById('edSubtopicDisplayWrap');
   const btnRemoveSub = document.getElementById('btnRemoveSubtopic');
   const lblQ = document.getElementById('lblQuestionText');
@@ -87,6 +88,7 @@ function loadEditorForm() {
     displayWrap.style.display = 'flex';
     document.getElementById('edSubtopicDisplay').value = qObj.subtopicDisplay || 'modal';
     nameWrap.style.display = 'flex';
+    pointsWrap.style.display = 'flex';
     btnRemoveSub.style.display = 'inline-block';
     const activeSub = qObj.subtopics[edSubtopicIdx];
     document.getElementById('edSubtopicName').value = activeSub.name || '';
@@ -96,6 +98,7 @@ function loadEditorForm() {
     tabsWrap.innerHTML = '<span style="font-size:0.8rem; color:var(--text-muted);">Обычный вопрос (1 вариант). Нажмите «+ Добавить подтему», чтобы разбить вопрос на несколько подтем (например 2 или 4).</span>';
     displayWrap.style.display = 'none';
     nameWrap.style.display = 'none';
+    pointsWrap.style.display = 'none';
     btnRemoveSub.style.display = 'none';
     lblQ.textContent = 'Текст вопроса:';
   }
