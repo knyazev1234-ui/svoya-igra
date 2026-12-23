@@ -12,6 +12,32 @@ let state = {
   }))
 };
 
+const heardAudioFiles = [
+  'media/audio/саундтрек/1.mp3',
+  'media/audio/саундтрек/1 (Усложненный).mp3',
+  'media/audio/саундтрек/2.mp3',
+  'media/audio/саундтрек/2 (Усложненный).mp3',
+  'media/audio/саундтрек/3.mp3',
+  'media/audio/саундтрек/3 (Усложненный).mp3',
+  'media/audio/саундтрек/4.mp3',
+  'media/audio/саундтрек/4 (Усложненный).mp3',
+  'media/audio/саундтрек/5.mp3'
+];
+let heardAudioMigrationChanged = false;
+const heardTopic = state.topics.find(topic => topic.title === 'Я где-то это слышал');
+if (heardTopic && Array.isArray(heardTopic.questions)) {
+  heardTopic.questions.forEach((question, index) => {
+    if (heardAudioFiles[index] && !String(question.audio || '').trim()) {
+      question.audio = heardAudioFiles[index];
+      heardAudioMigrationChanged = true;
+    }
+  });
+}
+if (heardAudioMigrationChanged) {
+  try { localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics)); } catch (e) {}
+}
+
+
 if (!Array.isArray(state.teams) || state.teams.length === 0) {
   state.teams = DEFAULT_TEAMS.map(t => ({ ...t }));
 } else if (state.teams.length > 12) {
