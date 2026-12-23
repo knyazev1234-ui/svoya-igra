@@ -612,7 +612,15 @@ function restoreDefaultQuestions() {
 
 function resetGame() {
   if (confirm('Обнулить очки всех команд и открыть все ячейки?')) {
-    state.teams.forEach(t => t.score = 0);
+    state.teams.forEach(t => {
+      t.score = 0;
+      t.cards = [];
+      t.jailTurns = 0;
+      t.immunityActive = false;
+      t.nextCardCostMult = 1;
+      t.freeCardAvailable = false;
+    });
+    if (typeof resetCardSystemForNewGame === 'function') resetCardSystemForNewGame();
     state.topics.forEach(topic => topic.questions.forEach(q => {
       q.played = false;
       if (Array.isArray(q.subtopics)) {
@@ -622,6 +630,7 @@ function resetGame() {
     saveState(true);
     renderScoreboard();
     renderBoard();
+    if (typeof resetBuzzerRound === 'function') resetBuzzerRound(true);
   }
 }
 
