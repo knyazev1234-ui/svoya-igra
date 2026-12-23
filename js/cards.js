@@ -448,6 +448,7 @@ function presentDrawnCard(teamIdx, card) {
   if (card.timing === 'hold') {
     team.cards.push(card);
     saveState(true);
+    syncTeamsRosterToPeers();
     area.innerHTML = `<div style="text-align:center; color:#06d6a0; font-weight:700;">✓ Карточка добавлена в инвентарь команды «${team.name}»!</div>`;
     footer.innerHTML = `
       <button class="btn-gold" onclick="useInventoryCard(${teamIdx}, ${team.cards.length - 1})">Применить сейчас</button>
@@ -707,6 +708,7 @@ function useInventoryCard(teamIdx, cardIdx) {
   const consumeCard = () => {
     team.cards.splice(cardIdx, 1);
     saveState(true);
+    syncTeamsRosterToPeers();
   };
 
   if (card.id === 'immunity') {
@@ -752,6 +754,7 @@ function useInventoryCard(teamIdx, cardIdx) {
           const stolen = t.cards.splice(rIdx, 1)[0];
           team.cards.push(stolen);
           consumeCard();
+          syncTeamsRosterToPeers();
           area.innerHTML = `<div style="text-align:center; color:#06d6a0; font-weight:800;">🕵️ Украдена карточка: «${stolen.title}»!</div>`;
           footer.innerHTML = '<button class="btn-primary" onclick="closeCardModal()">Готово</button>';
           renderScoreboard();
