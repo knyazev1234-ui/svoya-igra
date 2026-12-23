@@ -40,6 +40,21 @@ if (heardTopic && Array.isArray(heardTopic.questions)) {
 }
 if (heardAudioMigrationChanged) { try { localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics)); } catch (e) {} }
 
+// Привязываем изображения категории «Где логика?» к ячейкам по номиналу.
+// Для уже сохранённых игр заполняем только пустые поля, не затирая пользовательские картинки.
+let logicImagesMigrationChanged = false;
+const logicTopic = state.topics.find(topic => topic.title === 'Где логика?');
+if (logicTopic && Array.isArray(logicTopic.questions)) {
+  logicTopic.questions.forEach(question => {
+    const points = Number(question.points);
+    if ([100, 200, 300, 400, 500, 600, 700, 800, 900].includes(points) && !String(question.image || '').trim()) {
+      question.image = 'media/images/Где логика/' + points + '.jpeg';
+      logicImagesMigrationChanged = true;
+    }
+  });
+}
+if (logicImagesMigrationChanged) { try { localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics)); } catch (e) {} }
+
 
 if (!Array.isArray(state.teams) || state.teams.length === 0) {
   state.teams = DEFAULT_TEAMS.map(t => ({ ...t }));
