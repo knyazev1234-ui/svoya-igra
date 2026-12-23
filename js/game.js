@@ -350,11 +350,20 @@ function renderBoard() {
         if (allSubsPlayed && !qObj.played) qObj.played = true;
         const box = document.createElement('div');
         box.className = `board-sub-cell ${qObj.played || allSubsPlayed ? 'played' : ''}`;
+        const rentOwner = activeRent && activeRent.topicIdx === tIdx ? state.teams[activeRent.ownerIdx] : null;
+        if (rentOwner?.color) {
+          const rgb = rentOwner.color.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+          if (rgb) box.style.setProperty('--rent-team-rgb', rgb.slice(1).map(v => parseInt(v, 16)).join(','));
+        }
 
         qObj.subtopics.forEach((subItem, sIdx) => {
           const partBtn = document.createElement('button');
           partBtn.type = 'button';
           partBtn.className = `board-split-part ${subItem.played ? 'played' : ''}`;
+          if (rentOwner?.color) {
+            partBtn.style.background = `linear-gradient(135deg, ${rentOwner.color}66, ${rentOwner.color}33)`;
+            partBtn.style.borderColor = rentOwner.color;
+          }
           const subLabel = subItem.name || `Подт. ${sIdx + 1}`;
           partBtn.title = `${qObj.points} — ${subLabel}`;
 
@@ -379,6 +388,12 @@ function renderBoard() {
         const btn = document.createElement('button');
         btn.className = `q-btn ${qObj.played ? 'played' : ''}`;
         btn.textContent = String(qObj.points);
+        const rentOwner = activeRent && activeRent.topicIdx === tIdx ? state.teams[activeRent.ownerIdx] : null;
+        if (rentOwner?.color) {
+          btn.style.background = `linear-gradient(135deg, ${rentOwner.color}66, ${rentOwner.color}33)`;
+          btn.style.borderColor = rentOwner.color;
+          btn.style.boxShadow = `inset 0 0 0 1px ${rentOwner.color}55`;
+        }
 
         if (hasSubtopics(qObj)) {
           const badge = document.createElement('span');
@@ -411,9 +426,13 @@ function renameTeam(idx, newName) {
 
 function changeScore(idx, delta) {
   if (!state.teams[idx]) return;
-  state.teams[idx].score += delta;
-  saveState();
-  updateTeamScoreDom(idx, state.teams[idx].score);
+  if (typeof applyScoreDeltaWithRules === 'function') {
+    applyScoreDeltaWithRules(idx, delta);
+  } else {
+    state.teams[idx].score += delta;
+    saveState();
+    updateTeamScoreDom(idx, state.teams[idx].score);
+  }
 }
 
 function getActiveAnsweringTeamIdx() {
@@ -831,8 +850,12 @@ function applyManualScores() {
   state.teams.forEach((team, idx) => {
     const val = Number(document.getElementById(`deltaInput_${idx}`).value);
     if (!isNaN(val) && val !== 0) {
-      team.score += val;
-      updateTeamScoreDom(idx, team.score);
+      if (typeof applyScoreDeltaWithRules === 'function') {
+        applyScoreDeltaWithRules(idx, val);
+      } else {
+        team.score += val;
+        updateTeamScoreDom(idx, team.score);
+      }
       changed = true;
     }
   });
