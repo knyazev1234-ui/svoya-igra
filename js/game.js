@@ -298,21 +298,6 @@ function renderScoreboard() {
 
     actionsDiv.append(minusBtn, plusBtn);
 
-    const inventoryHead = document.createElement('div');
-    inventoryHead.className = 'team-inventory-head';
-    const inventoryLabel = document.createElement('span');
-    inventoryLabel.textContent = `🎴 Карточки: ${(team.cards || []).length}`;
-    inventoryHead.append(inventoryLabel);
-
-    // Просмотр полного списка карточек находится в панели кнопок команды,
-    // а на игровом экране остаются только счётчик и сами карточки.
-    const inspectBtn = document.createElement('button');
-    inspectBtn.type = 'button';
-    inspectBtn.className = 'btn-secondary team-inventory-inspect';
-    inspectBtn.textContent = '🎴 Посмотреть карточки';
-    inspectBtn.onclick = () => openTeamInventory(idx);
-    actionsDiv.appendChild(inspectBtn);
-
     const invDiv = document.createElement('div');
     invDiv.className = 'team-inventory';
     (team.cards || []).forEach((cObj, cIdx) => {
@@ -325,7 +310,7 @@ function renderScoreboard() {
       invDiv.appendChild(cBtn);
     });
 
-    card.append(picker, nameInp, takeCardBtn, statusesDiv, scoreDiv, actionsDiv, inventoryHead, invDiv);
+    card.append(picker, nameInp, takeCardBtn, statusesDiv, scoreDiv, actionsDiv, invDiv);
     frag.appendChild(card);
   });
 
