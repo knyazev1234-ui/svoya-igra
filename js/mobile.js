@@ -126,3 +126,41 @@ function checkAndInitMobileBuzzerView() {
   highlightFirstTeamCard();
   initRoomStream();
 }
+
+
+function openMobileTeamCards() {
+  const idx = getCurrentMobileTeamIdx();
+  const team = (Array.isArray(rosterCache) ? rosterCache.find(t => Number(t.idx) === idx) : null) || ensureTeamSlotForIndex(idx);
+  const cards = Array.isArray(team?.cards) ? team.cards : [];
+  const modal = document.getElementById('mbCardsModal');
+  const title = document.getElementById('mbCardsTitle');
+  const content = document.getElementById('mbCardsContent');
+  if (!modal || !content || !title) return;
+  title.textContent = '🎴 Карточки команды «' + (team?.name || 'Команда') + '»';
+  content.replaceChildren();
+  if (!cards.length) {
+    const empty = document.createElement('p');
+    empty.textContent = 'У команды пока нет сохранённых карточек.';
+    content.appendChild(empty);
+  } else {
+    cards.forEach(card => {
+      const item = document.createElement('article');
+      item.style.cssText = 'padding:12px; margin:8px 0; border:1px solid rgba(255,255,255,.18); border-radius:12px; text-align:left;';
+      const name = document.createElement('strong');
+      name.textContent = card.title || 'Карточка';
+      const tag = document.createElement('div');
+      tag.style.cssText = 'font-size:.78rem; opacity:.75; margin:4px 0;';
+      tag.textContent = card.timing === 'hold' ? 'Можно применить позже' : 'Мгновенная карточка';
+      const desc = document.createElement('p');
+      desc.style.cssText = 'margin:6px 0 0; line-height:1.45;';
+      desc.textContent = card.desc || 'Описание эффекта отсутствует.';
+      item.append(name, tag, desc);
+      content.appendChild(item);
+    });
+  }
+  modal.style.display = 'flex';
+}
+function closeMobileTeamCards() {
+  const modal = document.getElementById('mbCardsModal');
+  if (modal) modal.style.display = 'none';
+}
