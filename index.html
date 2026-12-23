@@ -213,11 +213,6 @@
               <label>Название выбранной подтемы (кнопка выбора, напр. «Физика» или «Парням»):</label>
               <input type="text" class="form-control" id="edSubtopicName" oninput="updateSubtopicName()" />
             </div>
-            <div class="form-group" id="edSubtopicPointsWrap" style="display:none; margin-top:4px;">
-              <label>Стоимость вопроса в этой подтеме (очков):</label>
-              <input type="number" class="form-control" id="edSubtopicPoints" min="0" step="1" oninput="updateSubtopicPoints()" />
-              <span style="font-size:0.76rem;color:var(--text-muted);">Если не менять, используется номинал основной карточки.</span>
-            </div>
           </div>
 
           <div class="form-group">
@@ -465,7 +460,7 @@
   <script src="vendor/peer.min.js"></script>
   <script src="js/mqtt.min.js"></script>
   <script src="js/data.js"></script>
-  <script src="js/game.js?v=32"></script>
+  <script src="js/game.js?v=28"></script>
   <div class="modal-backdrop" id="mediaLibraryModal" style="z-index:1800;">
     <div class="modal-box media-library-modal">
       <div class="modal-header">
@@ -488,8 +483,8 @@
       </div>
     </div>
   </div>
-  <script src="js/editor.js?v=28"></script>
-  <script src="js/media-library.js?v=1"></script>
+  <script src="js/editor.js?v=26"></script>
+  <script src="js/media-library.js"></script>
   <script src="js/buzzer.js?v=27"></script>
   <script src="js/qr.js"></script>
   <script src="js/mobile.js?v=27"></script>

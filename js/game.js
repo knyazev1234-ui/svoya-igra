@@ -12,35 +12,6 @@ let state = {
   }))
 };
 
-const heardAudioFiles = Array.from({ length: 9 }, (_, index) => 'media/audio/саундтрек/' + (index + 1) + '.mp3');
-const heardHardAudioFiles = Array.from({ length: 9 }, (_, index) => 'media/audio/саундтрек/' + (index + 1) + ' (Усложненный).mp3');
-const previousAutoAudioFiles = ['media/audio/саундтрек/1.mp3','media/audio/саундтрек/1 (Усложненный).mp3','media/audio/саундтрек/2.mp3','media/audio/саундтрек/2 (Усложненный).mp3','media/audio/саундтрек/3.mp3','media/audio/саундтрек/3 (Усложненный).mp3','media/audio/саундтрек/4.mp3','media/audio/саундтрек/4 (Усложненный).mp3','media/audio/саундтрек/5.mp3'];
-let heardAudioMigrationChanged = false;
-const heardTopic = state.topics.find(topic => topic.title === 'Я где-то это слышал');
-if (heardTopic && Array.isArray(heardTopic.questions)) {
-  heardTopic.questions.forEach((question, index) => {
-    const normalAudio = heardAudioFiles[index];
-    const hardAudio = heardHardAudioFiles[index];
-    const oldAudio = String(question.audio || '').trim();
-    if (normalAudio && (!oldAudio || previousAutoAudioFiles.includes(oldAudio))) { question.audio = normalAudio; heardAudioMigrationChanged = true; }
-    if (normalAudio && hardAudio) {
-      if (!Array.isArray(question.subtopics)) question.subtopics = [];
-      let normalSub = question.subtopics.find(s => s.name === 'Обычный');
-      if (!normalSub) {
-        normalSub = { name: 'Обычный', points: question.points, q: question.q || '', options: Array.isArray(question.options) ? [...question.options] : [], correctIdx: question.correctIdx ?? 0, a: question.a || '', image: question.image || '', audio: normalAudio, played: false };
-        question.subtopics.unshift(normalSub); heardAudioMigrationChanged = true;
-      } else if (!String(normalSub.audio || '').trim() || previousAutoAudioFiles.includes(String(normalSub.audio || '').trim())) { normalSub.audio = normalAudio; heardAudioMigrationChanged = true; }
-      let hardSub = question.subtopics.find(s => s.name === 'Усложненный');
-      if (!hardSub) {
-        hardSub = { name: 'Усложненный', points: question.points, q: 'Усложненный вариант. Включите аудиофрагмент №' + (index + 1) + ' и угадайте источник звука или композицию.', options: ['Вариант A','Вариант B','Вариант C','Вариант D'], correctIdx: 0, a: 'Усложненный аудиофрагмент №' + (index + 1), image: '', audio: hardAudio, played: false };
-        question.subtopics.push(hardSub); heardAudioMigrationChanged = true;
-      } else if (!String(hardSub.audio || '').trim() || previousAutoAudioFiles.includes(String(hardSub.audio || '').trim())) { hardSub.audio = hardAudio; heardAudioMigrationChanged = true; }
-    }
-  });
-}
-if (heardAudioMigrationChanged) { try { localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics)); } catch (e) {} }
-
-
 if (!Array.isArray(state.teams) || state.teams.length === 0) {
   state.teams = DEFAULT_TEAMS.map(t => ({ ...t }));
 } else if (state.teams.length > 12) {
@@ -76,9 +47,9 @@ function getCurrentQuestionMetaLabel() {
   const qObj = topic.questions[currentCell.qIdx];
   if (!qObj) return '';
   if (hasSubtopics(qObj) && typeof currentCell.subIdx === 'number' && qObj.subtopics[currentCell.subIdx]) {
-    return `${topic.title} • ${qObj.subtopics[currentCell.subIdx].name} (${getQuestionPoints(qObj, currentCell.subIdx)})`;
+    return `${topic.title} • ${qObj.subtopics[currentCell.subIdx].name} (${qObj.points})`;
   }
-  return `${topic.title} (${getQuestionPoints(qObj)})`;
+  return `${topic.title} (${qObj.points})`;
 }
 
 function initGameHeaderMeta() {
@@ -143,14 +114,6 @@ function getActiveCardData(qObj, subIdx) {
     return qObj.subtopics[safeIdx];
   }
   return qObj;
-}
-
-function getQuestionPoints(qObj, subIdx = null) {
-  const card = hasSubtopics(qObj) && typeof subIdx === 'number'
-    ? getActiveCardData(qObj, subIdx)
-    : qObj;
-  const points = Number(card.points);
-  return Number.isFinite(points) && points >= 0 ? points : (Number(qObj.points) || 0);
 }
 
 function isLightColor(hex) {
@@ -402,11 +365,11 @@ function renderBoard() {
             partBtn.style.borderColor = rentOwner.color;
           }
           const subLabel = subItem.name || `Подт. ${sIdx + 1}`;
-          partBtn.title = `${getQuestionPoints(qObj, sIdx)} — ${subLabel}`;
+          partBtn.title = `${qObj.points} — ${subLabel}`;
 
           const ptsSpan = document.createElement('span');
           ptsSpan.className = 'board-split-pts';
-          ptsSpan.textContent = String(getQuestionPoints(qObj, sIdx));
+          ptsSpan.textContent = String(qObj.points);
 
           const lblSpan = document.createElement('span');
           lblSpan.className = 'board-split-label';
@@ -496,7 +459,7 @@ function updateVerdictPanelUI() {
   if (!panel || !currentCell) return;
 
   const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
-  const basePts = getQuestionPoints(qObj, currentCell.subIdx);
+  const basePts = Number(qObj.points) || 0;
   const winPts = optionsUsedInCurrentQuestion ? Math.round(basePts / 2) : basePts;
   const losePts = basePts;
 
@@ -572,7 +535,7 @@ function judgeCurrentTeamAnswer(isCorrect) {
   if (activeIdx === null || !state.teams[activeIdx]) return;
 
   const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
-  const basePts = getQuestionPoints(qObj, currentCell.subIdx);
+  const basePts = Number(qObj.points) || 0;
   const winPts = optionsUsedInCurrentQuestion ? Math.round(basePts / 2) : basePts;
   const delta = isCorrect ? winPts : -basePts;
   const teamName = state.teams[activeIdx].name;
@@ -628,8 +591,7 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   answerShown = false;
   resetBuzzerRound(true);
 
-  const questionPoints = getQuestionPoints(qObj, isSubSelected ? (subIdx || 0) : null);
-  document.getElementById('mPoints').textContent = `${questionPoints} очков`;
+  document.getElementById('mPoints').textContent = `${qObj.points} очков`;
 
   const gateEl = document.getElementById('mSubtopicGate');
   const gateBtns = document.getElementById('mGateButtons');
@@ -639,7 +601,7 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   const awardPanel = document.getElementById('mAwardPanel');
 
   awardPanel.style.display = 'none';
-  document.getElementById('mAwardVal').textContent = questionPoints;
+  document.getElementById('mAwardVal').textContent = qObj.points;
   const awardBtns = document.getElementById('mAwardButtons');
   awardBtns.innerHTML = '';
   state.teams.forEach((team, idx) => {
@@ -650,13 +612,13 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
 
     const plusBtn = document.createElement('button');
     plusBtn.className = `award-btn ${team.colorClass}`;
-    plusBtn.textContent = `+${questionPoints} ${team.name}`;
-    plusBtn.onclick = () => changeScore(idx, questionPoints);
+    plusBtn.textContent = `+${qObj.points} ${team.name}`;
+    plusBtn.onclick = () => changeScore(idx, qObj.points);
 
     const minusBtn = document.createElement('button');
     minusBtn.className = 'award-btn btn-secondary';
-    minusBtn.textContent = `-${questionPoints}`;
-    minusBtn.onclick = () => changeScore(idx, -questionPoints);
+    minusBtn.textContent = `-${qObj.points}`;
+    minusBtn.onclick = () => changeScore(idx, -qObj.points);
 
     wrap.append(plusBtn, minusBtn);
     awardBtns.appendChild(wrap);
@@ -750,7 +712,7 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   if (card.audio) {
     const aud = document.createElement('audio');
     aud.controls = true;
-    aud.src = typeof normalizeGitHubMediaUrl === 'function' ? normalizeGitHubMediaUrl(card.audio) : card.audio;
+    aud.src = card.audio;
     aud.style.cssText = 'margin-top:8px; width:100%;';
     mediaEl.appendChild(aud);
     mediaEl.style.display = 'block';
