@@ -320,6 +320,9 @@ function closeTeamInventory() {
 }
 
 function resetCardSystemForNewGame() {
+  immunityQueue.length = 0;
+  pendingImmunityDecision = null;
+  document.getElementById("immunityModal")?.classList.remove("active");
   state.teams.forEach(team => {
     ensureTeamCardFields(team);
     team.cards = [];
@@ -360,6 +363,28 @@ function getNextCardCost(team) {
 }
 
 let pendingImmunityDecision = null;
+const immunityQueue = [];
+
+function hasUsableImmunity(team) {
+  return team.immunityActive || (Array.isArray(team.cards) && team.cards.some(c => c.id === 'immunity'));
+}
+
+function nextImmunityDecision() {
+  pendingImmunityDecision = null;
+  document.getElementById('immunityModal')?.classList.remove('active');
+  while (immunityQueue.length) {
+    const next = immunityQueue.shift();
+    const team = state.teams[next.teamIdx];
+    if (!team) continue;
+    if (!hasUsableImmunity(team)) {
+      applyScoreDeltaWithRules(next.teamIdx, next.delta, {...next.options, ignoreImmunity: true});
+      continue;
+    }
+    pendingImmunityDecision = next;
+    openImmunityModal(next.teamIdx, next.delta);
+    break;
+  }
+}
 
 function openImmunityModal(teamIdx, delta) {
   const team = state.teams[teamIdx];
@@ -373,19 +398,18 @@ function openImmunityModal(teamIdx, delta) {
 function resolveImmunityDecision(useImmunity) {
   const pending = pendingImmunityDecision;
   if (!pending) return;
-  pendingImmunityDecision = null;
-  const modal = document.getElementById('immunityModal');
-  if (modal) modal.classList.remove('active');
   const team = state.teams[pending.teamIdx];
-  if (!team) return;
-  if (useImmunity && team.immunityActive) {
-    team.immunityActive = false;
+  if (!team) { nextImmunityDecision(); return; }
+  if (useImmunity && hasUsableImmunity(team)) {
+    if (team.immunityActive) team.immunityActive = false;
+    else team.cards.splice(team.cards.findIndex(c => c.id === 'immunity'), 1);
     saveState(true);
     syncTeamsRosterToPeers();
     renderScoreboard();
-    return;
+  } else {
+    applyScoreDeltaWithRules(pending.teamIdx, pending.delta, { ...pending.options, ignoreImmunity: true });
   }
-  applyScoreDeltaWithRules(pending.teamIdx, pending.delta, { ...pending.options, ignoreImmunity: true });
+  nextImmunityDecision();
 }
 
 function applyScoreDeltaWithRules(teamIdx, delta, options = {}) {
@@ -394,9 +418,9 @@ function applyScoreDeltaWithRules(teamIdx, delta, options = {}) {
   ensureTeamCardFields(team);
   let d = Number(delta) || 0;
 
-  if (d < 0 && !options.ignoreImmunity && team.immunityActive) {
-    pendingImmunityDecision = { teamIdx, delta: d, options: { ...options } };
-    openImmunityModal(teamIdx, d);
+  if (d < 0 && !options.ignoreImmunity && hasUsableImmunity(team)) {
+    immunityQueue.push({ teamIdx, delta: d, options: { ...options } });
+    if (!pendingImmunityDecision) nextImmunityDecision();
     return 0;
   }
 
@@ -500,11 +524,12 @@ function presentDrawnCard(teamIdx, card) {
     } else {
       const other = state.teams[lowestIdx];
       const myOld = team.score;
-      team.score = other.score;
-      other.score = myOld;
+      const otherOld = other.score;
+      applyScoreDeltaWithRules(teamIdx, otherOld - myOld, {ignoreJailHalf: true});
+      applyScoreDeltaWithRules(lowestIdx, myOld - otherOld, {ignoreJailHalf: true});
       saveState(true);
       area.innerHTML = `<div style="text-align:center; color:var(--accent-gold); font-weight:700;">
-        🔄 Обмен очками с командой «${other.name}»: теперь у «${team.name}» ${team.score}, у «${other.name}» ${other.score}!
+        🔄 Обмен очками с командой «${other.name}»: изменение очков учитывает решение об иммунитете.
       </div>`;
     }
   } else if (card.id === 'plus') {
@@ -515,7 +540,7 @@ function presentDrawnCard(teamIdx, card) {
   } else if (card.id === 'minus') {
     const lost = applyScoreDeltaWithRules(teamIdx, -card.value);
     area.innerHTML = `<div style="text-align:center; color:#ff6b6b; font-weight:800;">
-      ${lost === 0 ? 'Иммунитет спас от потери очков!' : `${lost} очков списано у команды «${team.name}».`}
+      ${lost === 0 ? 'Потеря очков ожидает решения об иммунитете.' : `${lost} очков списано у команды «${team.name}».`}
     </div>`;
   } else if (card.id === 'winter_coming') {
     area.innerHTML = '<div style="text-align:center;">Карточка возвращается в колоду, колода перетасовывается...</div>';

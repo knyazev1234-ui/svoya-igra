@@ -7,6 +7,7 @@ const MEDIA_EXTENSIONS = {
   audio: /\.(mp3|wav|ogg|m4a|aac|flac)$/i,
   video: /\.(mp4|webm|ogv|mov|m4v)$/i
 };
+const BUNDLED_MEDIA_FILES = [{"name": "1 (Усложненный).mp3", "path": "media/audio/саундтрек/1 (Усложненный).mp3"}, {"name": "1.mp3", "path": "media/audio/саундтрек/1.mp3"}, {"name": "2 (Усложненный).mp3", "path": "media/audio/саундтрек/2 (Усложненный).mp3"}, {"name": "2.mp3", "path": "media/audio/саундтрек/2.mp3"}, {"name": "3 (Усложненный).mp3", "path": "media/audio/саундтрек/3 (Усложненный).mp3"}, {"name": "3.mp3", "path": "media/audio/саундтрек/3.mp3"}, {"name": "4 (Усложненный).mp3", "path": "media/audio/саундтрек/4 (Усложненный).mp3"}, {"name": "4.mp3", "path": "media/audio/саундтрек/4.mp3"}, {"name": "5 (Усложненный).mp3", "path": "media/audio/саундтрек/5 (Усложненный).mp3"}, {"name": "5.mp3", "path": "media/audio/саундтрек/5.mp3"}, {"name": "6 (Усложненный).mp3", "path": "media/audio/саундтрек/6 (Усложненный).mp3"}, {"name": "6.mp3", "path": "media/audio/саундтрек/6.mp3"}, {"name": "7 (Усложненный).mp3", "path": "media/audio/саундтрек/7 (Усложненный).mp3"}, {"name": "7.mp3", "path": "media/audio/саундтрек/7.mp3"}, {"name": "8 (Усложненный).mp3", "path": "media/audio/саундтрек/8 (Усложненный).mp3"}, {"name": "8.mp3", "path": "media/audio/саундтрек/8.mp3"}, {"name": "9 (Усложненный).mp3", "path": "media/audio/саундтрек/9 (Усложненный).mp3"}, {"name": "9.mp3", "path": "media/audio/саундтрек/9.mp3"}, {"name": "100.jpeg", "path": "media/images/Где логика/100.jpeg"}, {"name": "200.jpeg", "path": "media/images/Где логика/200.jpeg"}, {"name": "300.jpeg", "path": "media/images/Где логика/300.jpeg"}, {"name": "400.jpeg", "path": "media/images/Где логика/400.jpeg"}, {"name": "500.jpeg", "path": "media/images/Где логика/500.jpeg"}, {"name": "600.jpeg", "path": "media/images/Где логика/600.jpeg"}, {"name": "700.jpeg", "path": "media/images/Где логика/700.jpeg"}, {"name": "800.jpeg", "path": "media/images/Где логика/800.jpeg"}, {"name": "900.jpeg", "path": "media/images/Где логика/900.jpeg"}];
 let mediaLibraryKind = 'image';
 let mediaLibraryFiles = [];
 
@@ -36,27 +37,33 @@ async function loadMediaLibrary(kind) {
     btn.classList.toggle('btn-secondary', btn.dataset.mediaKind !== mediaLibraryKind);
   });
   const folder = MEDIA_FOLDERS[mediaLibraryKind];
-  const api = `https://api.github.com/repos/${MEDIA_REPO_OWNER}/${MEDIA_REPO_NAME}/contents/media/${folder}?ref=main`;
+  const requestedKind = mediaLibraryKind;
+  const prefix = 'media/' + folder + '/';
+  // Shipped media are available without depending on the GitHub API or a published test branch.
+  const bundled = BUNDLED_MEDIA_FILES.filter(item => item.path.startsWith(prefix));
+  let files = bundled;
   try {
+    const api = `https://api.github.com/repos/${MEDIA_REPO_OWNER}/${MEDIA_REPO_NAME}/git/trees/main?recursive=1`;
     const response = await fetch(api, { headers: { Accept: 'application/vnd.github+json' } });
-    if (response.status === 404) {
-      mediaLibraryFiles = [];
-      status.textContent = `Папка media/${folder} пока не найдена. Создайте её в GitHub и загрузите туда файлы.`;
-      return;
+    if (response.ok) {
+      const data = await response.json();
+      const paths = new Map(bundled.map(file => [file.path, file]));
+      for (const item of data.tree || []) {
+        const name = item.path.split('/').pop();
+        if (item.type === 'blob' && item.path.startsWith(prefix) && MEDIA_EXTENSIONS[requestedKind].test(name)) {
+          if (!paths.has(item.path)) paths.set(item.path, { name, path: item.path,
+            download_url: `https://raw.githubusercontent.com/${MEDIA_REPO_OWNER}/${MEDIA_REPO_NAME}/main/${item.path.split('/').map(encodeURIComponent).join('/')}` });
+        }
+      }
+      files = [...paths.values()];
     }
-    if (!response.ok) throw new Error(`GitHub API: HTTP ${response.status}`);
-    const data = await response.json();
-    mediaLibraryFiles = Array.isArray(data)
-      ? data.filter(item => item.type === 'file' && MEDIA_EXTENSIONS[mediaLibraryKind].test(item.name))
-      : [];
-    mediaLibraryFiles.sort((a,b) => a.name.localeCompare(b.name, 'ru'));
-    status.textContent = mediaLibraryFiles.length
-      ? `Найдено файлов: ${mediaLibraryFiles.length}. Нажмите «Использовать», чтобы добавить файл в текущий вопрос.`
-      : `В media/${folder} пока нет подходящих файлов.`;
-    renderMediaLibrary(mediaLibraryFiles);
-  } catch (error) {
-    status.textContent = `Не удалось загрузить список: ${error.message}. Проверьте подключение к интернету и доступность публичного GitHub API.`;
-  }
+  } catch (error) { /* local catalog remains usable offline */ }
+  if (requestedKind !== mediaLibraryKind) return;
+  mediaLibraryFiles = files.sort((a,b) => a.name.localeCompare(b.name, 'ru', {numeric:true}));
+  status.textContent = files.length
+    ? `Найдено файлов: ${files.length}. Нажмите «Использовать», чтобы добавить файл в текущий вопрос.`
+    : `В media/${folder} пока нет подходящих файлов.`;
+  renderMediaLibrary(mediaLibraryFiles);
 }
 
 function renderMediaLibrary(files) {
@@ -68,7 +75,7 @@ function renderMediaLibrary(files) {
     item.className = 'media-library-item';
     const preview = document.createElement('div');
     preview.className = 'media-library-preview';
-    const url = file.download_url || `https://raw.githubusercontent.com/${MEDIA_REPO_OWNER}/${MEDIA_REPO_NAME}/main/${file.path}`;
+    const url = file.download_url || file.path;
     if (mediaLibraryKind === 'image') {
       const img = document.createElement('img');
       img.loading = 'lazy'; img.alt = file.name; img.src = url;

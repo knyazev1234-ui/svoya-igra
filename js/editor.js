@@ -1,3 +1,22 @@
+// Преобразует обычную ссылку GitHub на страницу файла в прямую ссылку на содержимое.
+function normalizeGitHubMediaUrl(value) {
+  const input = String(value || '').trim();
+  if (!input) return input;
+  try {
+    const url = new URL(input);
+    if ((url.hostname === 'github.com' || url.hostname === 'www.github.com') && url.pathname.includes('/blob/')) {
+      url.hostname = 'raw.githubusercontent.com';
+      url.pathname = url.pathname.replace('/blob/', '/');
+      url.search = '';
+      url.hash = '';
+      return url.toString();
+    }
+  } catch (error) {
+    // Оставляем введённое значение без изменений, если это не полноценный URL.
+  }
+  return input;
+}
+
 function openVisualEditor() {
   if (edTopicIdx >= state.topics.length) edTopicIdx = 0;
   if (edQuestionIdx >= state.topics[edTopicIdx].questions.length) edQuestionIdx = 0;
@@ -47,6 +66,7 @@ function loadEditorForm() {
   const qObj = topic.questions[edQuestionIdx];
   const tabsWrap = document.getElementById('edSubtopicsTabs');
   const nameWrap = document.getElementById('edSubtopicNameWrap');
+  const pointsWrap = document.getElementById('edSubtopicPointsWrap');
   const displayWrap = document.getElementById('edSubtopicDisplayWrap');
   const btnRemoveSub = document.getElementById('btnRemoveSubtopic');
   const lblQ = document.getElementById('lblQuestionText');
@@ -68,14 +88,17 @@ function loadEditorForm() {
     displayWrap.style.display = 'flex';
     document.getElementById('edSubtopicDisplay').value = qObj.subtopicDisplay || 'modal';
     nameWrap.style.display = 'flex';
+    pointsWrap.style.display = 'flex';
     btnRemoveSub.style.display = 'inline-block';
     const activeSub = qObj.subtopics[edSubtopicIdx];
     document.getElementById('edSubtopicName').value = activeSub.name || '';
+    document.getElementById('edSubtopicPoints').value = getQuestionPoints(qObj, edSubtopicIdx);
     lblQ.textContent = `Текст вопроса для подтемы «${activeSub.name || 'Без названия'}»:`;
   } else {
     tabsWrap.innerHTML = '<span style="font-size:0.8rem; color:var(--text-muted);">Обычный вопрос (1 вариант). Нажмите «+ Добавить подтему», чтобы разбить вопрос на несколько подтем (например 2 или 4).</span>';
     displayWrap.style.display = 'none';
     nameWrap.style.display = 'none';
+    pointsWrap.style.display = 'none';
     btnRemoveSub.style.display = 'none';
     lblQ.textContent = 'Текст вопроса:';
   }
@@ -85,10 +108,22 @@ function loadEditorForm() {
   document.getElementById('edAnswerText').value = card.a || '';
   document.getElementById('edImageUrl').value = card.image || '';
   document.getElementById('edAnswerImageUrl').value = card.answerImage || '';
-  document.getElementById('edAudioUrl').value = card.audio || '';
+  document.getElementById('edAudioUrl').value = normalizeGitHubMediaUrl(card.audio || '');
   document.getElementById('edVideoUrl').value = card.video || '';
 
   renderEditorOptions();
+}
+
+function updateSubtopicPoints() {
+  const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
+  if (!hasSubtopics(qObj)) return;
+  const raw = document.getElementById('edSubtopicPoints').value;
+  const value = Number(raw);
+  if (raw === '') { delete qObj.subtopics[edSubtopicIdx].points; saveState(true); renderBoard(); return; }
+  if (!Number.isSafeInteger(value) || value < 0) return;
+  qObj.subtopics[edSubtopicIdx].points = value;
+  saveState(true);
+  renderBoard();
 }
 
 function updateSubtopicDisplayMode() {
@@ -266,9 +301,9 @@ function saveCurrentCardEdits() {
   card.a = document.getElementById('edAnswerText').value;
   card.image = document.getElementById('edImageUrl').value;
   card.answerImage = document.getElementById('edAnswerImageUrl').value;
-  card.audio = document.getElementById('edAudioUrl').value;
+  card.audio = normalizeGitHubMediaUrl(document.getElementById('edAudioUrl').value);
   card.video = document.getElementById('edVideoUrl')?.value || '';
-  saveState();
+  saveState(true);
 }
 
 let maskEraserActive = false;

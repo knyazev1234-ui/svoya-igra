@@ -1,0 +1,2 @@
+# Restore regression checks
+Run `node tests/restore-smoke.cjs` from the repository. This executes the app's non-vendor scripts in HTML load order with a lightweight DOM and storage double, without live WebRTC/MQTT. It checks startup, default data, audio/image bindings, editor costs and URL persistence, scoring, immunity, rent, card manager, phone inventory rendering, reset and migration. It is not a substitute for an actual two-device browser test.

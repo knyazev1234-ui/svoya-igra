@@ -12,6 +12,50 @@ let state = {
   }))
 };
 
+// Migrate legacy local questions only once. Never replace custom media or text.
+const mediaMigrationKey = 'svoya_v4_media_migration_20261223';
+try {
+  if (!localStorage.getItem(mediaMigrationKey) && Array.isArray(state.topics)) {
+    const saved = localStorage.getItem('svoya_v4_topics');
+    if (saved) {
+      localStorage.setItem('svoya_v4_topics_before_media_restore', saved);
+      const oldAuto = Array.from({length: 9}, (_, i) =>
+        'media/audio/саундтрек/' + (Math.floor(i / 2) + 1) + (i % 2 ? ' (Усложненный)' : '') + '.mp3');
+      for (const topic of state.topics) {
+        const template = FULL_TOPICS_DATA.find(t => t.title === topic.title);
+        if (!template || !Array.isArray(topic.questions)) continue;
+        for (const question of topic.questions) {
+          const defaults = template.questions.find(q => q.points === question.points);
+          if (!defaults) continue;
+          if (topic.title === 'Я где-то это слышал') {
+            const normal = defaults.subtopics[0], hard = defaults.subtopics[1];
+            const index = question.points / 100 - 1;
+            const oldAudio = question.audio;
+            if (!oldAudio || oldAudio === oldAuto[index]) question.audio = normal.audio;
+            if (!Array.isArray(question.subtopics)) question.subtopics = [];
+            for (const variant of [normal, hard]) {
+              const existing = question.subtopics.find(s => s.name === variant.name);
+              if (!existing) {
+                const copy = variant === normal
+                  ? { ...variant, q: question.q, a: question.a, options: [...(question.options || [])],
+                      correctIdx: question.correctIdx, image: question.image || '', audio: question.audio,
+                      answerImage: question.answerImage, video: question.video, played: Boolean(question.played) }
+                  : { ...variant, options: [...variant.options], played: Boolean(question.played) };
+                if (variant === normal) question.subtopics.unshift(copy);
+                else question.subtopics.push(copy);
+              } else if (!existing.audio) existing.audio = variant.audio;
+            }
+          } else if (topic.title === 'Где логика?' && !question.image) {
+            question.image = defaults.image;
+          }
+        }
+      }
+      localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics));
+    }
+    localStorage.setItem(mediaMigrationKey, '1');
+  }
+} catch (error) { console.warn('Медиа: не удалось сохранить миграцию', error); }
+
 if (!Array.isArray(state.teams) || state.teams.length === 0) {
   state.teams = DEFAULT_TEAMS.map(t => ({ ...t }));
 } else if (state.teams.length > 12) {
@@ -47,9 +91,9 @@ function getCurrentQuestionMetaLabel() {
   const qObj = topic.questions[currentCell.qIdx];
   if (!qObj) return '';
   if (hasSubtopics(qObj) && typeof currentCell.subIdx === 'number' && qObj.subtopics[currentCell.subIdx]) {
-    return `${topic.title} • ${qObj.subtopics[currentCell.subIdx].name} (${qObj.points})`;
+    return `${topic.title} • ${qObj.subtopics[currentCell.subIdx].name} (${getQuestionPoints(qObj, currentCell.subIdx)})`;
   }
-  return `${topic.title} (${qObj.points})`;
+  return `${topic.title} (${getQuestionPoints(qObj)})`;
 }
 
 function initGameHeaderMeta() {
@@ -114,6 +158,14 @@ function getActiveCardData(qObj, subIdx) {
     return qObj.subtopics[safeIdx];
   }
   return qObj;
+}
+
+function getQuestionPoints(qObj, subIdx = null) {
+  const card = hasSubtopics(qObj) && typeof subIdx === 'number'
+    ? getActiveCardData(qObj, subIdx)
+    : qObj;
+  const points = card.points == null || card.points === "" ? NaN : Number(card.points);
+  return Number.isFinite(points) && points >= 0 ? points : (Number(qObj.points) || 0);
 }
 
 function isLightColor(hex) {
@@ -365,11 +417,11 @@ function renderBoard() {
             partBtn.style.borderColor = rentOwner.color;
           }
           const subLabel = subItem.name || `Подт. ${sIdx + 1}`;
-          partBtn.title = `${qObj.points} — ${subLabel}`;
+          partBtn.title = `${getQuestionPoints(qObj, sIdx)} — ${subLabel}`;
 
           const ptsSpan = document.createElement('span');
           ptsSpan.className = 'board-split-pts';
-          ptsSpan.textContent = String(qObj.points);
+          ptsSpan.textContent = String(getQuestionPoints(qObj, sIdx));
 
           const lblSpan = document.createElement('span');
           lblSpan.className = 'board-split-label';
@@ -459,7 +511,7 @@ function updateVerdictPanelUI() {
   if (!panel || !currentCell) return;
 
   const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
-  const basePts = Number(qObj.points) || 0;
+  const basePts = getQuestionPoints(qObj, currentCell.subIdx);
   const winPts = optionsUsedInCurrentQuestion ? Math.round(basePts / 2) : basePts;
   const losePts = basePts;
 
@@ -535,7 +587,7 @@ function judgeCurrentTeamAnswer(isCorrect) {
   if (activeIdx === null || !state.teams[activeIdx]) return;
 
   const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
-  const basePts = Number(qObj.points) || 0;
+  const basePts = getQuestionPoints(qObj, currentCell.subIdx);
   const winPts = optionsUsedInCurrentQuestion ? Math.round(basePts / 2) : basePts;
   const delta = isCorrect ? winPts : -basePts;
   const teamName = state.teams[activeIdx].name;
@@ -591,7 +643,8 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   answerShown = false;
   resetBuzzerRound(true);
 
-  document.getElementById('mPoints').textContent = `${qObj.points} очков`;
+  const questionPoints = getQuestionPoints(qObj, isSubSelected ? (subIdx || 0) : null);
+  document.getElementById('mPoints').textContent = `${questionPoints} очков`;
 
   const gateEl = document.getElementById('mSubtopicGate');
   const gateBtns = document.getElementById('mGateButtons');
@@ -601,7 +654,7 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   const awardPanel = document.getElementById('mAwardPanel');
 
   awardPanel.style.display = 'none';
-  document.getElementById('mAwardVal').textContent = qObj.points;
+  document.getElementById('mAwardVal').textContent = questionPoints;
   const awardBtns = document.getElementById('mAwardButtons');
   awardBtns.innerHTML = '';
   state.teams.forEach((team, idx) => {
@@ -612,13 +665,13 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
 
     const plusBtn = document.createElement('button');
     plusBtn.className = `award-btn ${team.colorClass}`;
-    plusBtn.textContent = `+${qObj.points} ${team.name}`;
-    plusBtn.onclick = () => changeScore(idx, qObj.points);
+    plusBtn.textContent = `+${questionPoints} ${team.name}`;
+    plusBtn.onclick = () => changeScore(idx, questionPoints);
 
     const minusBtn = document.createElement('button');
     minusBtn.className = 'award-btn btn-secondary';
-    minusBtn.textContent = `-${qObj.points}`;
-    minusBtn.onclick = () => changeScore(idx, -qObj.points);
+    minusBtn.textContent = `-${questionPoints}`;
+    minusBtn.onclick = () => changeScore(idx, -questionPoints);
 
     wrap.append(plusBtn, minusBtn);
     awardBtns.appendChild(wrap);
@@ -635,7 +688,7 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
     qObj.subtopics.forEach((subItem, i) => {
       const pill = document.createElement('button');
       pill.className = 'sub-pill';
-      pill.textContent = subItem.name || `Подтема ${i + 1}`;
+      pill.textContent = (subItem.name || `Подтема ${i + 1}`) + ` — ${getQuestionPoints(qObj, i)}`;
       pill.onclick = () => openQuestionModal(tIdx, qIdx, i);
       gateBtns.appendChild(pill);
     });
@@ -664,7 +717,7 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
       pill.className = `sub-pill ${i === safeSubIdx ? 'active' : ''}`;
       pill.style.padding = '5px 13px';
       pill.style.fontSize = '0.88rem';
-      pill.textContent = subItem.name || `Подтема ${i + 1}`;
+      pill.textContent = (subItem.name || `Подтема ${i + 1}`) + ` — ${getQuestionPoints(qObj, i)}`;
       pill.onclick = () => openQuestionModal(tIdx, qIdx, i);
       subBarEl.appendChild(pill);
     });
@@ -712,7 +765,7 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   if (card.audio) {
     const aud = document.createElement('audio');
     aud.controls = true;
-    aud.src = card.audio;
+    aud.src = typeof normalizeGitHubMediaUrl === 'function' ? normalizeGitHubMediaUrl(card.audio) : card.audio;
     aud.style.cssText = 'margin-top:8px; width:100%;';
     mediaEl.appendChild(aud);
     mediaEl.style.display = 'block';
