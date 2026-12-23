@@ -1362,3 +1362,37 @@
   .card-manager-list { grid-template-columns:1fr; max-height:55vh; }
   .card-manager-modal,.team-inventory-modal { padding:14px; width:96vw; }
 }
+
+
+/* Large pictures only in the question dialog; keep the rest of the game unchanged. */
+#questionModal .modal-box:has(#mQuestionBody:not([style*="display: none"]) .question-photo) {
+  max-width: 96vw;
+  max-height: 96vh;
+  max-height: 96dvh;
+  padding: clamp(10px, 1.2vw, 22px);
+  gap: 10px;
+}
+#questionModal .modal-box:has(#mQuestionBody:not([style*="display: none"]) .question-photo) > :not(#mQuestionBody) {
+  flex-shrink: 0;
+}
+#questionModal #mQuestionBody:has(.question-photo) {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  flex: 1 1 auto;
+}
+#questionModal #mQuestionBody:has(.question-photo) > * {
+  flex-shrink: 0;
+}
+#questionModal #mMedia .media-stage img.question-photo {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 78vh;
+  max-height: 78dvh;
+  object-fit: contain;
+}
+#questionModal #mMedia .media-stage img.question-mask-overlay {
+  max-height: none;
+  max-width: none;
+}
