@@ -68,6 +68,21 @@ try {
   }
 } catch (error) { console.warn('Наука: не удалось сохранить миграцию', error); }
 
+// Add the approved Memology category once to an existing saved game.
+// Append it, preserving custom categories, questions, scores and existing topic indices.
+const memologyMigrationKey = 'svoya_v4_memology_migration_20261224';
+try {
+  if (!localStorage.getItem(memologyMigrationKey) && Array.isArray(state.topics)) {
+    const savedTopics = localStorage.getItem('svoya_v4_topics');
+    const template = FULL_TOPICS_DATA.find(t => t.title === 'Мемология');
+    if (template && !state.topics.some(t => t && String(t.title).trim().toLowerCase() === 'мемология')) {
+      state.topics.push(JSON.parse(JSON.stringify(template)));
+      if (savedTopics) localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics));
+    }
+    localStorage.setItem(memologyMigrationKey, '1');
+  }
+} catch (error) { console.warn('Мемология: не удалось сохранить миграцию', error); }
+
 if (!Array.isArray(state.teams) || state.teams.length === 0) {
   state.teams = DEFAULT_TEAMS.map(t => ({ ...t }));
 } else if (state.teams.length > 12) {
