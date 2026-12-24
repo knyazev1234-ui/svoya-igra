@@ -1522,7 +1522,7 @@ body:not(.buzzer-only-mode) > :is(header, .scoreboard, .buzzer-live-bar) { flex-
 }
 .board-table .board-split-part { padding: 0 1px; gap: 1px; }
 .board-table :is(.topic-cell, .q-btn, .board-split-pts) {
-  font-size: clamp(12px, min(calc(8px + 15cqh), 1.5vw), 30px);
+  font-size: clamp(13px, min(calc(9px + 16.5cqh), 1.65vw), 33px);
   font-weight: 700;
 }
 .board-table .board-split-label { font-size: clamp(9px, min(20cqh, .85vw), 15px); }
