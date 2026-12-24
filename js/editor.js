@@ -1,16 +1,31 @@
 // Преобразует обычную ссылку GitHub на страницу файла в прямую ссылку на содержимое.
+// Сохраняет работоспособность ранее добавленных ссылок после перемещения девяти файлов.
 function normalizeGitHubMediaUrl(value) {
   const input = String(value || '').trim();
   if (!input) return input;
+  const oldAudio = /^(?:\.\/)?media\/audio\/([1-9]\.mp3)([?#].*)?$/;
+  const relative = input.match(oldAudio);
+  if (relative) return 'media/audio/Я где то это слышал/' + relative[1] + (relative[2] || '');
   try {
     const url = new URL(input);
+    let changed = false;
     if ((url.hostname === 'github.com' || url.hostname === 'www.github.com') && url.pathname.includes('/blob/')) {
       url.hostname = 'raw.githubusercontent.com';
       url.pathname = url.pathname.replace('/blob/', '/');
       url.search = '';
       url.hash = '';
-      return url.toString();
+      changed = true;
     }
+    const root = url.hostname === 'raw.githubusercontent.com' ? '/knyazev1234-ui/svoya-igra/main/'
+      : url.hostname === 'knyazev1234-ui.github.io' ? '/svoya-igra/' : '';
+    if (root && url.pathname.startsWith(root)) {
+      const match = url.pathname.slice(root.length).match(/^media\/audio\/([1-9]\.mp3)$/);
+      if (match) {
+        url.pathname = root + 'media/audio/Я где то это слышал/' + match[1];
+        changed = true;
+      }
+    }
+    if (changed) return url.toString();
   } catch (error) {
     // Оставляем введённое значение без изменений, если это не полноценный URL.
   }

@@ -7,7 +7,7 @@ const MEDIA_EXTENSIONS = {
   audio: /\.(mp3|wav|ogg|m4a|aac|flac)$/i,
   video: /\.(mp4|webm|ogv|mov|m4v)$/i
 };
-const BUNDLED_MEDIA_FILES = [{"name": "1 (Усложненный).mp3", "path": "media/audio/саундтрек/1 (Усложненный).mp3"}, {"name": "1.mp3", "path": "media/audio/саундтрек/1.mp3"}, {"name": "2 (Усложненный).mp3", "path": "media/audio/саундтрек/2 (Усложненный).mp3"}, {"name": "2.mp3", "path": "media/audio/саундтрек/2.mp3"}, {"name": "3 (Усложненный).mp3", "path": "media/audio/саундтрек/3 (Усложненный).mp3"}, {"name": "3.mp3", "path": "media/audio/саундтрек/3.mp3"}, {"name": "4 (Усложненный).mp3", "path": "media/audio/саундтрек/4 (Усложненный).mp3"}, {"name": "4.mp3", "path": "media/audio/саундтрек/4.mp3"}, {"name": "5 (Усложненный).mp3", "path": "media/audio/саундтрек/5 (Усложненный).mp3"}, {"name": "5.mp3", "path": "media/audio/саундтрек/5.mp3"}, {"name": "6 (Усложненный).mp3", "path": "media/audio/саундтрек/6 (Усложненный).mp3"}, {"name": "6.mp3", "path": "media/audio/саундтрек/6.mp3"}, {"name": "7 (Усложненный).mp3", "path": "media/audio/саундтрек/7 (Усложненный).mp3"}, {"name": "7.mp3", "path": "media/audio/саундтрек/7.mp3"}, {"name": "8 (Усложненный).mp3", "path": "media/audio/саундтрек/8 (Усложненный).mp3"}, {"name": "8.mp3", "path": "media/audio/саундтрек/8.mp3"}, {"name": "9 (Усложненный).mp3", "path": "media/audio/саундтрек/9 (Усложненный).mp3"}, {"name": "9.mp3", "path": "media/audio/саундтрек/9.mp3"}, {"name": "100.jpeg", "path": "media/images/Где логика/100.jpeg"}, {"name": "200.jpeg", "path": "media/images/Где логика/200.jpeg"}, {"name": "300.jpeg", "path": "media/images/Где логика/300.jpeg"}, {"name": "400.jpeg", "path": "media/images/Где логика/400.jpeg"}, {"name": "500.jpeg", "path": "media/images/Где логика/500.jpeg"}, {"name": "600.jpeg", "path": "media/images/Где логика/600.jpeg"}, {"name": "700.jpeg", "path": "media/images/Где логика/700.jpeg"}, {"name": "800.jpeg", "path": "media/images/Где логика/800.jpeg"}, {"name": "900.jpeg", "path": "media/images/Где логика/900.jpeg"}];
+const BUNDLED_MEDIA_FILES = [{"name":"1 (Усложненный).mp3","path":"media/audio/саундтрек/1 (Усложненный).mp3"},{"name":"1.mp3","path":"media/audio/саундтрек/1.mp3"},{"name":"2 (Усложненный).mp3","path":"media/audio/саундтрек/2 (Усложненный).mp3"},{"name":"2.mp3","path":"media/audio/саундтрек/2.mp3"},{"name":"3 (Усложненный).mp3","path":"media/audio/саундтрек/3 (Усложненный).mp3"},{"name":"3.mp3","path":"media/audio/саундтрек/3.mp3"},{"name":"4 (Усложненный).mp3","path":"media/audio/саундтрек/4 (Усложненный).mp3"},{"name":"4.mp3","path":"media/audio/саундтрек/4.mp3"},{"name":"5 (Усложненный).mp3","path":"media/audio/саундтрек/5 (Усложненный).mp3"},{"name":"5.mp3","path":"media/audio/саундтрек/5.mp3"},{"name":"6 (Усложненный).mp3","path":"media/audio/саундтрек/6 (Усложненный).mp3"},{"name":"6.mp3","path":"media/audio/саундтрек/6.mp3"},{"name":"7 (Усложненный).mp3","path":"media/audio/саундтрек/7 (Усложненный).mp3"},{"name":"7.mp3","path":"media/audio/саундтрек/7.mp3"},{"name":"8 (Усложненный).mp3","path":"media/audio/саундтрек/8 (Усложненный).mp3"},{"name":"8.mp3","path":"media/audio/саундтрек/8.mp3"},{"name":"9 (Усложненный).mp3","path":"media/audio/саундтрек/9 (Усложненный).mp3"},{"name":"9.mp3","path":"media/audio/саундтрек/9.mp3"},{"name":"100.jpeg","path":"media/images/Где логика/100.jpeg"},{"name":"200.jpeg","path":"media/images/Где логика/200.jpeg"},{"name":"300.jpeg","path":"media/images/Где логика/300.jpeg"},{"name":"400.jpeg","path":"media/images/Где логика/400.jpeg"},{"name":"500.jpeg","path":"media/images/Где логика/500.jpeg"},{"name":"600.jpeg","path":"media/images/Где логика/600.jpeg"},{"name":"700.jpeg","path":"media/images/Где логика/700.jpeg"},{"name":"800.jpeg","path":"media/images/Где логика/800.jpeg"},{"name":"900.jpeg","path":"media/images/Где логика/900.jpeg"},{"name":"1.mp3","path":"media/audio/Я где то это слышал/1.mp3"},{"name":"2.mp3","path":"media/audio/Я где то это слышал/2.mp3"},{"name":"3.mp3","path":"media/audio/Я где то это слышал/3.mp3"},{"name":"4.mp3","path":"media/audio/Я где то это слышал/4.mp3"},{"name":"5.mp3","path":"media/audio/Я где то это слышал/5.mp3"},{"name":"6.mp3","path":"media/audio/Я где то это слышал/6.mp3"},{"name":"7.mp3","path":"media/audio/Я где то это слышал/7.mp3"},{"name":"8.mp3","path":"media/audio/Я где то это слышал/8.mp3"},{"name":"9.mp3","path":"media/audio/Я где то это слышал/9.mp3"}];
 let mediaLibraryKind = 'image';
 let mediaLibraryFiles = [];
 
@@ -91,7 +91,8 @@ function renderMediaLibrary(files) {
     }
     const name = document.createElement('div');
     name.className = 'media-library-name';
-    name.textContent = file.name;
+    name.textContent = mediaLibraryKind === 'audio' && file.path?.includes('/')
+      ? file.path.replace(/^media\/audio\//, '') : file.name;
     const select = document.createElement('button');
     select.className = 'btn-primary';
     select.textContent = 'Использовать';
@@ -103,7 +104,7 @@ function renderMediaLibrary(files) {
 
 function filterMediaLibrary(query) {
   const q = String(query || '').trim().toLocaleLowerCase('ru');
-  renderMediaLibrary(mediaLibraryFiles.filter(file => file.name.toLocaleLowerCase('ru').includes(q)));
+  renderMediaLibrary(mediaLibraryFiles.filter(file => (file.path || file.name).toLocaleLowerCase('ru').includes(q)));
 }
 
 function selectMediaLibraryFile(url) {
