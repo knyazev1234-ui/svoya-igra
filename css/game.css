@@ -1462,3 +1462,78 @@
   .matching-select { font-size:.85rem;padding:6px; }
   .matching-editor-row { grid-template-columns:1fr; }
 }
+
+/* Host board: the remaining viewport is shared equally by the visible topics. */
+body:not(.buzzer-only-mode) {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  gap: clamp(6px, 1.25vh, 14px);
+  padding: clamp(6px, 1.3vh, 14px);
+}
+body:not(.buzzer-only-mode) > :is(header, .scoreboard, .buzzer-live-bar) { flex-shrink: 0; }
+.board-wrapper {
+  flex: 1 1 0;
+  min-height: 100px;
+  min-width: 0;
+  overflow: auto;
+  padding: clamp(4px, .75vh, 10px);
+}
+.board-table {
+  display: block;
+  min-width: 660px;
+  height: 100%;
+}
+.board-table > tbody {
+  display: grid;
+  height: 100%;
+  grid-auto-rows: minmax(32px, 1fr);
+  gap: clamp(3px, .6vh, 7px);
+}
+.board-table tr {
+  display: grid;
+  grid-template-columns: 21% repeat(9, minmax(0, 1fr));
+  gap: clamp(3px, .4vw, 8px);
+  grid-template-rows: 100%;
+  container-type: size;
+}
+.board-table td { min-width: 0; min-height: 0; }
+.board-table .topic-cell {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: auto;
+  padding: 0 clamp(4px, .75vw, 16px);
+  font-size: clamp(12px, min(30cqh, 1.45vw), 28px);
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+}
+.board-table .topic-sub {
+  font-size: clamp(10px, min(20cqh, 1vw), 18px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+.board-table :is(.q-btn, .board-sub-cell) { height: 100%; padding: 0; }
+.board-table .q-btn {
+  display: block;
+  font-size: clamp(15px, min(40cqh, 2.45vw), 56px);
+  line-height: 1;
+}
+.board-table .board-split-part { padding: 0 1px; gap: 1px; }
+.board-table .board-split-pts { font-size: clamp(11px, min(32cqh, 1.24vw), 24px); }
+.board-table .board-split-label { font-size: clamp(9px, min(20cqh, .85vw), 15px); }
+@container (height < 58px) {
+  .board-table .topic-sub { display: none; }
+  .board-table .topic-cell { font-size: clamp(12px, min(37cqh, 1.5vw), 21px); }
+  .board-table .q-sub-badge { top: 1px; right: 2px; font-size: 9px; padding: 1px 3px; }
+}
+@container (height < 46px) {
+  .board-table .q-sub-badge { display: none; }
+}
+@media (max-width: 1000px) {
+  .board-table .topic-sub { display: none; }
+  .board-table .q-sub-badge { display: none; }
+}
