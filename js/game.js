@@ -7,7 +7,8 @@ let state = {
     questions: t.questions.map(q => ({
       ...q,
       options: q.options ? [...q.options] : undefined,
-      subtopics: q.subtopics ? q.subtopics.map(s => ({ ...s, options: s.options ? [...s.options] : [] })) : undefined
+      matching: q.matching ? JSON.parse(JSON.stringify(q.matching)) : undefined,
+      subtopics: q.subtopics ? q.subtopics.map(s => ({ ...s, options: s.options ? [...s.options] : [], matching: s.matching ? JSON.parse(JSON.stringify(s.matching)) : undefined })) : undefined
     }))
   }))
 };
@@ -149,6 +150,32 @@ function migrateRetiredTopic(title, migrationKey) {
 migrateRetiredTopic('битва полов', 'svoya_v4_remove_gender_topic_20261224');
 migrateRetiredTopic('с днем рождения меня!', 'svoya_v4_remove_birthday_topic_20261224');
 
+// Import the eight matching rounds and final challenge from the original VBA game.
+const heavyChoiceMigrationKey = 'svoya_v4_heavy_choice_vba_20261224';
+try {
+  if (!localStorage.getItem(heavyChoiceMigrationKey) && Array.isArray(state.topics)) {
+    const title = 'тяжелый выбор';
+    const norm = value => String(value || '').trim().toLowerCase().replace(/ё/g, 'е');
+    const template = FULL_TOPICS_DATA.find(t => norm(t.title) === title);
+    const index = state.topics.findIndex(t => t && norm(t.title) === title);
+    if (template && (index < 0 || !state.topics[index].questions?.some(q => q.kind === 'matching'))) {
+      const updated = JSON.parse(JSON.stringify(template));
+      if (index >= 0) {
+        const previous = state.topics[index];
+        updated.title = previous.title;
+        updated.questions.forEach(q => {
+          q.played = Boolean(previous.questions?.find(old => old.points === q.points)?.played);
+        });
+        state.topics[index] = updated;
+      } else {
+        state.topics.push(updated);
+      }
+      localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics));
+    }
+    localStorage.setItem(heavyChoiceMigrationKey, '1');
+  }
+} catch (error) { console.warn('Тяжёлый выбор: не удалось обновить вопросы', error); }
+
 if (!Array.isArray(state.teams) || state.teams.length === 0) {
   state.teams = DEFAULT_TEAMS.map(t => ({ ...t }));
 } else if (state.teams.length > 12) {
@@ -157,6 +184,7 @@ if (!Array.isArray(state.teams) || state.teams.length === 0) {
 
 let currentCell = null;
 let activeModalCard = null;
+let matchingSubmissionBusy = false;
 let optionsUsedInCurrentQuestion = false;
 let manualVerdictTeamIdx = null;
 let edTopicIdx = 0;
@@ -165,16 +193,33 @@ let edSubtopicIdx = 0;
 let saveStateTimer = null;
 let qrRenderTimer = null;
 
+function getSelectedQuestionCard() {
+  if (!currentCell) return null;
+  const q = state.topics[currentCell.tIdx]?.questions[currentCell.qIdx];
+  if (!q) return null;
+  if (hasSubtopics(q)) return Number.isInteger(currentCell.subIdx) ? q.subtopics[currentCell.subIdx] || null : null;
+  return q;
+}
+
+function isMatchingCard(card) {
+  return card?.kind === 'matching' &&
+    Array.isArray(card.matching?.rows) && card.matching.rows.length === 4 &&
+    Array.isArray(card.matching?.choices) && card.matching.choices.length === 4;
+}
+
+function isChallengeCard(card) {
+  return card?.kind === 'challenge';
+}
+
+function matchingAnswerText(card) {
+  return card.matching.rows.map((row, i) =>
+    (row.label || ('№' + (i + 1))) + ' — ' + (card.matching.choices[row.correctIndex] ?? 'Не задано')
+  ).join('\n');
+}
+
 function isQuestionReadyForBuzz() {
-  if (!currentCell) return false;
-  const topic = state.topics[currentCell.tIdx];
-  if (!topic) return false;
-  const qObj = topic.questions[currentCell.qIdx];
-  if (!qObj) return false;
-  if (hasSubtopics(qObj)) {
-    return typeof currentCell.subIdx === 'number' && currentCell.subIdx >= 0 && currentCell.subIdx < qObj.subtopics.length;
-  }
-  return true;
+  const card = getSelectedQuestionCard();
+  return Boolean(card && !isChallengeCard(card));
 }
 
 function getCurrentQuestionMetaLabel() {
@@ -581,6 +626,14 @@ function changeScore(idx, delta) {
 }
 
 function getActiveAnsweringTeamIdx() {
+  if (isMatchingCard(getSelectedQuestionCard())) {
+    const wrong = new Set(Array.isArray(buzzerState?.wrongTeams) ? buzzerState.wrongTeams : []);
+    const first = buzzerState?.presses?.find(p => state.teams[p.teamIdx] && !wrong.has(p.teamIdx));
+    if (first) return first.teamIdx;
+    if (Number.isInteger(manualVerdictTeamIdx) && state.teams[manualVerdictTeamIdx] && !wrong.has(manualVerdictTeamIdx)) return manualVerdictTeamIdx;
+    const eligible = state.teams.findIndex((_, idx) => !wrong.has(idx));
+    return eligible < 0 ? null : eligible;
+  }
   if (buzzerState && buzzerState.presses && buzzerState.presses.length > 0) {
     return buzzerState.presses[0].teamIdx;
   }
@@ -602,6 +655,13 @@ function onManualVerdictTeamChange(val) {
 function updateVerdictPanelUI() {
   const panel = document.getElementById('mVerdictPanel');
   if (!panel || !currentCell) return;
+  const selectedCard = getSelectedQuestionCard();
+  const isMatching = isMatchingCard(selectedCard);
+  const isChallenge = isChallengeCard(selectedCard);
+  panel.style.display = isChallenge ? 'none' : '';
+  const verdictButtons = document.getElementById('mVerdictButtons');
+  if (verdictButtons) verdictButtons.style.display = isMatching ? 'none' : '';
+  if (isChallenge) return;
 
   const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
   const basePts = getQuestionPoints(qObj, currentCell.subIdx);
@@ -624,6 +684,7 @@ function updateVerdictPanelUI() {
       opt.value = String(idx);
       opt.textContent = wrongList.includes(idx) ? `${t.name} (ошибка)` : t.name;
       if (idx === activeIdx) opt.selected = true;
+      if (isMatching && wrongList.includes(idx)) opt.disabled = true;
       selectEl.appendChild(opt);
     });
   }
@@ -659,6 +720,7 @@ function updateVerdictPanelUI() {
     btnBad.textContent = `❌ Неверно: ${teamLabel} (-${losePts})`;
     btnBad.disabled = !activeTeam;
   }
+  if (isMatching) syncMatchingControls();
 }
 
 function advanceQueueAfterWrongAnswer(wrongTeamIdx) {
@@ -676,6 +738,8 @@ function advanceQueueAfterWrongAnswer(wrongTeamIdx) {
 
 function judgeCurrentTeamAnswer(isCorrect) {
   if (!currentCell) return;
+  const selectedCard = getSelectedQuestionCard();
+  if (isChallengeCard(selectedCard) || (isMatchingCard(selectedCard) && answerShown)) return;
   const activeIdx = getActiveAnsweringTeamIdx();
   if (activeIdx === null || !state.teams[activeIdx]) return;
 
@@ -723,6 +787,111 @@ function judgeCurrentTeamAnswer(isCorrect) {
   }
 }
 
+function matchingInitialValue(card, index) {
+  const initial = card.matching.initial?.[index];
+  return Number.isInteger(initial) && initial >= 0 && initial < card.matching.choices.length
+    ? String(initial) : '';
+}
+
+function renderMatchingQuestion(card, container) {
+  const list = document.createElement('div');
+  list.className = 'matching-list';
+  card.matching.rows.forEach((row, i) => {
+    const line = document.createElement('div');
+    line.className = 'matching-row';
+    const label = document.createElement('label');
+    label.className = 'matching-prompt';
+    label.htmlFor = 'matchSelect' + i;
+    const num = document.createElement('span');
+    num.className = 'matching-index';
+    num.textContent = String(i + 1);
+    label.appendChild(num);
+    if (row.image) {
+      const img = document.createElement('img');
+      img.className = 'matching-image';
+      img.src = row.image;
+      img.alt = row.label || ('Изображение ' + (i + 1));
+      label.appendChild(img);
+    }
+    const caption = document.createElement('span');
+    caption.textContent = row.label || ('№' + (i + 1));
+    label.appendChild(caption);
+    const select = document.createElement('select');
+    select.className = 'form-control matching-select';
+    select.id = 'matchSelect' + i;
+    select.dataset.matchRow = String(i);
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = 'Выберите ответ';
+    select.appendChild(placeholder);
+    card.matching.choices.forEach((choice, idx) => {
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = choice;
+      select.appendChild(opt);
+    });
+    select.value = matchingInitialValue(card, i);
+    select.onchange = syncMatchingControls;
+    line.append(label, select);
+    list.appendChild(line);
+  });
+  const button = document.createElement('button');
+  button.id = 'btnCheckMatching';
+  button.className = 'btn-primary matching-check';
+  button.type = 'button';
+  button.textContent = 'Дать ответ';
+  button.onclick = event => { if (!event || event.detail < 2) submitMatchingAnswer(); };
+  container.append(list, button);
+  syncMatchingControls();
+}
+
+function syncMatchingControls() {
+  const card = getSelectedQuestionCard();
+  if (!isMatchingCard(card)) return;
+  const btn = document.getElementById('btnCheckMatching');
+  if (!btn) return;
+  const selections = [...document.querySelectorAll('#mSpecialQuestion select[data-match-row]')];
+  btn.disabled = matchingSubmissionBusy || answerShown || getActiveAnsweringTeamIdx() === null ||
+    selections.length !== card.matching.rows.length || selections.some(s => s.value === '');
+  if (answerShown) btn.textContent = 'Ответ открыт';
+  else if (getActiveAnsweringTeamIdx() === null) btn.textContent = 'Все команды ответили';
+  else btn.textContent = 'Дать ответ';
+}
+
+function submitMatchingAnswer() {
+  const card = getSelectedQuestionCard();
+  if (!isMatchingCard(card) || answerShown || matchingSubmissionBusy || getActiveAnsweringTeamIdx() === null) return;
+  const selections = [...document.querySelectorAll('#mSpecialQuestion select[data-match-row]')];
+  if (selections.length !== card.matching.rows.length || selections.some(s => s.value === '')) return;
+  const isCorrect = selections.every((s, i) => Number(s.value) === card.matching.rows[i].correctIndex);
+  matchingSubmissionBusy = true;
+  try {
+    optionsUsedInCurrentQuestion = false;
+    judgeCurrentTeamAnswer(isCorrect);
+    if (!isCorrect) selections.forEach((s, i) => { s.value = matchingInitialValue(card, i); });
+    if (!isCorrect && getActiveAnsweringTeamIdx() === null) closeBuzzing();
+  } finally {
+    matchingSubmissionBusy = false;
+    syncMatchingControls();
+  }
+}
+
+function renderChallengeQuestion(card, container) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn-primary matching-check';
+  button.textContent = 'Вызов принят!';
+  const instruction = document.createElement('div');
+  instruction.className = 'challenge-instruction';
+  instruction.style.display = 'none';
+  instruction.textContent = card.a || '';
+  button.onclick = () => {
+    instruction.style.display = 'block';
+    button.disabled = true;
+  };
+  container.append(button, instruction);
+}
+
 function openQuestionModal(tIdx, qIdx, subIdx = null) {
   const topic = state.topics[tIdx];
   const qObj = topic.questions[qIdx];
@@ -731,7 +900,9 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   const isSubSelected = !hasSubs || (typeof subIdx === 'number' && subIdx >= 0 && subIdx < qObj.subtopics.length);
   currentCell = { tIdx, qIdx, subIdx: isSubSelected ? (subIdx || 0) : null };
   optionsUsedInCurrentQuestion = false;
+  matchingSubmissionBusy = false;
   manualVerdictTeamIdx = null;
+  activeModalCard = getSelectedQuestionCard();
 
   answerShown = false;
   resetBuzzerRound(true);
@@ -875,7 +1046,19 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   if (btnOpt) {
     btnOpt.textContent = 'Варианты (½ очков)';
   }
-  if (card.options && card.options.length > 0) {
+  const specialEl = document.getElementById('mSpecialQuestion');
+  specialEl.innerHTML = '';
+  specialEl.style.display = 'none';
+  const matching = isMatchingCard(card);
+  const challenge = isChallengeCard(card);
+  const revealBtn = document.getElementById('btnRevealQuestionAnswer');
+  if (revealBtn) revealBtn.style.display = challenge ? 'none' : '';
+  if (matching || challenge) {
+    btnOpt.style.display = 'none';
+    specialEl.style.display = 'flex';
+    if (matching) renderMatchingQuestion(card, specialEl);
+    else renderChallengeQuestion(card, specialEl);
+  } else if (card.options && card.options.length > 0) {
     btnOpt.style.display = 'inline-block';
     card.options.forEach((optText, oIdx) => {
       const div = document.createElement('div');
@@ -896,7 +1079,8 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
 
   const ansEl = document.getElementById('mAnswer');
   ansEl.style.display = 'none';
-  ansEl.textContent = `Ответ: ${card.a || ''}`;
+  ansEl.classList.toggle('matching-answer', matching);
+  ansEl.textContent = matching ? 'Правильные соответствия:\n' + matchingAnswerText(card) : `Ответ: ${card.a || ''}`;
 
   updateVerdictPanelUI();
   document.getElementById('questionModal').classList.add('active');
@@ -922,9 +1106,19 @@ function toggleOptions() {
 }
 
 function revealAnswer() {
+  const card = getSelectedQuestionCard();
+  if (isChallengeCard(card)) return;
   answerShown = true;
   closeBuzzing();
   document.getElementById('mAnswer').style.display = 'block';
+  if (isMatchingCard(card)) {
+    const special = document.getElementById('mSpecialQuestion');
+    special.querySelectorAll('select[data-match-row]').forEach((select, i) => {
+      select.value = String(card.matching.rows[i].correctIndex);
+      select.disabled = true;
+    });
+    syncMatchingControls();
+  }
   const maskEl = document.getElementById('mMaskOverlay');
   if (maskEl) maskEl.classList.add('revealed');
   if (activeModalCard && activeModalCard.answerImage) {
@@ -947,6 +1141,10 @@ function revealAnswer() {
 }
 
 function toggleAwardPanel() {
+  if (isChallengeCard(getSelectedQuestionCard())) {
+    openScoreModal();
+    return;
+  }
   const p = document.getElementById('mAwardPanel');
   p.style.display = p.style.display === 'none' ? 'flex' : 'none';
 }
@@ -970,6 +1168,8 @@ function closeQuestionModal(markPlayed) {
   }
   document.getElementById('questionModal').classList.remove('active');
   currentCell = null;
+  activeModalCard = null;
+  matchingSubmissionBusy = false;
   optionsUsedInCurrentQuestion = false;
   manualVerdictTeamIdx = null;
   answerShown = false;

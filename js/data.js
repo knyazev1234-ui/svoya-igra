@@ -179,18 +179,396 @@ const FULL_TOPICS_DATA = [
     ]
   },
   {
-    title: 'Тяжелый выбор',
-    sub: 'Каверзные вопросы и ставки',
-    questions: [
-      { points: 100, q: 'Плоская, крестообразная, шестигранная — о чем идет речь?', options: ['1) Отвёртка', '2) Гайка', '3) Пила', '4) Стамеска'], correctIdx: 0, a: 'Отвёртка (шлицы отвёрток)', image: '', audio: '', played: false },
-      { points: 200, q: 'Каким фруктом иногда в армии называют тип ручной осколочной гранаты?', options: ['1) Лимон («лимонка» Ф-1)', '2) Ананас', '3) Яблоко', '4) Гранат'], correctIdx: 0, a: 'Лимон (граната Ф-1 «лимонка»)', image: '', audio: '', played: false },
-      { points: 300, q: 'Какое родовое имя (фамилию) носил король Артур из Камелота?', options: ['1) Пендрагон', '2) Плантагенет', '3) Тюдор', '4) Стюарт'], correctIdx: 0, a: 'Пендрагон (Артур Пендрагон)', image: '', audio: '', played: false },
-      { points: 400, q: 'Вопрос с выбором ставки: если команда отвечает верно — очки удваиваются, если неверно — сгорают!', options: ['1) Принять риск', '2) Сыграть по номиналу'], correctIdx: 0, a: 'Раунд повышенного риска', image: '', audio: '', played: false },
-      { points: 500, q: 'Тактический ход: передайте этот вопрос команде соперников или ответьте сами!', options: ['1) Отвечаем сами', '2) Передаем соперникам'], correctIdx: 0, a: 'Раунд тактического выбора', image: '', audio: '', played: false },
-      { points: 600, q: 'Какой металл при комнатной температуре находится в жидком состоянии?', options: ['1) Ртуть', '2) Галлий', '3) Цезий', '4) Свинец'], correctIdx: 0, a: 'Ртуть (Hg)', image: '', audio: '', played: false },
-      { points: 700, q: 'Сколько граней у классического икосаэдра (кубика d20)?', options: ['1) 20 граней', '2) 12 граней', '3) 16 граней', '4) 24 грани'], correctIdx: 0, a: '20 граней', image: '', audio: '', played: false },
-      { points: 800, q: 'Какая страна подарила США Статую Свободы?', options: ['1) Франция', '2) Великобритания', '3) Испания', '4) Италия'], correctIdx: 0, a: 'Франция', image: '', audio: '', played: false },
-      { points: 900, q: 'Секретный лот: можно забрать 900 очков за точный ответ без вариантов!', options: ['1) Дать точный ответ'], correctIdx: 0, a: 'Финальный вопрос блока «Тяжелый выбор»', image: '', audio: '', played: false }
+    "title": "Тяжелый выбор",
+    "sub": "4 пары • финальный вызов",
+    "questions": [
+      {
+        "points": 100,
+        "kind": "matching",
+        "q": "Соотнесите сериалы с их персонажами.",
+        "matching": {
+          "choices": [
+            "Чендлер Бинг",
+            "Джон Сноу",
+            "Майкл Скотт",
+            "Шелдон Купер"
+          ],
+          "rows": [
+            {
+              "label": "Теория большого взрыва",
+              "correctIndex": 3,
+              "image": ""
+            },
+            {
+              "label": "Игра престолов",
+              "correctIndex": 1,
+              "image": ""
+            },
+            {
+              "label": "Друзья",
+              "correctIndex": 0,
+              "image": ""
+            },
+            {
+              "label": "Офис",
+              "correctIndex": 2,
+              "image": ""
+            }
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        "options": [],
+        "correctIdx": null,
+        "a": "Теория большого взрыва — Шелдон Купер\nИгра престолов — Джон Сноу\nДрузья — Чендлер Бинг\nОфис — Майкл Скотт",
+        "image": "",
+        "audio": "",
+        "played": false
+      },
+      {
+        "points": 200,
+        "kind": "matching",
+        "q": "Соотнесите страны с их столицами.",
+        "matching": {
+          "choices": [
+            "Осло",
+            "Бухарест",
+            "Дублин",
+            "Оттава"
+          ],
+          "rows": [
+            {
+              "label": "Канада",
+              "correctIndex": 3,
+              "image": ""
+            },
+            {
+              "label": "Ирландия",
+              "correctIndex": 2,
+              "image": ""
+            },
+            {
+              "label": "Норвегия",
+              "correctIndex": 0,
+              "image": ""
+            },
+            {
+              "label": "Румыния",
+              "correctIndex": 1,
+              "image": ""
+            }
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        "options": [],
+        "correctIdx": null,
+        "a": "Канада — Оттава\nИрландия — Дублин\nНорвегия — Осло\nРумыния — Бухарест",
+        "image": "",
+        "audio": "",
+        "played": false
+      },
+      {
+        "points": 300,
+        "kind": "matching",
+        "q": "Соотнесите героев с их противниками.",
+        "matching": {
+          "choices": [
+            "Зелёный гоблин",
+            "Волан-де-Морт",
+            "Лестницы",
+            "Джокер"
+          ],
+          "rows": [
+            {
+              "label": "Человек-паук",
+              "correctIndex": 0,
+              "image": ""
+            },
+            {
+              "label": "Бэтмен",
+              "correctIndex": 3,
+              "image": ""
+            },
+            {
+              "label": "Гарри Поттер",
+              "correctIndex": 1,
+              "image": ""
+            },
+            {
+              "label": "Панда По",
+              "correctIndex": 2,
+              "image": ""
+            }
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        "options": [],
+        "correctIdx": null,
+        "a": "Человек-паук — Зелёный гоблин\nБэтмен — Джокер\nГарри Поттер — Волан-де-Морт\nПанда По — Лестницы",
+        "image": "",
+        "audio": "",
+        "played": false
+      },
+      {
+        "points": 400,
+        "kind": "matching",
+        "q": "Соотнесите актёров с сыгранными ими персонажами.",
+        "matching": {
+          "choices": [
+            "Звёздный лорд",
+            "Тор",
+            "Капитан Кирк",
+            "Капитан Америка"
+          ],
+          "rows": [
+            {
+              "label": "Крис Хемсворт",
+              "correctIndex": 1,
+              "image": ""
+            },
+            {
+              "label": "Крис Пратт",
+              "correctIndex": 0,
+              "image": ""
+            },
+            {
+              "label": "Крис Эванс",
+              "correctIndex": 3,
+              "image": ""
+            },
+            {
+              "label": "Крис Пайн",
+              "correctIndex": 2,
+              "image": ""
+            }
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        "options": [],
+        "correctIdx": null,
+        "a": "Крис Хемсворт — Тор\nКрис Пратт — Звёздный лорд\nКрис Эванс — Капитан Америка\nКрис Пайн — Капитан Кирк",
+        "image": "",
+        "audio": "",
+        "played": false
+      },
+      {
+        "points": 500,
+        "kind": "matching",
+        "q": "Соотнесите планеты с их спутниками.",
+        "matching": {
+          "choices": [
+            "Луна",
+            "Ганимед",
+            "Титан",
+            "Фобос"
+          ],
+          "rows": [
+            {
+              "label": "Земля",
+              "correctIndex": 0,
+              "image": ""
+            },
+            {
+              "label": "Марс",
+              "correctIndex": 3,
+              "image": ""
+            },
+            {
+              "label": "Юпитер",
+              "correctIndex": 1,
+              "image": ""
+            },
+            {
+              "label": "Сатурн",
+              "correctIndex": 2,
+              "image": ""
+            }
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        "options": [],
+        "correctIdx": null,
+        "a": "Земля — Луна\nМарс — Фобос\nЮпитер — Ганимед\nСатурн — Титан",
+        "image": "",
+        "audio": "",
+        "played": false
+      },
+      {
+        "points": 600,
+        "kind": "matching",
+        "q": "Сколько замкнутых областей в записи каждого числа? Считайте цифру 4 открытой.",
+        "matching": {
+          "choices": [
+            "1",
+            "0",
+            "3",
+            "4"
+          ],
+          "rows": [
+            {
+              "label": "4",
+              "correctIndex": 1,
+              "image": ""
+            },
+            {
+              "label": "6",
+              "correctIndex": 0,
+              "image": ""
+            },
+            {
+              "label": "89",
+              "correctIndex": 2,
+              "image": ""
+            },
+            {
+              "label": "88",
+              "correctIndex": 3,
+              "image": ""
+            }
+          ],
+          "initial": [
+            0,
+            1,
+            3,
+            2
+          ]
+        },
+        "options": [],
+        "correctIdx": null,
+        "a": "4 — 0\n6 — 1\n89 — 3\n88 — 4",
+        "image": "",
+        "audio": "",
+        "played": false
+      },
+      {
+        "points": 700,
+        "kind": "matching",
+        "q": "Соотнесите изображения зелий с их названиями.",
+        "matching": {
+          "choices": [
+            "Неясыть",
+            "Полнолуние",
+            "Зелье Петри",
+            "Гром"
+          ],
+          "rows": [
+            {
+              "label": "Зелье 1",
+              "correctIndex": 3,
+              "image": "media/images/heavy-choice/potion-1.jpg"
+            },
+            {
+              "label": "Зелье 2",
+              "correctIndex": 2,
+              "image": "media/images/heavy-choice/potion-2.jpg"
+            },
+            {
+              "label": "Зелье 3",
+              "correctIndex": 0,
+              "image": "media/images/heavy-choice/potion-3.jpg"
+            },
+            {
+              "label": "Зелье 4",
+              "correctIndex": 1,
+              "image": "media/images/heavy-choice/potion-4.jpg"
+            }
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        "options": [],
+        "correctIdx": null,
+        "a": "Зелье 1 — Гром\nЗелье 2 — Зелье Петри\nЗелье 3 — Неясыть\nЗелье 4 — Полнолуние",
+        "image": "",
+        "audio": "",
+        "played": false
+      },
+      {
+        "points": 800,
+        "kind": "matching",
+        "q": "Соотнесите фильмы с их режиссёрами.",
+        "matching": {
+          "choices": [
+            "Стивен Спилберг",
+            "Мартин Скорсезе",
+            "Вуди Аллен",
+            "Стэнли Кубрик"
+          ],
+          "rows": [
+            {
+              "label": "Список Шиндлера",
+              "correctIndex": 0,
+              "image": ""
+            },
+            {
+              "label": "Банды Нью-Йорка",
+              "correctIndex": 1,
+              "image": ""
+            },
+            {
+              "label": "Космическая одиссея 1968",
+              "correctIndex": 3,
+              "image": ""
+            },
+            {
+              "label": "Любовь и смерть",
+              "correctIndex": 2,
+              "image": ""
+            }
+          ],
+          "initial": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        "options": [],
+        "correctIdx": null,
+        "a": "Список Шиндлера — Стивен Спилберг\nБанды Нью-Йорка — Мартин Скорсезе\nКосмическая одиссея 1968 — Стэнли Кубрик\nЛюбовь и смерть — Вуди Аллен",
+        "image": "",
+        "audio": "",
+        "played": false
+      },
+      {
+        "points": 900,
+        "kind": "challenge",
+        "q": "Вызов: Do Ya Wanna Taste It",
+        "options": [],
+        "correctIdx": null,
+        "a": "Кто лучше повторит танец из «Миротворца», тот и победил. Ведущий определяет победителя и начисляет очки вручную.",
+        "image": "",
+        "audio": "",
+        "played": false
+      }
     ]
   },
   {
