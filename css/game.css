@@ -1504,7 +1504,6 @@ body:not(.buzzer-only-mode) > :is(header, .scoreboard, .buzzer-live-bar) { flex-
   justify-content: center;
   width: auto;
   padding: 0 clamp(4px, .75vw, 16px);
-  font-size: clamp(12px, min(30cqh, 1.45vw), 28px);
   line-height: 1.08;
   overflow-wrap: anywhere;
   overflow: hidden;
@@ -1519,15 +1518,16 @@ body:not(.buzzer-only-mode) > :is(header, .scoreboard, .buzzer-live-bar) { flex-
 .board-table :is(.q-btn, .board-sub-cell) { height: 100%; padding: 0; }
 .board-table .q-btn {
   display: block;
-  font-size: clamp(15px, min(40cqh, 2.45vw), 56px);
   line-height: 1;
 }
 .board-table .board-split-part { padding: 0 1px; gap: 1px; }
-.board-table .board-split-pts { font-size: clamp(11px, min(32cqh, 1.24vw), 24px); }
+.board-table :is(.topic-cell, .q-btn, .board-split-pts) {
+  font-size: clamp(12px, min(calc(8px + 15cqh), 1.5vw), 30px);
+  font-weight: 700;
+}
 .board-table .board-split-label { font-size: clamp(9px, min(20cqh, .85vw), 15px); }
 @container (height < 58px) {
   .board-table .topic-sub { display: none; }
-  .board-table .topic-cell { font-size: clamp(12px, min(37cqh, 1.5vw), 21px); }
   .board-table .q-sub-badge { top: 1px; right: 2px; font-size: 9px; padding: 1px 3px; }
 }
 @container (height < 46px) {
