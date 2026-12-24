@@ -37,48 +37,49 @@ try {
   }
 } catch (error) { console.warn('Медиа: не удалось сохранить миграцию', error); }
 
-// The audio category now has one card per value, with no subtopics.
-// Promote an existing ordinary card, preserving its edits and played status.
-// Old saves that never received the nine audio questions get the supplied defaults.
+// Repair older local saves whose custom category title lacked the hyphen.
+// Earlier migration markers could be present even when no audio questions were updated.
+// The owner supplied these nine exact cards; replace just this category's cards once.
 const heardMoviesMigrationKey = 'svoya_v4_heard_movies_20261224';
 const heardFlatMigrationKey = 'svoya_v4_heard_no_subtopics_20261224';
+const heardRepairMigrationKey = 'svoya_v4_heard_verified_cards_20261224_v2';
 try {
-  if (!localStorage.getItem(heardFlatMigrationKey) && Array.isArray(state.topics)) {
+  if (!localStorage.getItem(heardRepairMigrationKey) && Array.isArray(state.topics)) {
     const savedTopics = localStorage.getItem('svoya_v4_topics');
-    const hasMovieUpdate = Boolean(localStorage.getItem(heardMoviesMigrationKey));
-    const normalizeTitle = title => String(title || '').trim().toLowerCase().replace(/ё/g, 'е').replace(/-/g, ' ');
-    const topic = state.topics.find(t => t && normalizeTitle(t.title) === 'я где то это слышал');
-    const template = FULL_TOPICS_DATA.find(t => t.title === 'Я где-то это слышал');
-    if (savedTopics && Array.isArray(topic?.questions) && template) {
-      const updatedTopic = {
-        ...topic,
-        questions: topic.questions.map(question => {
-          const defaults = template.questions.find(q => q.points === question.points);
-          const normal = Array.isArray(question.subtopics)
-            ? question.subtopics.find(s => s && String(s.name || '').trim().toLowerCase() === 'обычный')
-            : null;
-          const { subtopics, subtopicDisplay, ...parent } = question;
-          const promoted = normal ? { ...normal } : {};
-          delete promoted.name;
-          delete promoted.subtopics;
-          delete promoted.subtopicDisplay;
-          const card = { ...parent, ...promoted, points: question.points,
-            played: Boolean(question.played || normal?.played) };
-          if (!hasMovieUpdate && defaults) {
-            Object.assign(card, { q: defaults.q, options: [...defaults.options],
-              correctIdx: defaults.correctIdx, a: defaults.a, audio: defaults.audio });
-          }
-          return card;
-        })
-      };
-      const nextTopics = state.topics.map(t => t === topic ? updatedTopic : t);
-      localStorage.setItem('svoya_v4_topics', JSON.stringify(nextTopics));
-      state.topics = nextTopics;
+    const normalizeTitle = title => String(title || '').trim().toLowerCase().replace(/ё/g, 'е')
+      .replace(/[-‐‑‒–—\s]+/g, ' ');
+    const title = normalizeTitle('Я где-то это слышал');
+    const template = FULL_TOPICS_DATA.find(t => normalizeTitle(t.title) === title);
+    const topic = state.topics.find(t => t && normalizeTitle(t.title) === title);
+    if (template && topic && Array.isArray(topic.questions)) {
+      if (savedTopics) {
+        const updatedTopic = {
+          ...topic,
+          questions: template.questions.map(defaults => {
+            const previous = topic.questions.find(q => Number(q?.points) === defaults.points);
+            const ordinary = Array.isArray(previous?.subtopics)
+              ? previous.subtopics.find(s => s && String(s.name || '').trim().toLowerCase() === 'обычный')
+              : null;
+            return { ...JSON.parse(JSON.stringify(defaults)), played: Boolean(previous?.played || ordinary?.played) };
+          })
+        };
+        const nextTopics = state.topics.map(t => t === topic ? updatedTopic : t);
+        if (JSON.stringify(topic.questions) !== JSON.stringify(updatedTopic.questions)) {
+          state.topics = nextTopics;
+          localStorage.setItem('svoya_v4_topics', JSON.stringify(nextTopics));
+          // Save the repaired game first; a full recovery copy must not consume its storage quota.
+          try {
+            const backupKey = 'svoya_v4_heard_before_verified_cards_20261224';
+            if (!localStorage.getItem(backupKey)) localStorage.setItem(backupKey, JSON.stringify(topic));
+          } catch (error) { console.warn('Я где-то это слышал: не удалось сохранить резервную копию', error); }
+        }
+      }
+      localStorage.setItem(heardMoviesMigrationKey, '1');
+      localStorage.setItem(heardFlatMigrationKey, '1');
+      localStorage.setItem(heardRepairMigrationKey, '1');
     }
-    localStorage.setItem(heardMoviesMigrationKey, '1');
-    localStorage.setItem(heardFlatMigrationKey, '1');
   }
-} catch (error) { console.warn('Я где-то это слышал: не удалось убрать подтемы', error); }
+} catch (error) { console.warn('Я где-то это слышал: не удалось обновить девять аудиовопросов', error); }
 
 // Migrate the approved Science questions without replacing custom editor content.
 const scienceMigrationKey = 'svoya_v4_science_migration_20261224';
