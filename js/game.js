@@ -56,6 +56,18 @@ try {
   }
 } catch (error) { console.warn('Медиа: не удалось сохранить миграцию', error); }
 
+// Migrate the approved Science questions without replacing custom editor content.
+const scienceMigrationKey = 'svoya_v4_science_migration_20261224';
+try {
+  if (!localStorage.getItem(scienceMigrationKey) && typeof migrateScienceQuestions === 'function') {
+    const savedTopics = localStorage.getItem('svoya_v4_topics');
+    if (savedTopics && migrateScienceQuestions(state.topics)) {
+      localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics));
+    }
+    localStorage.setItem(scienceMigrationKey, '1');
+  }
+} catch (error) { console.warn('Наука: не удалось сохранить миграцию', error); }
+
 if (!Array.isArray(state.teams) || state.teams.length === 0) {
   state.teams = DEFAULT_TEAMS.map(t => ({ ...t }));
 } else if (state.teams.length > 12) {
