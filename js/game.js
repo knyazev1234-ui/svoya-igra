@@ -106,6 +106,45 @@ try {
   }
 } catch (error) { console.warn('Мемология: не удалось обновить вопрос 800', error); }
 
+// Remove the retired category from saved games and keep rent attached to its original topic.
+const retiredGenderMigrationKey = 'svoya_v4_remove_gender_topic_20261224';
+try {
+  if (!localStorage.getItem(retiredGenderMigrationKey) && Array.isArray(state.topics)) {
+    const oldTopics = state.topics;
+    const indexMap = new Map();
+    const nextTopics = [];
+    oldTopics.forEach((topic, index) => {
+      if (topic && String(topic.title).trim().toLowerCase() === 'битва полов') return;
+      indexMap.set(index, nextTopics.length);
+      nextTopics.push(topic);
+    });
+    if (nextTopics.length !== oldTopics.length) {
+      // cards.js loads after game.js, so migrate its persisted rent before initialization.
+      const rentKey = 'svoya_v4_active_rent';
+      const previousRentRaw = localStorage.getItem(rentKey);
+      const rent = safeJsonParse(rentKey, null);
+      const validRent = rent && Number.isInteger(rent.topicIdx) &&
+        rent.topicIdx >= 0 && rent.topicIdx < oldTopics.length;
+      const nextRent = validRent
+        ? (indexMap.has(rent.topicIdx) ? { ...rent, topicIdx: indexMap.get(rent.topicIdx) } : null)
+        : rent;
+      const changedRent = validRent && (nextRent === null || nextRent.topicIdx !== rent.topicIdx);
+      if (changedRent) localStorage.setItem(rentKey, JSON.stringify(nextRent));
+      try {
+        localStorage.setItem('svoya_v4_topics', JSON.stringify(nextTopics));
+      } catch (error) {
+        if (changedRent) {
+          if (previousRentRaw === null) localStorage.removeItem(rentKey);
+          else localStorage.setItem(rentKey, previousRentRaw);
+        }
+        throw error;
+      }
+      state.topics = nextTopics;
+    }
+    localStorage.setItem(retiredGenderMigrationKey, '1');
+  }
+} catch (error) { console.warn('Не удалось удалить устаревшую тему', error); }
+
 if (!Array.isArray(state.teams) || state.teams.length === 0) {
   state.teams = DEFAULT_TEAMS.map(t => ({ ...t }));
 } else if (state.teams.length > 12) {

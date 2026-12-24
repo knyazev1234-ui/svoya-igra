@@ -613,10 +613,8 @@ async function exportGameFile() {
   const safeScriptJson = value => JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
   const serializedTopics = safeScriptJson(state.topics);
   mainScript.textContent = mainScript.textContent.replace(
-    /const FULL_TOPICS_DATA = \[[\s\S]*?\];\s*FULL_TOPICS_DATA\.forEach/,
-    () => `const FULL_TOPICS_DATA = ${serializedTopics};
-
-FULL_TOPICS_DATA.forEach`
+    /const FULL_TOPICS_DATA = \[[\s\S]*?\];\s*(?=function safeJsonParse)/,
+    () => `const FULL_TOPICS_DATA = ${serializedTopics};\n\n`
   );
   mainScript.textContent = mainScript.textContent.replace(
     /const DEFAULT_GAME_META = \{[\s\S]*?\};/,
