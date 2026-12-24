@@ -57,6 +57,43 @@ try {
   }
 } catch (error) { console.warn('Медиа: не удалось сохранить миграцию', error); }
 
+// Update the ordinary audio questions from the nine tracks supplied by the game owner.
+// Keep the hard variants unchanged, as well as played flags and all unrelated fields.
+const heardMoviesMigrationKey = 'svoya_v4_heard_movies_20261224';
+try {
+  if (!localStorage.getItem(heardMoviesMigrationKey) && Array.isArray(state.topics)) {
+    const savedTopics = localStorage.getItem('svoya_v4_topics');
+    const topic = state.topics.find(t => t && t.title === 'Я где-то это слышал');
+    const template = FULL_TOPICS_DATA.find(t => t.title === 'Я где-то это слышал');
+    if (savedTopics && Array.isArray(topic?.questions) && template) {
+      const fields = card => ({
+        q: card.q, options: [...card.options], correctIdx: card.correctIdx, a: card.a, audio: card.audio
+      });
+      const updatedTopic = {
+        ...topic,
+        questions: topic.questions.map(question => {
+          const defaults = template.questions.find(q => q.points === question.points);
+          const normal = defaults?.subtopics?.find(s => s.name === 'Обычный');
+          if (!normal) return question;
+          const variants = Array.isArray(question.subtopics) ? question.subtopics : [];
+          const hasNormal = variants.some(s => s.name === 'Обычный');
+          return {
+            ...question,
+            ...fields(defaults),
+            subtopics: hasNormal
+              ? variants.map(s => s.name === 'Обычный' ? { ...s, ...fields(normal) } : s)
+              : [{ ...normal, options: [...normal.options], played: Boolean(question.played) }, ...variants]
+          };
+        })
+      };
+      const nextTopics = state.topics.map(t => t === topic ? updatedTopic : t);
+      localStorage.setItem('svoya_v4_topics', JSON.stringify(nextTopics));
+      state.topics = nextTopics;
+    }
+    localStorage.setItem(heardMoviesMigrationKey, '1');
+  }
+} catch (error) { console.warn('Я где-то это слышал: не удалось обновить обычные вопросы', error); }
+
 // Migrate the approved Science questions without replacing custom editor content.
 const scienceMigrationKey = 'svoya_v4_science_migration_20261224';
 try {
