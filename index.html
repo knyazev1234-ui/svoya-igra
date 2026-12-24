@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/game.css?v=29-fit-no-scroll">
+  <link rel="stylesheet" href="css/game.css?v=heavy-choice-vba-20261224">
 </head>
 <body>
 
@@ -91,6 +91,7 @@
         <div class="media-container" id="mMedia" style="display:none;"></div>
 
         <div class="options-grid" id="mOptions" style="display:none;"></div>
+        <div id="mSpecialQuestion" class="special-question" style="display:none;"></div>
 
         <div class="feedback-banner" id="mFeedback"></div>
 
@@ -104,7 +105,7 @@
               <select id="mVerdictTeamSelect" class="form-control" style="padding:4px 8px; font-size:0.85rem; width:auto;" onchange="onManualVerdictTeamChange(this.value)"></select>
             </div>
           </div>
-          <div class="verdict-buttons">
+          <div class="verdict-buttons" id="mVerdictButtons">
             <button type="button" class="btn-verdict-ok" id="btnVerdictCorrect" onclick="judgeCurrentTeamAnswer(true)">
               ✅ Верно (+100)
             </button>
@@ -127,7 +128,7 @@
       <div class="modal-footer">
         <div style="display:flex; gap:8px; flex-wrap:wrap;" id="mQuestionActionBtns">
           <button class="btn-secondary" id="btnShowOptions" onclick="toggleOptions()">Варианты (½ очков)</button>
-          <button class="btn-primary" onclick="revealAnswer()">Ответ</button>
+          <button class="btn-primary" id="btnRevealQuestionAnswer" onclick="revealAnswer()">Ответ</button>
           <button class="btn-gold" onclick="toggleAwardPanel()">Очки!</button>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap; margin-left:auto;">
@@ -226,16 +227,25 @@
           </div>
 
           <div class="form-group">
-            <label>Варианты ответа (отметьте кружком правильный вариант):</label>
+            <label for="edQuestionKind">Формат вопроса:</label>
+            <select class="form-control" id="edQuestionKind" onchange="changeEditorQuestionKind(this.value)">
+              <option value="standard">Обычный вопрос</option>
+              <option value="matching">Сопоставление (4 пары)</option>
+              <option value="challenge">Вызов</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="edOptionsWrap">
+            <label id="edOptionsLabel">Варианты ответа (отметьте кружком правильный вариант):</label>
             <div id="edOptionsList" style="display:flex; flex-direction:column; gap:6px;"></div>
-            <div style="display:flex; gap:8px; margin-top:4px;">
+            <div id="edOptionActions" style="display:flex; gap:8px; margin-top:4px;">
               <button class="btn-secondary" style="padding:5px 10px; font-size:0.8rem;" onclick="addOptionField()">+ Добавить вариант</button>
               <button class="btn-secondary" style="padding:5px 10px; font-size:0.8rem;" onclick="clearAllOptions()">Убрать все варианты</button>
             </div>
           </div>
 
           <div class="form-group">
-            <label>Пояснение / Правильный ответ (показывается по кнопке «Ответ»):</label>
+            <label id="edAnswerLabel">Пояснение / Правильный ответ (показывается по кнопке «Ответ»):</label>
             <input type="text" class="form-control" id="edAnswerText" oninput="saveCurrentCardEdits()" />
           </div>
 
@@ -464,8 +474,8 @@
   <script src="vendor/qr.min.js"></script>
   <script src="vendor/peer.min.js"></script>
   <script src="js/mqtt.min.js"></script>
-  <script src="js/data.js?v=remove-birthday-20261224"></script>
-  <script src="js/game.js?v=remove-birthday-20261224"></script>
+  <script src="js/data.js?v=heavy-choice-vba-20261224"></script>
+  <script src="js/game.js?v=heavy-choice-vba-20261224"></script>
   <div class="modal-backdrop" id="mediaLibraryModal" style="z-index:1800;">
     <div class="modal-box media-library-modal">
       <div class="modal-header">
@@ -488,7 +498,7 @@
       </div>
     </div>
   </div>
-  <script src="js/editor.js?v=remove-gender-20261224"></script>
+  <script src="js/editor.js?v=heavy-choice-vba-20261224"></script>
   <script src="js/media-library.js?v=restore-20261223-1"></script>
   <script src="js/buzzer.js?v=27"></script>
   <script src="js/qr.js"></script>

@@ -145,7 +145,9 @@ function addSubtopicToQuestion() {
         correctIdx: typeof qObj.correctIdx === 'number' ? qObj.correctIdx : 0,
         a: qObj.a || '',
         image: qObj.image || '',
-        audio: qObj.audio || ''
+        audio: qObj.audio || '',
+        ...(qObj.kind ? { kind: qObj.kind } : {}),
+        ...(qObj.matching ? { matching: JSON.parse(JSON.stringify(qObj.matching)) } : {})
       },
       {
         name: 'Подтема 2',
@@ -188,6 +190,8 @@ function removeCurrentSubtopic() {
     qObj.a = last.a;
     qObj.image = last.image;
     qObj.audio = last.audio;
+    if (last.kind) qObj.kind = last.kind; else delete qObj.kind;
+    if (last.matching) qObj.matching = JSON.parse(JSON.stringify(last.matching)); else delete qObj.matching;
     delete qObj.subtopics;
     delete qObj.subtopicDisplay;
     edSubtopicIdx = 0;
@@ -216,12 +220,118 @@ function updateSubtopicName() {
   }
 }
 
+function changeEditorQuestionKind(kind) {
+  const q = state.topics[edTopicIdx].questions[edQuestionIdx];
+  const card = getActiveCardData(q, edSubtopicIdx);
+  if (kind === 'matching') {
+    card.kind = 'matching';
+    if (!isMatchingCard(card)) {
+      card.matching = {
+        choices: Array.from({length: 4}, (_, i) => 'Вариант ' + (i + 1)),
+        rows: Array.from({length: 4}, (_, i) => ({label: 'Пункт ' + (i + 1), correctIndex: i, image: ''})),
+        initial: ['', '', '', '']
+      };
+    }
+    card.a = matchingAnswerText(card);
+  } else if (kind === 'challenge') {
+    card.kind = 'challenge';
+  } else {
+    delete card.kind;
+  }
+  saveState(true);
+  renderEditorOptions();
+}
+
+function renderMatchingEditor(card, container) {
+  const syncAnswer = () => {
+    card.a = matchingAnswerText(card);
+    document.getElementById('edAnswerText').value = card.a;
+    saveState();
+  };
+  const makeInput = (value, placeholder, onInput) => {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'form-control';
+    input.value = value || '';
+    input.placeholder = placeholder;
+    input.title = placeholder;
+    input.setAttribute('aria-label', placeholder);
+    input.oninput = () => onInput(input.value);
+    return input;
+  };
+  const title = document.createElement('span');
+  title.textContent = 'Четыре варианта для выпадающих списков';
+  const choices = document.createElement('div');
+  choices.className = 'matching-editor-choices';
+  const selectors = [];
+  card.matching.choices.forEach((value, i) => {
+    choices.appendChild(makeInput(value, 'Вариант ' + (i + 1), text => {
+      card.matching.choices[i] = text;
+      selectors.forEach(sel => { sel.options[i].textContent = text; });
+      syncAnswer();
+    }));
+  });
+  const rowTitle = document.createElement('span');
+  rowTitle.textContent = 'Пункт, картинка (необязательно), правильный вариант';
+  container.append(title, choices, rowTitle);
+  card.matching.rows.forEach((row, i) => {
+    const line = document.createElement('div');
+    line.className = 'matching-editor-row';
+    const name = makeInput(row.label, 'Пункт ' + (i + 1), text => {
+      row.label = text;
+      syncAnswer();
+    });
+    const img = makeInput(row.image, 'Ссылка на картинку ' + (i + 1), text => {
+      row.image = normalizeGitHubMediaUrl(text);
+      saveState();
+    });
+    const select = document.createElement('select');
+    select.className = 'form-control';
+    select.setAttribute('aria-label', 'Правильный вариант для пункта ' + (i + 1));
+    card.matching.choices.forEach((choice, idx) => {
+      const option = document.createElement('option');
+      option.value = String(idx);
+      option.textContent = choice;
+      select.appendChild(option);
+    });
+    select.value = String(row.correctIndex);
+    select.onchange = () => {
+      row.correctIndex = Number(select.value);
+      syncAnswer();
+    };
+    selectors.push(select);
+    line.append(name, img, select);
+    container.appendChild(line);
+  });
+  document.getElementById('edAnswerText').value = matchingAnswerText(card);
+}
+
 function renderEditorOptions() {
   const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
   const card = getActiveCardData(qObj, edSubtopicIdx);
   if (!Array.isArray(card.options)) card.options = [];
   const container = document.getElementById('edOptionsList');
   container.innerHTML = '';
+  const matching = isMatchingCard(card);
+  const challenge = isChallengeCard(card);
+  document.getElementById('edQuestionKind').value = matching ? 'matching' : challenge ? 'challenge' : 'standard';
+  document.getElementById('edOptionsWrap').style.display = challenge ? 'none' : '';
+  document.getElementById('edOptionActions').style.display = matching || challenge ? 'none' : 'flex';
+  document.getElementById('edOptionsLabel').textContent = matching
+    ? 'Настройка четырёх соответствий'
+    : 'Варианты ответа (отметьте кружком правильный вариант):';
+  const answerInput = document.getElementById('edAnswerText');
+  answerInput.readOnly = matching;
+  document.getElementById('edAnswerLabel').textContent = challenge
+    ? 'Задание (появится после «Вызов принят!»):'
+    : matching ? 'Правильные соответствия (заполняются автоматически):'
+    : 'Пояснение / Правильный ответ (показывается по кнопке «Ответ»):';
+  if (!matching) answerInput.value = card.a || '';
+  if (challenge) return;
+  if (matching) {
+    renderMatchingEditor(card, container);
+    return;
+  }
 
   card.options.forEach((optText, idx) => {
     const row = document.createElement('div');
@@ -298,7 +408,7 @@ function saveCurrentCardEdits() {
   const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
   const card = getActiveCardData(qObj, edSubtopicIdx);
   card.q = document.getElementById('edQuestionText').value;
-  card.a = document.getElementById('edAnswerText').value;
+  card.a = isMatchingCard(card) ? matchingAnswerText(card) : document.getElementById('edAnswerText').value;
   card.image = document.getElementById('edImageUrl').value;
   card.answerImage = document.getElementById('edAnswerImageUrl').value;
   card.audio = normalizeGitHubMediaUrl(document.getElementById('edAudioUrl').value);
