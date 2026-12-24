@@ -81,6 +81,40 @@ try {
   }
 } catch (error) { console.warn('Я где-то это слышал: не удалось обновить девять аудиовопросов', error); }
 
+// Replace the obsolete cinema text with the nine approved picture puzzles, once.
+const logicPicturesMigrationKey = 'svoya_v4_logic_pictures_20261225';
+try {
+  if (!localStorage.getItem(logicPicturesMigrationKey) && Array.isArray(state.topics)) {
+    const normalizeLogicTitle = title => String(title || '').toLowerCase().replace(/ё/g, 'е')
+      .replace(/[^а-яa-z0-9]+/g, '');
+    const template = FULL_TOPICS_DATA.find(t => normalizeLogicTitle(t.title) === 'гделогика');
+    const topic = state.topics.find(t => t && normalizeLogicTitle(t.title) === 'гделогика');
+    if (template && topic && Array.isArray(topic.questions)) {
+      const saved = localStorage.getItem('svoya_v4_topics');
+      if (saved) {
+        const updatedTopic = {
+          ...topic,
+          sub: template.sub,
+          questions: template.questions.map(defaults => ({
+            ...JSON.parse(JSON.stringify(defaults)),
+            played: Boolean(topic.questions.find(q => Number(q?.points) === defaults.points)?.played)
+          }))
+        };
+        if (JSON.stringify(topic) !== JSON.stringify(updatedTopic)) {
+          const nextTopics = state.topics.map(t => t === topic ? updatedTopic : t);
+          localStorage.setItem('svoya_v4_topics', JSON.stringify(nextTopics));
+          state.topics = nextTopics;
+          try {
+            const backupKey = 'svoya_v4_logic_before_pictures_20261225';
+            if (!localStorage.getItem(backupKey)) localStorage.setItem(backupKey, JSON.stringify(topic));
+          } catch (error) { console.warn('Где логика: не удалось сохранить резервную копию', error); }
+        }
+      }
+      localStorage.setItem(logicPicturesMigrationKey, '1');
+    }
+  }
+} catch (error) { console.warn('Где логика: не удалось обновить вопросы', error); }
+
 // Migrate the approved Science questions without replacing custom editor content.
 const scienceMigrationKey = 'svoya_v4_science_migration_20261224';
 try {
