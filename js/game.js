@@ -176,6 +176,35 @@ try {
   }
 } catch (error) { console.warn('Тяжёлый выбор: не удалось обновить вопросы', error); }
 
+// Replace only the original 900-point challenge in existing games, preserving custom cards.
+const heavyChoice900MigrationKey = 'svoya_v4_heavy_choice_900_matching_20261224';
+try {
+  if (!localStorage.getItem(heavyChoice900MigrationKey) && Array.isArray(state.topics)) {
+    const norm = value => String(value || '').trim().toLowerCase().replace(/ё/g, 'е');
+    const topic = state.topics.find(t => t && norm(t.title) === 'тяжелый выбор');
+    const template = FULL_TOPICS_DATA.find(t => norm(t.title) === 'тяжелый выбор');
+    const index = topic?.questions?.findIndex(q => q.points === 900) ?? -1;
+    const old = index >= 0 ? topic.questions[index] : null;
+    const replacement = template?.questions.find(q => q.points === 900);
+    if (replacement && old?.kind === 'challenge' && old.q === 'Вызов: Do Ya Wanna Taste It' &&
+        old.a === 'Кто лучше повторит танец из «Миротворца», тот и победил. Ведущий определяет победителя и начисляет очки вручную.' &&
+        !old.image && !old.audio && !old.video && !old.answerImage && !old.answerAudio &&
+        !old.answerVideo && !old.subtopics?.length && !old.options?.length) {
+      const updatedTopic = {
+        ...topic,
+        sub: topic.sub === '4 пары • финальный вызов' ? template.sub : topic.sub,
+        questions: topic.questions.map((q, i) => i === index
+          ? { ...JSON.parse(JSON.stringify(replacement)), played: Boolean(q.played) }
+          : q)
+      };
+      const nextTopics = state.topics.map(t => t === topic ? updatedTopic : t);
+      localStorage.setItem('svoya_v4_topics', JSON.stringify(nextTopics));
+      state.topics = nextTopics;
+    }
+    localStorage.setItem(heavyChoice900MigrationKey, '1');
+  }
+} catch (error) { console.warn('Тяжёлый выбор: не удалось обновить вопрос за 900', error); }
+
 if (!Array.isArray(state.teams) || state.teams.length === 0) {
   state.teams = DEFAULT_TEAMS.map(t => ({ ...t }));
 } else if (state.teams.length > 12) {
