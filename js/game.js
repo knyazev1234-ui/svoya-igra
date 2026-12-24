@@ -20,33 +20,13 @@ try {
     const saved = localStorage.getItem('svoya_v4_topics');
     if (saved) {
       localStorage.setItem('svoya_v4_topics_before_media_restore', saved);
-      const oldAuto = Array.from({length: 9}, (_, i) =>
-        'media/audio/саундтрек/' + (Math.floor(i / 2) + 1) + (i % 2 ? ' (Усложненный)' : '') + '.mp3');
       for (const topic of state.topics) {
         const template = FULL_TOPICS_DATA.find(t => t.title === topic.title);
         if (!template || !Array.isArray(topic.questions)) continue;
         for (const question of topic.questions) {
           const defaults = template.questions.find(q => q.points === question.points);
           if (!defaults) continue;
-          if (topic.title === 'Я где-то это слышал') {
-            const normal = defaults.subtopics[0], hard = defaults.subtopics[1];
-            const index = question.points / 100 - 1;
-            const oldAudio = question.audio;
-            if (!oldAudio || oldAudio === oldAuto[index]) question.audio = normal.audio;
-            if (!Array.isArray(question.subtopics)) question.subtopics = [];
-            for (const variant of [normal, hard]) {
-              const existing = question.subtopics.find(s => s.name === variant.name);
-              if (!existing) {
-                const copy = variant === normal
-                  ? { ...variant, q: question.q, a: question.a, options: [...(question.options || [])],
-                      correctIdx: question.correctIdx, image: question.image || '', audio: question.audio,
-                      answerImage: question.answerImage, video: question.video, played: Boolean(question.played) }
-                  : { ...variant, options: [...variant.options], played: Boolean(question.played) };
-                if (variant === normal) question.subtopics.unshift(copy);
-                else question.subtopics.push(copy);
-              } else if (!existing.audio) existing.audio = variant.audio;
-            }
-          } else if (topic.title === 'Где логика?' && !question.image) {
+          if (topic.title === 'Где логика?' && !question.image) {
             question.image = defaults.image;
           }
         }
@@ -57,33 +37,38 @@ try {
   }
 } catch (error) { console.warn('Медиа: не удалось сохранить миграцию', error); }
 
-// Update the ordinary audio questions from the nine tracks supplied by the game owner.
-// Keep the hard variants unchanged, as well as played flags and all unrelated fields.
+// The audio category now has one card per value, with no subtopics.
+// Promote an existing ordinary card, preserving its edits and played status.
+// Old saves that never received the nine audio questions get the supplied defaults.
 const heardMoviesMigrationKey = 'svoya_v4_heard_movies_20261224';
+const heardFlatMigrationKey = 'svoya_v4_heard_no_subtopics_20261224';
 try {
-  if (!localStorage.getItem(heardMoviesMigrationKey) && Array.isArray(state.topics)) {
+  if (!localStorage.getItem(heardFlatMigrationKey) && Array.isArray(state.topics)) {
     const savedTopics = localStorage.getItem('svoya_v4_topics');
-    const topic = state.topics.find(t => t && t.title === 'Я где-то это слышал');
+    const hasMovieUpdate = Boolean(localStorage.getItem(heardMoviesMigrationKey));
+    const normalizeTitle = title => String(title || '').trim().toLowerCase().replace(/ё/g, 'е').replace(/-/g, ' ');
+    const topic = state.topics.find(t => t && normalizeTitle(t.title) === 'я где то это слышал');
     const template = FULL_TOPICS_DATA.find(t => t.title === 'Я где-то это слышал');
     if (savedTopics && Array.isArray(topic?.questions) && template) {
-      const fields = card => ({
-        q: card.q, options: [...card.options], correctIdx: card.correctIdx, a: card.a, audio: card.audio
-      });
       const updatedTopic = {
         ...topic,
         questions: topic.questions.map(question => {
           const defaults = template.questions.find(q => q.points === question.points);
-          const normal = defaults?.subtopics?.find(s => s.name === 'Обычный');
-          if (!normal) return question;
-          const variants = Array.isArray(question.subtopics) ? question.subtopics : [];
-          const hasNormal = variants.some(s => s.name === 'Обычный');
-          return {
-            ...question,
-            ...fields(defaults),
-            subtopics: hasNormal
-              ? variants.map(s => s.name === 'Обычный' ? { ...s, ...fields(normal) } : s)
-              : [{ ...normal, options: [...normal.options], played: Boolean(question.played) }, ...variants]
-          };
+          const normal = Array.isArray(question.subtopics)
+            ? question.subtopics.find(s => s && String(s.name || '').trim().toLowerCase() === 'обычный')
+            : null;
+          const { subtopics, subtopicDisplay, ...parent } = question;
+          const promoted = normal ? { ...normal } : {};
+          delete promoted.name;
+          delete promoted.subtopics;
+          delete promoted.subtopicDisplay;
+          const card = { ...parent, ...promoted, points: question.points,
+            played: Boolean(question.played || normal?.played) };
+          if (!hasMovieUpdate && defaults) {
+            Object.assign(card, { q: defaults.q, options: [...defaults.options],
+              correctIdx: defaults.correctIdx, a: defaults.a, audio: defaults.audio });
+          }
+          return card;
         })
       };
       const nextTopics = state.topics.map(t => t === topic ? updatedTopic : t);
@@ -91,8 +76,9 @@ try {
       state.topics = nextTopics;
     }
     localStorage.setItem(heardMoviesMigrationKey, '1');
+    localStorage.setItem(heardFlatMigrationKey, '1');
   }
-} catch (error) { console.warn('Я где-то это слышал: не удалось обновить обычные вопросы', error); }
+} catch (error) { console.warn('Я где-то это слышал: не удалось убрать подтемы', error); }
 
 // Migrate the approved Science questions without replacing custom editor content.
 const scienceMigrationKey = 'svoya_v4_science_migration_20261224';
