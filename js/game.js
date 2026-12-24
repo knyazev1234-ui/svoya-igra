@@ -83,6 +83,29 @@ try {
   }
 } catch (error) { console.warn('Мемология: не удалось сохранить миграцию', error); }
 
+// Replace the untouched original 800-point Memology question in existing saves.
+const memology67MigrationKey = 'svoya_v4_memology_67_migration_20261224';
+try {
+  if (!localStorage.getItem(memology67MigrationKey) && Array.isArray(state.topics)) {
+    const savedTopics = localStorage.getItem('svoya_v4_topics');
+    const topic = state.topics.find(t => t && t.title === 'Мемология');
+    const cell = topic?.questions?.find(q => q && q.points === 800);
+    const card = cell?.subtopics?.find(s => s && s.name === 'Зумерские мемы');
+    const defaults = FULL_TOPICS_DATA.find(t => t.title === 'Мемология')?.questions.find(q => q.points === 800)?.subtopics.find(s => s.name === 'Зумерские мемы');
+    if (card && defaults && card.q === "Что попросил назвать стример, в ответ на что прозвучало легендарное «Данил Колбасенко»?" &&
+        card.a === "Игровой ID. Вместо него прозвучало имя «Данил Колбасенко»." && card.correctIdx === 1 &&
+        JSON.stringify(card.options) === JSON.stringify(["1) Никнейм в Telegram","2) Игровой ID","3) Название команды","4) Имя пользователя в Steam"]) &&
+        !card.image && !card.audio && !card.video && !card.answerImage && !card.maskImage) {
+      card.q = defaults.q;
+      card.options = [...defaults.options];
+      card.correctIdx = defaults.correctIdx;
+      card.a = defaults.a;
+      if (savedTopics) localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics));
+    }
+    localStorage.setItem(memology67MigrationKey, '1');
+  }
+} catch (error) { console.warn('Мемология: не удалось обновить вопрос 800', error); }
+
 if (!Array.isArray(state.teams) || state.teams.length === 0) {
   state.teams = DEFAULT_TEAMS.map(t => ({ ...t }));
 } else if (state.teams.length > 12) {
