@@ -868,7 +868,6 @@ function submitMatchingAnswer() {
   try {
     optionsUsedInCurrentQuestion = false;
     judgeCurrentTeamAnswer(isCorrect);
-    if (!isCorrect) selections.forEach((s, i) => { s.value = matchingInitialValue(card, i); });
     if (!isCorrect && getActiveAnsweringTeamIdx() === null) closeBuzzing();
   } finally {
     matchingSubmissionBusy = false;
