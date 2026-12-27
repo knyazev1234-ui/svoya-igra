@@ -1538,40 +1538,64 @@ body:not(.buzzer-only-mode) > :is(header, .scoreboard, .buzzer-live-bar) { flex-
   .board-table .q-sub-badge { display: none; }
 }
 
-/* Share one caption slot between the prompt and the solution. */
-#questionModal #mQuestionBody.horse-photos:has(.question-photo) {
+/* Reserve stable space for every picture card, including future cards and subtopics. */
+#questionModal #mQuestionBody.stable-photos {
+  flex: 1 1 0;
+  min-height: 0;
+  gap: 8px !important;
+  overflow-y: auto;
+  overflow-x: hidden;
   display: grid !important;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(80px, 1fr) auto 2.8rem auto;
+  grid-template-rows: auto minmax(80px, 1fr) auto auto 2.8rem auto;
 }
-#questionModal .horse-photos #mQuestion,
-#questionModal .horse-photos #mAnswer {
+#questionModal .stable-photos #mQuestion,
+#questionModal .stable-photos #mAnswer {
   grid-area: 1 / 1;
   display: grid !important;
+  max-height: clamp(95px, 23vh, 220px);
+  overflow: auto;
+  min-width: 0;
   place-items: center;
   padding: 6px 12px;
   line-height: 1.2;
 }
-#questionModal .horse-photos:not(.photo-revealed) #mAnswer,
-#questionModal .horse-photos.photo-revealed #mQuestion { visibility: hidden; }
-#questionModal .horse-photos #mMedia { grid-row: 2; }
-#questionModal .horse-photos #mOptions { grid-row: 3; }
-#questionModal .horse-photos #mFeedback {
-  grid-row: 4;
+#questionModal .stable-photos:not(.photo-revealed) #mAnswer,
+#questionModal .stable-photos.photo-revealed #mQuestion { visibility: hidden; }
+#questionModal .stable-photos #mMedia { grid-row: 2; }
+#questionModal .stable-photos #mOptions { grid-row: 3; }
+#questionModal .stable-photos #mOptions:not(:empty) { display: grid !important; }
+#questionModal .stable-photos #mOptions[style*="display: none"] { visibility: hidden; }
+#questionModal .stable-photos #mSpecialQuestion { grid-row: 4; }
+#questionModal .stable-photos #mFeedback { display: block !important; }
+#questionModal .stable-photos #mFeedback[style*="display: none"] { visibility: hidden; }
+#questionModal .stable-photos #mFeedback {
+  grid-row: 5;
   overflow: auto;
   padding: 3px 8px;
   font-size: 1rem;
   line-height: 1.2;
   align-content: center;
 }
-#questionModal .horse-photos #mVerdictPanel { grid-row: 5; }
+#questionModal .stable-photos #mVerdictPanel { grid-row: 6; }
+
+/* Matching cards with image rows also keep their original picture positions. */
+#questionModal .modal-box:has(#mQuestionBody.matching-photos) {
+  height: calc(100dvh - 32px);
+  max-height: calc(100dvh - 32px);
+}
+#questionModal .modal-box:has(#mQuestionBody.matching-photos) > :not(#mQuestionBody) { flex-shrink: 0; }
+#questionModal #mQuestionBody.matching-photos {
+  grid-template-rows: auto 0 auto minmax(0, 1fr) 2.8rem auto;
+}
+#questionModal .matching-photos #mSpecialQuestion { min-height: 0; overflow: auto; }
 
 /* The two 300-point originals are 1002×815 and 1002×813. Fit both to one canvas. */
 @supports (width: 1cqw) {
-  #questionModal .horse-photos #mMedia .media-stage:has(img:is([src*="/3.jpg?v=horse-pairs-2"], [src*="/3а.jpg?v=horse-pairs-2"])) {
+  #questionModal .stable-photos #mMedia .media-stage:has(img:is([src*="/3.jpg?v=horse-pairs-2"], [src*="/3а.jpg?v=horse-pairs-2"])) {
     container-type: size;
   }
-  #questionModal .horse-photos #mMedia .media-stage img.question-photo:is([src*="/3.jpg?v=horse-pairs-2"], [src*="/3а.jpg?v=horse-pairs-2"]) {
+  #questionModal .stable-photos #mMedia .media-stage img.question-photo:is([src*="/3.jpg?v=horse-pairs-2"], [src*="/3а.jpg?v=horse-pairs-2"]) {
     width: min(100cqw, calc(100cqh * 1002 / 815));
     height: min(100cqh, calc(100cqw * 815 / 1002));
     margin: auto;

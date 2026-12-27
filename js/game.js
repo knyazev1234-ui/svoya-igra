@@ -1050,7 +1050,7 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   const gateBtns = document.getElementById('mGateButtons');
   const subBarEl = document.getElementById('mSubSubjects');
   const qBodyEl = document.getElementById('mQuestionBody');
-  qBodyEl.classList.toggle('horse-photos', Boolean(isHorsePhotoTopic(topic) && activeModalCard?.image && activeModalCard?.answerImage));
+  qBodyEl.classList.remove('stable-photos', 'matching-photos');
   qBodyEl.classList.remove('photo-revealed');
   const qActionsEl = document.getElementById('mQuestionActionBtns');
   const awardPanel = document.getElementById('mAwardPanel');
@@ -1106,6 +1106,10 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   const safeSubIdx = hasSubs ? currentCell.subIdx : 0;
   const card = getActiveCardData(qObj, safeSubIdx);
   activeModalCard = card;
+  const hasPhoto = Boolean(card.image || card.answerImage);
+  const hasMatchingPhotos = Boolean(isMatchingCard(card) && card.matching.rows.some(row => row.image));
+  qBodyEl.classList.toggle('stable-photos', hasPhoto || hasMatchingPhotos);
+  qBodyEl.classList.toggle('matching-photos', hasMatchingPhotos && !hasPhoto);
 
   document.getElementById('mTopic').textContent = hasSubs
     ? `${topic.title} — ${card.name}`
@@ -1131,14 +1135,15 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   const mediaEl = document.getElementById('mMedia');
   mediaEl.innerHTML = '';
   mediaEl.style.display = 'none';
-  if (card.image) {
+  if (card.image || card.answerImage) {
     const stage = document.createElement('div');
     stage.className = 'media-stage';
 
     const img = document.createElement('img');
     img.id = 'mQuestionPhoto';
     img.className = 'question-photo';
-    img.src = card.image;
+    if (card.image) img.src = card.image;
+    else img.style.visibility = 'hidden';
     img.alt = 'Картинка к вопросу';
     stage.appendChild(img);
 
@@ -1275,6 +1280,7 @@ function revealAnswer() {
     }
     if (photoEl) {
       photoEl.src = activeModalCard.answerImage;
+      photoEl.style.visibility = '';
     }
   }
 }
