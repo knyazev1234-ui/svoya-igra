@@ -517,6 +517,27 @@ try {
   }
 } catch (error) { console.warn('Мемология: не удалось обновить вопрос 800', error); }
 
+// Update only the old-memes question for 600 points, preserving play and score state.
+try {
+  const key = 'svoya_v4_memology_old600_20261227_v1';
+  if (!localStorage.getItem(key) && Array.isArray(state.topics)) {
+    const topic = state.topics.find(t => t?.title === 'Мемология');
+    const card = topic?.questions?.find(q => Number(q?.points) === 600)?.subtopics?.find(s => s?.name === 'Старые мемы');
+    const template = FULL_TOPICS_DATA.find(t => t.title === 'Мемология')?.questions.find(q => q.points === 600)?.subtopics.find(s => s.name === 'Старые мемы');
+    if (card && template && card.q === "Какое блюдо описал герой знаменитого ролика словами «с капусткой, но не красный»?" &&
+        card.a === "Борщ. Никита Литвинков описывал школьный обед в ролике 2008 года." && card.correctIdx === 3 &&
+        JSON.stringify(card.options) === JSON.stringify(["1) Рассольник","2) Щи","3) Харчо","4) Борщ"]) &&
+        (!card.image || String(card.image).split('?')[0] === "media/images/memology/nikita.png") &&
+        !card.audio && !card.video && !card.answerImage && !card.maskImage) {
+      Object.assign(card, { q: template.q, a: template.a, options: [...template.options],
+        correctIdx: template.correctIdx, image: template.image });
+      if (localStorage.getItem('svoya_v4_topics')) localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics));
+    }
+    localStorage.setItem(key, '1');
+  }
+} catch (error) { console.warn('Мемология: не удалось обновить вопрос 600', error); }
+
+
 // Remove retired categories from saved games and keep rent attached to its original topic.
 function migrateRetiredTopic(title, migrationKey) {
   try {
