@@ -115,33 +115,35 @@ try {
   }
 } catch (error) { console.warn('Где логика: не удалось обновить вопросы', error); }
 
-// Attach the supplied question/answer pictures to existing Dark Horse cards once.
-// Preserve edited wording, options, scores, played flags, and all other categories.
-const darkHorseImagesMigrationKey = 'svoya_v4_dark_horse_images_20261227';
+// Refresh the nine visual questions once, including saves with the old reversed pairs.
+const horsePairsKey = 'svoya_v4_horse_pairs_v2_20261227';
 try {
-  if (!localStorage.getItem(darkHorseImagesMigrationKey) && Array.isArray(state.topics)) {
-    const normalizeHorseTitle = value => String(value || '').toLowerCase().replace(/ё/g, 'е')
-      .replace(/[^а-яa-z0-9]+/g, '');
-    const template = FULL_TOPICS_DATA.find(t => normalizeHorseTitle(t.title) === 'темнаялошадка');
-    const topic = state.topics.find(t => t && normalizeHorseTitle(t.title) === 'темнаялошадка');
-    if (template && topic && Array.isArray(topic.questions)) {
+  if (!localStorage.getItem(horsePairsKey) && Array.isArray(state.topics)) {
+    const isHorse = t => String(t?.title || '').toLowerCase().replace(/ё/g, 'е')
+      .replace(/[^а-я]+/g, '') === 'темнаялошадка';
+    const template = FULL_TOPICS_DATA.find(isHorse);
+    const topic = state.topics.find(isHorse);
+    if (template?.questions.length === 9 && template.questions.every(q => q.answerImage?.includes('horse-pairs-2')) &&
+        Array.isArray(topic?.questions)) {
       if (localStorage.getItem('svoya_v4_topics')) {
-        const questions = topic.questions.map(question => {
-          const defaults = template.questions.find(q => q.points === Number(question?.points));
-          return defaults
-            ? { ...question, image: defaults.image, answerImage: defaults.answerImage }
-            : question;
+        const questions = topic.questions.map(old => {
+          const card = template.questions.find(q => q.points === Number(old?.points));
+          if (!card || old.subtopics?.length || old.kind) return old;
+          return { ...old, q: card.q, a: card.a, options: [...card.options], correctIdx: card.correctIdx,
+            image: card.image, answerImage: card.answerImage, maskImage: '' };
         });
-        if (JSON.stringify(questions) !== JSON.stringify(topic.questions)) {
-          const nextTopics = state.topics.map(t => t === topic ? { ...topic, questions } : t);
-          localStorage.setItem('svoya_v4_topics', JSON.stringify(nextTopics));
-          state.topics = nextTopics;
-        }
+        const updated = { ...topic, sub: template.sub, questions };
+        state.topics = state.topics.map(t => t === topic ? updated : t);
+        localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics));
+        try {
+          const key = 'svoya_v4_horse_before_pairs_v2';
+          if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(topic));
+        } catch (e) { console.warn('Темная лошадка: резервная копия не сохранена', e); }
       }
-      localStorage.setItem(darkHorseImagesMigrationKey, '1');
+      localStorage.setItem(horsePairsKey, '1');
     }
   }
-} catch (error) { console.warn('Темная лошадка: не удалось добавить картинки', error); }
+} catch (e) { console.warn('Темная лошадка: ошибка сохранения вопросов', e); }
 
 // Migrate the approved Science questions without replacing custom editor content.
 const scienceMigrationKey = 'svoya_v4_science_migration_20261224';
