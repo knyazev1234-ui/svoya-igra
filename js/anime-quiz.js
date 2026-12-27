@@ -120,11 +120,11 @@ function renderAnimeQuiz(card, container) {
       frame.replaceChildren(img);
       answer.textContent = 'Мальчик или девочка?';
       phase = 'open';
-      deadline = performance.now()+5000;
+      deadline = performance.now()+10000;
       sync();
       function count() {
         const left = Math.max(0,deadline-performance.now());
-        bar.style.width = left/50+'%';
+        bar.style.width = left/100+'%';
         status.textContent = 'Раунд '+(index+1)+' / '+deck.length+'  ·  '+Math.ceil(left/1000)+' с';
         if (!left) finish();
       }
@@ -152,7 +152,7 @@ function renderAnimeQuiz(card, container) {
     answer.textContent = person.name+' — '+animeChoice(person.female);
     draw();
     sync();
-    advance = setTimeout(()=>{index++; next();}, index+1 < deck.length ? 10000 : 2000);
+    advance = setTimeout(()=>{index++; next();}, 2000);
   }
   accept.onclick = () => {
     if (!validate()) return;

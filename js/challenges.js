@@ -8,7 +8,7 @@ const DEFAULT_CHALLENGE_CATALOG = [{
 }, {
   id: 'anime-quiz', kind: 'challenge', miniGame: 'anime',
   q: 'Аниме • Мальчик или девочка?',
-  a: 'Обе команды отвечают с телефонов. На каждого персонажа — 5 секунд. За верный ответ — один балл.',
+  a: 'Обе команды отвечают с телефонов. На каждого персонажа — 10 секунд. За верный ответ — один балл.',
   image: '', audio: '', video: ''
 }];
 
@@ -27,7 +27,7 @@ function normalizeChallengeSettings(value) {
   for (const item of items) {
     if (item.miniGame !== 'anime') continue;
     if (item.q === 'Аниме • Мужчина или женщина?') item.q = DEFAULT_CHALLENGE_CATALOG[1].q;
-    if (item.a === 'На каждого персонажа даётся 5 секунд. Выберите ответ мышью или клавишами 1 и 2. За каждый верный ответ — один балл.') item.a = DEFAULT_CHALLENGE_CATALOG[1].a;
+    if (item.a === 'Обе команды отвечают с телефонов. На каждого персонажа — 5 секунд. За верный ответ — один балл.' || item.a === 'На каждого персонажа даётся 5 секунд. Выберите ответ мышью или клавишами 1 и 2. За каждый верный ответ — один балл.') item.a = DEFAULT_CHALLENGE_CATALOG[1].a;
   }
   const ids = new Set();
   return { animeAdded: true, enabled: value?.enabled !== false, items: items.filter(item => {
