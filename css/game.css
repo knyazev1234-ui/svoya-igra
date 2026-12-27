@@ -1637,3 +1637,13 @@ body:not(.buzzer-only-mode) > :is(header, .scoreboard, .buzzer-live-bar) { flex-
 .anime-answer { min-height:2.4em; font-weight:700; line-height:1.2; }
 .anime-hit { color:#6cedbc; }
 .anime-miss { color:#ff9999; }
+.anime-stage select { width:100%; min-width:0; font-size:16px; }
+.anime-stage button:disabled { opacity:.5; cursor:default; }
+.anime-stage .anime-frame { height:clamp(135px, min(42dvh, 100dvh - 410px), 480px); }
+.anime-score { border:2px solid; padding:6px; border-radius:12px; background:#0b132b; overflow-wrap:anywhere; }
+.anime-score div { font-size:.9em; margin-top:3px; }
+.anime-phone { position:absolute; inset:0; z-index:99999; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3dvh; padding:16px; color:white; background:#0b132bf7; text-align:center; overflow-wrap:anywhere; }
+.anime-phone .anime-actions { width:min(100%,620px); }
+.anime-phone button { min-height:clamp(74px,26dvh,210px); font-size:clamp(18px,5vw,32px); touch-action:manipulation; }
+.anime-clock { color:#ffda76; font-size:clamp(28px,7dvh,60px); font-weight:900; }
+.anime-note { font-size:1.15rem; }
