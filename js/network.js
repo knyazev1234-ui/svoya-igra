@@ -144,7 +144,7 @@ function sendReaction(emoji, id = randomKey()) {
   if (phoneReady) publish(getCurrentMobileTeamIdx(),{type:'reaction',device,emoji,id});
 }
 function hello() {
-  publish(getCurrentMobileTeamIdx(),{type:'hello',animeDuel:true,device,seq:++session.seq,
+  publish(getCurrentMobileTeamIdx(),{type:'hello',animeDuel:true,movies:true,device,seq:++session.seq,
     sent:performance.now(),rtt:session.rtt});
 }
 
@@ -192,7 +192,7 @@ function receive(idx,msg,direct) {
     if (prev && (msg.seq ? msg.seq<=prev.seq : now-prev.seen<1000)) return;
     const recent = (prev?.recent || []).slice(-4);
     if (Number.isFinite(msg.rtt)) recent.push(msg.rtt);
-    links.set(id,{idx,animeDuel:msg.animeDuel===true,seen:now,seq:msg.seq||0,direct,recent,rtt:Number.isFinite(msg.rtt)?msg.rtt:null});
+    links.set(id,{idx,movies:msg.movies===true,animeDuel:msg.animeDuel===true,seen:now,seq:msg.seq||0,direct,recent,rtt:Number.isFinite(msg.rtt)?msg.rtt:null});
     snapshot(idx,{device:msg.device,sent:msg.sent});
     updateSyncStatusLabel();
   } else if (prev && msg.type === 'eggVeto') {

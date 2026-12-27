@@ -1424,7 +1424,7 @@ function submitMatchingAnswer() {
 
 function renderChallengeQuestion(card, container) {
   if (card.miniGame === 'eggs') return renderEggDuel(card, container);
-  if (card.miniGame === 'anime') return renderAnimeQuiz(card, container);
+  if (card.miniGame === 'movies' || card.miniGame === 'anime') return renderAnimeQuiz(card, container);
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn-primary matching-check';
