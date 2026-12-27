@@ -13,6 +13,36 @@ let state = {
   }))
 };
 
+
+ // Update only the approved soundtrack category, preserving existing play flags.
+try {
+  const key = 'svoya_v4_soundtrack_20261227_v1';
+  const template = FULL_TOPICS_DATA.find(t => t.title === 'Саундтрек');
+  const topic = state.topics.find(t => String(t?.title || '').trim().toLowerCase() === 'саундтрек');
+  if (!localStorage.getItem(key) && template && Array.isArray(topic?.questions)) {
+    const updated = {...topic, sub: template.sub, questions: template.questions.map(cell => {
+      const old = topic.questions.find(q => Number(q?.points) === cell.points);
+      const next = JSON.parse(JSON.stringify(cell));
+      for (const card of next.subtopics) {
+        const previous = old?.subtopics?.find(s => String(s?.name || '').toLowerCase().replace(/ё/g,'е') === card.name.toLowerCase());
+        card.played = Boolean(previous ? previous.played : old?.played);
+      }
+      next.played = next.subtopics.every(s => s.played);
+      return next;
+    })};
+    const nextTopics = state.topics.map(t => t === topic ? updated : t);
+    if (localStorage.getItem('svoya_v4_topics')) {
+      const backup = key + '_backup';
+      if (!localStorage.getItem(backup)) {
+        try { localStorage.setItem(backup, JSON.stringify(topic)); } catch (e) { console.warn(e); }
+      }
+      localStorage.setItem('svoya_v4_topics', JSON.stringify(nextTopics));
+    }
+    state.topics = nextTopics;
+    localStorage.setItem(key, '1');
+  }
+} catch (e) { console.warn('Саундтрек: ошибка обновления', e); }
+
 // Migrate legacy local questions only once. Never replace custom media or text.
 const mediaMigrationKey = 'svoya_v4_media_migration_20261223';
 try {
