@@ -1647,3 +1647,19 @@ body:not(.buzzer-only-mode) > :is(header, .scoreboard, .buzzer-live-bar) { flex-
 .anime-phone button { min-height:clamp(74px,26dvh,210px); font-size:clamp(18px,5vw,32px); touch-action:manipulation; }
 .anime-clock { color:#ffda76; font-size:clamp(28px,7dvh,60px); font-weight:900; }
 .anime-note { font-size:1.15rem; }
+
+/* Hidden references duel */
+.egg-options { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; }
+.egg-options button { flex:1; padding:16px; font-size:1.15rem; }
+.egg-options button:disabled { opacity:.45; }
+.anime-stage .egg-options button:disabled { text-decoration:line-through; }
+.egg-stage { position:fixed; inset:0; z-index:20; background:#080f22; display:grid; grid-template-rows:auto minmax(0,1fr); gap:8px; padding:8px; }
+.egg-line { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:12px; }
+.egg-clock { font:800 clamp(22px,4vh,42px) system-ui; color:#ffda76; font-variant-numeric:tabular-nums; }
+.egg-screen { display:grid; place-items:center; grid-template:100% / 100%; min-height:0; }
+.egg-screen img,.egg-pane img { width:100%; height:100%; object-fit:contain; display:block; }
+.egg-phone .egg-options { flex-direction:column; width:min(90%,420px); }
+.egg-phone button { min-height:0; padding:12px; font-size:1.15rem; }
+.egg-phone { overflow:auto; gap:12px; }
+.egg-pane { width:100%; min-height:0; flex:1; overflow:auto; touch-action:pan-x pan-y; }
+.egg-pane.egg-zoom img { width:max(200%,950px); max-width:none; height:auto; }
