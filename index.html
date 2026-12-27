@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/game.css?v=stable-photos-v2-20261227">
+  <link rel="stylesheet" href="css/game.css?v=challenge-manager-1">
 </head>
 <body>
 
@@ -165,6 +165,12 @@
           <div id="edTopicsList" style="display:flex; flex-direction:column; gap:6px;"></div>
           <button class="btn-success" style="margin-top:8px;" onclick="addNewTopic()">+ Добавить новую тему</button>
           <hr style="border-color: rgba(255,255,255,0.1); margin: 8px 0;" />
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.88rem;cursor:pointer;">
+            <input id="edChallengesEnabled" type="checkbox" onchange="setChallengesEnabled(this.checked)" /> Включить вызовы
+          </label>
+          <button type="button" class="btn-secondary" onclick="openChallengeManager()">⚡ Настройки вызовов</button>
+          <span id="edChallengesStatus" style="font-size:0.78rem;color:var(--text-muted);"></span>
+          <hr style="border-color: rgba(255,255,255,0.1); margin: 8px 0;" />
           <button class="btn-secondary" onclick="exportJsonBackup()">Экспорт базы в JSON</button>
           <label class="btn-secondary" style="text-align:center; cursor:pointer; display:block; padding:8px; border-radius:8px; font-size:0.85rem; font-weight:600;">
             Импорт базы из JSON
@@ -232,7 +238,6 @@
             <select class="form-control" id="edQuestionKind" onchange="changeEditorQuestionKind(this.value)">
               <option value="standard">Обычный вопрос</option>
               <option value="matching">Сопоставление (4 пары)</option>
-              <option value="challenge">Вызов</option>
             </select>
           </div>
 
@@ -301,6 +306,66 @@
             <button class="btn-gold" onclick="closeModal('visualEditorModal')">Готово — вернуться к игре</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="challengeManagerModal" role="dialog" aria-modal="true" aria-labelledby="chManagerTitle">
+    <div class="modal-box" style="max-width:920px;">
+      <div class="modal-header">
+        <strong id="chManagerTitle" style="font-size:1.2rem;color:var(--accent-gold);">⚡ Настройки вызовов</strong>
+        <button type="button" class="btn-secondary" onclick="closeChallengeManager()">✕</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+        <input id="challengesEnabled" type="checkbox" onchange="setChallengesEnabled(this.checked)" /> Включить вызовы в игре
+      </label>
+      <div class="challenge-manager-toolbar">
+        <div class="form-group" style="flex:1;min-width:180px;">
+          <label for="chChallengeSelect">Выберите вызов для редактирования:</label>
+          <select id="chChallengeSelect" class="form-control" onchange="selectChallenge(this.value)"></select>
+        </div>
+        <button type="button" class="btn-success" onclick="addChallenge()">+ Добавить вызов</button>
+        <button type="button" id="btnDeleteChallenge" class="btn-danger" onclick="deleteChallenge()">Удалить</button>
+      </div>
+      <div id="chEmpty" style="color:var(--text-muted);">Добавьте вызов, чтобы настроить задание и ячейки.</div>
+      <div id="chEditorFields" class="challenge-manager-fields">
+        <div class="challenge-manager-grid">
+          <div class="challenge-manager-fields">
+            <div class="form-group">
+              <label for="chIntroText">Текст до принятия вызова:</label>
+              <textarea id="chIntroText" class="form-control" rows="2" oninput="saveChallengeEdits()"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="chTaskText">Задание после «Вызов принят!»:</label>
+              <textarea id="chTaskText" class="form-control" rows="5" oninput="saveChallengeEdits()"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="chImageUrl">Картинка (ссылка, необязательно):</label>
+              <input id="chImageUrl" class="form-control" type="text" oninput="saveChallengeEdits()" />
+            </div>
+            <div class="form-group">
+              <label for="chAudioUrl">Аудио (ссылка, необязательно):</label>
+              <input id="chAudioUrl" class="form-control" type="text" oninput="saveChallengeEdits()" />
+            </div>
+            <div class="form-group">
+              <label for="chVideoUrl">Видео (ссылка, необязательно):</label>
+              <input id="chVideoUrl" class="form-control" type="text" oninput="saveChallengeEdits()" />
+            </div>
+          </div>
+          <div class="challenge-manager-fields">
+            <div class="form-group">
+              <label for="chTopicSelect">Вместо каких вопросов показывать вызов:</label>
+              <select id="chTopicSelect" class="form-control" onchange="selectChallengeTopic(this.value)"></select>
+            </div>
+            <div id="chTargets" class="challenge-target-list"></div>
+            <span id="chAssignmentCount" style="font-size:0.82rem;color:var(--accent-cyan);"></span>
+            <span style="font-size:0.78rem;color:var(--text-muted);">Один вызов на ячейку. При отключении вызовов откроются обычные вопросы.</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;align-items:center;">
+        <span style="font-size:0.82rem;color:#06d6a0;">✓ Изменения сохраняются автоматически</span>
+        <button type="button" class="btn-gold" onclick="closeChallengeManager()">Готово</button>
       </div>
     </div>
   </div>
@@ -476,7 +541,8 @@
   <script src="vendor/peer.min.js"></script>
   <script src="js/mqtt.min.js"></script>
   <script src="js/data.js?v=heavy-gods-20261227"></script>
-  <script src="js/game.js?v=undo-cell-20261227"></script>
+  <script src="js/challenges.js?v=challenge-manager-1"></script>
+  <script src="js/game.js?v=challenge-manager-1"></script>
   <div class="modal-backdrop" id="mediaLibraryModal" style="z-index:1800;">
     <div class="modal-box media-library-modal">
       <div class="modal-header">
@@ -499,7 +565,7 @@
       </div>
     </div>
   </div>
-  <script src="js/editor.js?v=undo-question-close-20261227"></script>
+  <script src="js/editor.js?v=challenge-manager-1"></script>
   <script src="js/media-library.js?v=horse-pairs-2"></script>
   <script src="js/buzzer.js?v=undo-cell-20261227"></script>
   <script src="js/qr.js"></script>

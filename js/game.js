@@ -717,6 +717,14 @@ if (!Array.isArray(state.teams) || state.teams.length === 0) {
   state.teams = state.teams.slice(0, 12);
 }
 
+if (initializeChallenges()) {
+  // Preserve older custom challenge cards in the new catalog, and save the original questions.
+  try {
+    localStorage.setItem('svoya_v4_meta', JSON.stringify(state.meta));
+    localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics));
+  } catch (error) { console.warn('Вызовы: не удалось сохранить миграцию', error); }
+}
+
 let currentCell = null;
 let activeModalCard = null;
 let lastClosedQuestion = null;
@@ -733,6 +741,8 @@ function getSelectedQuestionCard() {
   if (!currentCell) return null;
   const q = state.topics[currentCell.tIdx]?.questions[currentCell.qIdx];
   if (!q) return null;
+  const challenge = getAssignedChallenge(q, currentCell.subIdx);
+  if (challenge) return challenge;
   if (hasSubtopics(q)) return Number.isInteger(currentCell.subIdx) ? q.subtopics[currentCell.subIdx] || null : null;
   return q;
 }
@@ -785,7 +795,7 @@ function initGameHeaderMeta() {
 function updateGameHeaderMeta() {
   const titleVal = document.getElementById('gameTitleInput')?.value ?? '';
   const subVal = document.getElementById('gameSubtitleInput')?.value ?? '';
-  state.meta = { title: titleVal, subtitle: subVal };
+  state.meta = { ...state.meta, title: titleVal, subtitle: subVal };
   document.title = titleVal.trim() || 'Своя Игра';
   saveState();
 }
@@ -1520,8 +1530,9 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   const qObj = topic.questions[qIdx];
   const hasSubs = hasSubtopics(qObj);
 
+  const wholeChallenge = getAssignedChallenge(qObj, null);
   const isSubSelected = !hasSubs || (typeof subIdx === 'number' && subIdx >= 0 && subIdx < qObj.subtopics.length);
-  currentCell = { tIdx, qIdx, subIdx: isSubSelected ? (subIdx || 0) : null };
+  currentCell = { tIdx, qIdx, subIdx: wholeChallenge && hasSubs ? null : isSubSelected ? (subIdx || 0) : null };
   optionsUsedInCurrentQuestion = false;
   matchingSubmissionBusy = false;
   manualVerdictTeamIdx = null;
@@ -1531,7 +1542,7 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   resetBuzzerRound(true);
   updateUndoQuestionButton();
 
-  const questionPoints = getQuestionPoints(qObj, isSubSelected ? (subIdx || 0) : null);
+  const questionPoints = getQuestionPoints(qObj, currentCell.subIdx);
   document.getElementById('mPoints').textContent = `${questionPoints} очков`;
 
   const gateEl = document.getElementById('mSubtopicGate');
@@ -1567,7 +1578,7 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
     awardBtns.appendChild(wrap);
   });
 
-  if (hasSubs && !isSubSelected) {
+  if (hasSubs && !isSubSelected && !wholeChallenge) {
     document.getElementById('mTopic').textContent = `${topic.title} — Выбор подтемы`;
     gateEl.style.display = 'flex';
     subBarEl.style.display = 'none';
@@ -1592,20 +1603,20 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   qActionsEl.style.display = 'flex';
 
   const safeSubIdx = hasSubs ? currentCell.subIdx : 0;
-  const card = getActiveCardData(qObj, safeSubIdx);
+  const card = getSelectedQuestionCard();
   activeModalCard = card;
   const hasPhoto = Boolean(card.image || card.answerImage);
   const hasMatchingPhotos = Boolean(isMatchingCard(card) && card.matching.rows.some(row => row.image));
   qBodyEl.classList.toggle('stable-photos', hasPhoto || hasMatchingPhotos);
   qBodyEl.classList.toggle('matching-photos', hasMatchingPhotos && !hasPhoto);
 
-  document.getElementById('mTopic').textContent = hasSubs
-    ? `${topic.title} — ${card.name}`
+  document.getElementById('mTopic').textContent = hasSubs && !wholeChallenge
+    ? `${topic.title} — ${qObj.subtopics[safeSubIdx].name}`
     : topic.title;
   const isHeavyChoice = isMatchingCard(card) && String(topic.title || '').trim().toLowerCase().replace(/ё/g, 'е') === 'тяжелый выбор';
   document.getElementById('mQuestion').textContent = isHeavyChoice ? 'Тяжелый выбор' : (card.q || '').replace(/\\n/g, '\n');
 
-  if (hasSubs) {
+  if (hasSubs && !wholeChallenge) {
     subBarEl.innerHTML = '<span style="font-size:0.82rem; color:var(--text-muted); margin-right:4px;">Подтема:</span>';
     qObj.subtopics.forEach((subItem, i) => {
       const pill = document.createElement('span');
@@ -1719,11 +1730,13 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
 
 function editCurrentQuestionFromModal() {
   if (!currentCell) return;
+  const challenge = getAssignedChallenge(state.topics[currentCell.tIdx].questions[currentCell.qIdx], currentCell.subIdx);
   edTopicIdx = currentCell.tIdx;
   edQuestionIdx = currentCell.qIdx;
   edSubtopicIdx = typeof currentCell.subIdx === 'number' ? currentCell.subIdx : 0;
   closeQuestionModal(false);
   openVisualEditor();
+  if (challenge) openChallengeManager(challenge.id);
 }
 
 function toggleOptions() {

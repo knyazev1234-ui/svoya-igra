@@ -37,6 +37,7 @@ function openVisualEditor() {
   if (edQuestionIdx >= state.topics[edTopicIdx].questions.length) edQuestionIdx = 0;
   renderEditorSidebar();
   loadEditorForm();
+  refreshChallengeControls();
   document.getElementById('visualEditorModal').classList.add('active');
 }
 
@@ -59,6 +60,7 @@ function renderEditorSidebar() {
 }
 
 function loadEditorForm() {
+  refreshChallengeControls();
   const topic = state.topics[edTopicIdx];
   document.getElementById('edTopicTitle').value = topic.title;
   document.getElementById('edTopicSub').value = topic.sub || '';
@@ -144,6 +146,13 @@ function updateSubtopicPoints() {
 function updateSubtopicDisplayMode() {
   const qObj = state.topics[edTopicIdx].questions[edQuestionIdx];
   qObj.subtopicDisplay = document.getElementById('edSubtopicDisplay').value;
+  if (qObj.subtopicDisplay === 'board' && qObj.challengeId && hasSubtopics(qObj)) {
+    const target = qObj.subtopics.find(sub => !sub.challengeId);
+    if (target) {
+      target.challengeId = qObj.challengeId;
+      delete qObj.challengeId;
+    }
+  }
   saveState(true);
   renderBoard();
 }
@@ -205,6 +214,7 @@ function removeCurrentSubtopic() {
     qObj.a = last.a;
     qObj.image = last.image;
     qObj.audio = last.audio;
+    if (!qObj.challengeId && last.challengeId) qObj.challengeId = last.challengeId;
     if (last.kind) qObj.kind = last.kind; else delete qObj.kind;
     if (last.matching) qObj.matching = JSON.parse(JSON.stringify(last.matching)); else delete qObj.matching;
     delete qObj.subtopics;
@@ -249,7 +259,9 @@ function changeEditorQuestionKind(kind) {
     }
     card.a = matchingAnswerText(card);
   } else if (kind === 'challenge') {
-    card.kind = 'challenge';
+    renderEditorOptions();
+    openChallengeManager();
+    return;
   } else {
     delete card.kind;
   }
@@ -676,7 +688,7 @@ function deleteCurrentTopic() {
 }
 
 function exportJsonBackup() {
-  const blob = new Blob([JSON.stringify(state.topics, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ version: 2, topics: state.topics, challengeSettings: getChallengeSettings() }, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -692,9 +704,14 @@ function importJsonBackup(event) {
   reader.onload = function(e) {
     try {
       const parsed = JSON.parse(e.target.result);
-      if (!Array.isArray(parsed)) throw new Error('Неверный формат файла');
+      const topics = Array.isArray(parsed) ? parsed : parsed?.topics;
+      if (!Array.isArray(topics) || !topics.length || topics.some(t => !t || !Array.isArray(t.questions) || !t.questions.length))
+        throw new Error('Неверный формат файла');
       clearLastClosedQuestion();
-      state.topics = parsed;
+      state.topics = topics;
+      if (!Array.isArray(parsed)) state.meta.challengeSettings = normalizeChallengeSettings(parsed.challengeSettings);
+      initializeChallenges();
+      refreshChallengeControls();
       edTopicIdx = 0;
       edQuestionIdx = 0;
       edSubtopicIdx = 0;
@@ -760,6 +777,9 @@ function restoreDefaultQuestions() {
   if (confirm('Вернуть исходные вопросы? Все ваши правки в конструкторе будут сброшены.')) {
     clearLastClosedQuestion();
     state.topics = JSON.parse(JSON.stringify(FULL_TOPICS_DATA));
+    state.meta.challengeSettings = normalizeChallengeSettings(DEFAULT_GAME_META.challengeSettings);
+    initializeChallenges();
+    refreshChallengeControls();
     edTopicIdx = 0;
     edQuestionIdx = 0;
     edSubtopicIdx = 0;
