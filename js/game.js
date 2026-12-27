@@ -537,6 +537,25 @@ try {
   }
 } catch (error) { console.warn('Мемология: не удалось обновить вопрос 600', error); }
 
+// Update the recently published Leeroy Jenkins card to Press F in saved games.
+try {
+  const key = 'svoya_v4_memology_old600_pressf_20261227_v2';
+  if (!localStorage.getItem(key) && Array.isArray(state.topics)) {
+    const topic = state.topics.find(t => t?.title === 'Мемология');
+    const card = topic?.questions?.find(q => Number(q?.points) === 600)?.subtopics?.find(s => s?.name === 'Старые мемы');
+    const template = FULL_TOPICS_DATA.find(t => t.title === 'Мемология')?.questions.find(q => q.points === 600)?.subtopics.find(s => s.name === 'Старые мемы');
+    if (card && template && card.q === "Из какой компьютерной игры появился мем «Лирой Дженкинс», в котором игрок сорвал тщательно обсуждавшуюся группой тактику?" &&
+        card.a === "World of Warcraft. В вирусном ролике 2005 года персонаж Лирой Дженкинс врывается в бой раньше остальных, срывая запланированную тактику группы." && card.correctIdx === 2 &&
+        JSON.stringify(card.options) === JSON.stringify(["1) Lineage II","2) Guild Wars","3) World of Warcraft","4) EverQuest II"]) &&
+        !card.image && !card.audio && !card.video && !card.answerImage && !card.maskImage) {
+      Object.assign(card, { q: template.q, a: template.a, options: [...template.options], correctIdx: template.correctIdx });
+      if (localStorage.getItem('svoya_v4_topics')) localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics));
+    }
+    localStorage.setItem(key, '1');
+  }
+} catch (error) { console.warn('Мемология: не удалось установить вопрос Press F', error); }
+
+
 
 // Remove retired categories from saved games and keep rent attached to its original topic.
 function migrateRetiredTopic(title, migrationKey) {

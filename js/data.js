@@ -1141,15 +1141,15 @@ const FULL_TOPICS_DATA = [
           {
             "name": "Старые мемы",
             "points": 600,
-            "q": "Из какой компьютерной игры появился мем «Лирой Дженкинс», в котором игрок сорвал тщательно обсуждавшуюся группой тактику?",
+            "q": "Из какой части Call of Duty произошёл мем «Press F to pay respects»?",
             "options": [
-              "1) Lineage II",
-              "2) Guild Wars",
-              "3) World of Warcraft",
-              "4) EverQuest II"
+              "1) Black Ops II",
+              "2) Modern Warfare 3",
+              "3) Advanced Warfare",
+              "4) Ghosts"
             ],
             "correctIdx": 2,
-            "a": "World of Warcraft. В вирусном ролике 2005 года персонаж Лирой Дженкинс врывается в бой раньше остальных, срывая запланированную тактику группы.",
+            "a": "Call of Duty: Advanced Warfare (2014). Во время сцены похорон игроку предлагают нажать F на клавиатуре, чтобы отдать дань уважения погибшему. Эта подсказка и стала мемом.",
             "image": "",
             "audio": "",
             "played": false
