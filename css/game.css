@@ -1616,3 +1616,24 @@ body:not(.buzzer-only-mode) > :is(header, .scoreboard, .buzzer-live-bar) { flex-
 .challenge-target-sub { padding-left:22px; }
 .challenge-target span { overflow-wrap:anywhere; }
 @media (max-width:680px) { .challenge-manager-grid { grid-template-columns:1fr; } }
+
+/* Anime challenge */
+.anime-stage { display:grid; gap:9px; width:min(100%,580px); margin:auto; text-align:center; }
+.anime-info { font-size:clamp(16px,2.4vh,24px); padding:14px; white-space:pre-line; }
+.anime-stage small { color:#b9c9dd; }
+.anime-status { display:flex; justify-content:space-between; align-items:center; font-weight:700; font-variant-numeric:tabular-nums; }
+.anime-time { color:#ffda76; font-size:1.2em; }
+.anime-track { background:#0b132b; height:7px; border-radius:9px; overflow:hidden; }
+.anime-bar { height:100%; background:#5bdbcc; }
+.anime-frame { height:clamp(155px, min(43dvh, 100dvh - 365px), 480px); display:grid; place-items:center; }
+.anime-portrait { height:100%; max-width:100%; object-fit:contain; border-radius:14px; min-height:0; }
+.anime-frame { grid-template-rows:100%; }
+.anime-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.anime-actions button { padding:12px 4px; font-size:clamp(14px,2.2vh,21px); font-weight:800; border-radius:10px; cursor:pointer; }
+.anime-man,.anime-woman { color:white; border:1px solid #ffffff50; background:#1166af; }
+.anime-woman { background:#ae286e; }
+.anime-actions button:enabled:hover { filter:brightness(1.2); }
+.anime-actions button:disabled { opacity:.62; cursor:default; }
+.anime-answer { min-height:2.4em; font-weight:700; line-height:1.2; }
+.anime-hit { color:#6cedbc; }
+.anime-miss { color:#ff9999; }

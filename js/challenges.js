@@ -5,6 +5,11 @@ const DEFAULT_CHALLENGE_CATALOG = [{
   q: 'Вызов: Do Ya Wanna Taste It',
   a: 'Кто лучше повторит танец из «Миротворца», тот и победил. Ведущий определяет победителя и начисляет очки вручную.',
   image: '', audio: '', video: ''
+}, {
+  id: 'anime-quiz', kind: 'challenge', miniGame: 'anime',
+  q: 'Аниме • Мужчина или женщина?',
+  a: 'На каждого персонажа даётся 5 секунд. Выберите ответ мышью или клавишами 1 и 2. За каждый верный ответ — один балл.',
+  image: '', audio: '', video: ''
 }];
 
 function copyChallengeData(value) {
@@ -15,8 +20,12 @@ function normalizeChallengeSettings(value) {
   const valid = value && Array.isArray(value.items);
   const items = valid ? value.items.filter(item => item && typeof item.id === 'string' && item.id)
     .map(item => ({ ...item, kind: 'challenge' })) : copyChallengeData(DEFAULT_CHALLENGE_CATALOG);
+  // Offer the new built-in once to existing hosts, respecting later deletions.
+  if (valid && !value.animeAdded && !items.some(item => item.id === 'anime-quiz')) {
+    items.push(copyChallengeData(DEFAULT_CHALLENGE_CATALOG[1]));
+  }
   const ids = new Set();
-  return { enabled: value?.enabled !== false, items: items.filter(item => {
+  return { animeAdded: true, enabled: value?.enabled !== false, items: items.filter(item => {
     if (ids.has(item.id)) return false;
     ids.add(item.id);
     return true;
