@@ -222,8 +222,10 @@ function showAnimePhone(data, offset) {
     const actions = animeNode('div','anime-actions');
     if (data.movies) box.classList.add('movie-phone');
     const buttons = (data.movies?[0,1,2,3]:[false,true]).map(value=>{
-      const btn=animeNode('button',data.movies?'':value?'♀ Девочка':'♂ Мальчик',
-        data.movies?'btn-secondary':value?'anime-woman':'anime-man');
+      const btn = data.movies
+        ? animeNode('button','btn-secondary')
+        : animeNode('button',value ? 'anime-woman' : 'anime-man',
+          value ? '♀ Девочка' : '♂ Мальчик');
       btn.onclick=()=>choose(value);
       actions.append(btn);
       return btn;
