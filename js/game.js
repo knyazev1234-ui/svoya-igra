@@ -1170,7 +1170,8 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   document.getElementById('mTopic').textContent = hasSubs
     ? `${topic.title} — ${card.name}`
     : topic.title;
-  document.getElementById('mQuestion').textContent = (card.q || '').replace(/\\n/g, '\n');
+  const isHeavyChoice = isMatchingCard(card) && String(topic.title || '').trim().toLowerCase().replace(/ё/g, 'е') === 'тяжелый выбор';
+  document.getElementById('mQuestion').textContent = isHeavyChoice ? 'Тяжелый выбор' : (card.q || '').replace(/\\n/g, '\n');
 
   if (hasSubs) {
     subBarEl.innerHTML = '<span style="font-size:0.82rem; color:var(--text-muted); margin-right:4px;">Подтема:</span>';
