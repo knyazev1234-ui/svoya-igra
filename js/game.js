@@ -691,6 +691,26 @@ try {
   }
 } catch (error) { console.warn('Тяжёлый выбор: не удалось обновить вопрос за 900', error); }
 
+// Update the 900-point matching round to Greek and Roman gods.
+try {
+  const key = 'svoya_v4_heavy_choice_900_gods_20261227_v1';
+  if (!localStorage.getItem(key) && Array.isArray(state.topics)) {
+    const norm = title => String(title || '').trim().toLowerCase().replace(/ё/g, 'е');
+    const topic = state.topics.find(t => norm(t?.title) === 'тяжелый выбор');
+    const card = topic?.questions?.find(q => Number(q?.points) === 900);
+    const template = FULL_TOPICS_DATA.find(t => norm(t.title) === 'тяжелый выбор')?.questions.find(q => q.points === 900);
+    if (card && template && card.kind === 'matching' && card.q === "Соотнесите современные африканские страны с названиями, которые их территории носили в XX веке." &&
+        card.a === "Буркина-Фасо — Верхняя Вольта\nЗимбабве — Южная Родезия\nБенин — Дагомея\nЗамбия — Северная Родезия" &&
+        JSON.stringify(card.matching) === JSON.stringify({"choices":["Северная Родезия","Верхняя Вольта","Южная Родезия","Дагомея"],"rows":[{"label":"Буркина-Фасо","correctIndex":1,"image":""},{"label":"Зимбабве","correctIndex":2,"image":""},{"label":"Бенин","correctIndex":3,"image":""},{"label":"Замбия","correctIndex":0,"image":""}],"initial":[0,1,2,3]}) &&
+        !card.image && !card.audio && !card.video && !card.answerImage && !card.maskImage) {
+      Object.assign(card, { q: template.q, matching: JSON.parse(JSON.stringify(template.matching)), a: template.a });
+      if (localStorage.getItem('svoya_v4_topics')) localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics));
+    }
+    localStorage.setItem(key, '1');
+  }
+} catch (error) { console.warn('Тяжёлый выбор: не удалось установить вопрос о богах', error); }
+
+
 if (!Array.isArray(state.teams) || state.teams.length === 0) {
   state.teams = DEFAULT_TEAMS.map(t => ({ ...t }));
 } else if (state.teams.length > 12) {
