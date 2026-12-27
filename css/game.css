@@ -1537,3 +1537,31 @@ body:not(.buzzer-only-mode) > :is(header, .scoreboard, .buzzer-live-bar) { flex-
   .board-table .topic-sub { display: none; }
   .board-table .q-sub-badge { display: none; }
 }
+
+/* Share one caption slot between the prompt and the solution. */
+#questionModal #mQuestionBody.horse-photos:has(.question-photo) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(80px, 1fr) auto 2.8rem auto;
+}
+#questionModal .horse-photos #mQuestion,
+#questionModal .horse-photos #mAnswer {
+  grid-area: 1 / 1;
+  display: grid !important;
+  place-items: center;
+  padding: 6px 12px;
+  line-height: 1.2;
+}
+#questionModal .horse-photos:not(.photo-revealed) #mAnswer,
+#questionModal .horse-photos.photo-revealed #mQuestion { visibility: hidden; }
+#questionModal .horse-photos #mMedia { grid-row: 2; }
+#questionModal .horse-photos #mOptions { grid-row: 3; }
+#questionModal .horse-photos #mFeedback {
+  grid-row: 4;
+  overflow: auto;
+  padding: 3px 8px;
+  font-size: 1rem;
+  line-height: 1.2;
+  align-content: center;
+}
+#questionModal .horse-photos #mVerdictPanel { grid-row: 5; }

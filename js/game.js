@@ -145,6 +145,26 @@ try {
   }
 } catch (e) { console.warn('Темная лошадка: ошибка сохранения вопросов', e); }
 
+function isHorsePhotoTopic(topic) {
+  return String(topic?.title || '').toLowerCase().replace(/ё/g, 'е').replace(/[^а-я]+/g, '') === 'темнаялошадка';
+}
+
+// The photo pairs may already have been installed on this device.
+try {
+  const key = 'svoya_v4_horse_prompt_20261227';
+  const topic = state.topics.find(isHorsePhotoTopic);
+  const template = FULL_TOPICS_DATA.find(isHorsePhotoTopic);
+  if (topic && template && !localStorage.getItem(key) && template.questions.every(c => c.q === 'Кто изображён на картинке?')) {
+    for (const card of topic.questions) {
+      if (!card?.kind && !card?.subtopics?.length && template.questions.some(c => c.points === Number(card?.points))) {
+        card.q = 'Кто изображён на картинке?';
+      }
+    }
+    if (localStorage.getItem('svoya_v4_topics')) localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics));
+    localStorage.setItem(key, '1');
+  }
+} catch (error) { console.warn('Темная лошадка: не удалось сохранить формулировку', error); }
+
 // Migrate the approved Science questions without replacing custom editor content.
 const scienceMigrationKey = 'svoya_v4_science_migration_20261224';
 try {
@@ -1030,6 +1050,8 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   const gateBtns = document.getElementById('mGateButtons');
   const subBarEl = document.getElementById('mSubSubjects');
   const qBodyEl = document.getElementById('mQuestionBody');
+  qBodyEl.classList.toggle('horse-photos', Boolean(isHorsePhotoTopic(topic) && activeModalCard?.image && activeModalCard?.answerImage));
+  qBodyEl.classList.remove('photo-revealed');
   const qActionsEl = document.getElementById('mQuestionActionBtns');
   const awardPanel = document.getElementById('mAwardPanel');
 
@@ -1227,6 +1249,7 @@ function revealAnswer() {
   answerShown = true;
   closeBuzzing();
   document.getElementById('mAnswer').style.display = 'block';
+  document.getElementById('mQuestionBody').classList.add('photo-revealed');
   if (isMatchingCard(card)) {
     const special = document.getElementById('mSpecialQuestion');
     special.querySelectorAll('select[data-match-row]').forEach((select, i) => {
