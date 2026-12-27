@@ -110,13 +110,16 @@ function ensureTeamSlotForIndex(idx) {
     color: (cached && cached.color) || preset.color
   };
 }
-function resetBuzzerRound(broadcast = true) {
-  buzzerState.seq = 0;
-  buzzerState.presses = [];
-  buzzerState.wrongTeams = [];
+function resetBuzzerRound(broadcast = true, resume = null) {
+  buzzerState.seq = resume?.seq ?? 0;
+  buzzerState.presses = (resume?.presses || []).map(p => ({ ...p }));
+  buzzerState.wrongTeams = [...(resume?.wrongTeams || [])];
   seenPressIds.clear();
+  for (const press of buzzerState.presses) {
+    if (press.pressId) seenPressIds.add(press.pressId);
+  }
   buzzerState.round = randomKey();
-  buzzerState.isOpen = isQuestionReadyForBuzz() && !answerShown;
+  buzzerState.isOpen = isQuestionReadyForBuzz() && !answerShown && (!resume || Boolean(resume.isOpen));
   saveBuzzerState();
 }
 function regenerateRoomCode() {

@@ -719,6 +719,8 @@ if (!Array.isArray(state.teams) || state.teams.length === 0) {
 
 let currentCell = null;
 let activeModalCard = null;
+let lastClosedQuestion = null;
+let reopenedAnswerAwarded = false;
 let matchingSubmissionBusy = false;
 let optionsUsedInCurrentQuestion = false;
 let manualVerdictTeamIdx = null;
@@ -1141,6 +1143,7 @@ function renderBoard() {
   });
 
   table.replaceChildren(tbody);
+  updateUndoQuestionButton();
 }
 
 function renameTeam(idx, newName) {
@@ -1249,11 +1252,11 @@ function updateVerdictPanelUI() {
 
   if (btnOk) {
     btnOk.textContent = `✅ Верно: ${teamLabel} (+${winPts})`;
-    btnOk.disabled = !activeTeam;
+    btnOk.disabled = !activeTeam || reopenedAnswerAwarded;
   }
   if (btnBad) {
     btnBad.textContent = `❌ Неверно: ${teamLabel} (-${losePts})`;
-    btnBad.disabled = !activeTeam;
+    btnBad.disabled = !activeTeam || reopenedAnswerAwarded;
   }
   if (isMatching) syncMatchingControls();
 }
@@ -1272,7 +1275,7 @@ function advanceQueueAfterWrongAnswer(wrongTeamIdx) {
 }
 
 function judgeCurrentTeamAnswer(isCorrect) {
-  if (!currentCell) return;
+  if (!currentCell || reopenedAnswerAwarded) return;
   const selectedCard = getSelectedQuestionCard();
   if (isChallengeCard(selectedCard) || (isMatchingCard(selectedCard) && answerShown)) return;
   const activeIdx = getActiveAnsweringTeamIdx();
@@ -1441,7 +1444,136 @@ function stopQuestionMedia() {
   mediaEl.style.display = 'none';
 }
 
-function openQuestionModal(tIdx, qIdx, subIdx = null) {
+// Keep a single reversible question closure for the current host session.
+function questionClosureSignature(question) {
+  return JSON.stringify(question, (key, value) => key === 'played' ? undefined : value);
+}
+
+function getUndoQuestionTarget() {
+  const snapshot = lastClosedQuestion;
+  if (!snapshot) return null;
+  const tIdx = state.topics.indexOf(snapshot.topic);
+  const qIdx = tIdx < 0 ? -1 : snapshot.topic.questions.indexOf(snapshot.question);
+  if (qIdx < 0 || questionClosureSignature(snapshot.question) !== snapshot.signature) return null;
+  let subIdx = hasSubtopics(snapshot.question) ? null : 0;
+  if (snapshot.subtopic) {
+    subIdx = snapshot.question.subtopics?.indexOf(snapshot.subtopic);
+    if (!Number.isInteger(subIdx) || subIdx < 0) return null;
+  }
+  return { tIdx, qIdx, subIdx };
+}
+
+function updateUndoQuestionButton() {
+  const btn = document.getElementById('btnUndoQuestionClose');
+  if (!btn) return;
+  const target = getUndoQuestionTarget();
+  btn.disabled = Boolean(currentCell) || !target;
+  btn.title = target
+    ? 'Вернуть: ' + lastClosedQuestion.label
+    : 'Нет закрытого вопроса для возврата';
+}
+
+function clearLastClosedQuestion() {
+  lastClosedQuestion = null;
+  updateUndoQuestionButton();
+}
+
+function captureQuestionClosure() {
+  const topic = state.topics[currentCell.tIdx];
+  const question = topic.questions[currentCell.qIdx];
+  const subtopic = hasSubtopics(question) && Number.isInteger(currentCell.subIdx)
+    ? question.subtopics[currentCell.subIdx] : null;
+  const changedSubtopic = question.subtopicDisplay === 'board' && subtopic ? subtopic : null;
+  const opts = document.getElementById('mOptions');
+  const feedback = document.getElementById('mFeedback');
+  const instruction = document.querySelector('#mSpecialQuestion .challenge-instruction');
+  return {
+    topic, question, subtopic, changedSubtopic,
+    signature: questionClosureSignature(question),
+    label: getCurrentQuestionMetaLabel(),
+    played: question.played,
+    subPlayed: changedSubtopic?.played,
+    jail: state.teams.filter(t => t.jailTurns > 0).map(team => ({
+      team, before: team.jailTurns, after: team.jailTurns - 1
+    })),
+    roster: [...state.teams],
+    manualTeam: manualVerdictTeamIdx,
+    answerShown: Boolean(answerShown),
+    alreadyAwarded: reopenedAnswerAwarded || Boolean(feedback?.classList.contains('feedback-ok')),
+    optionsUsed: optionsUsedInCurrentQuestion,
+    optionsShown: opts?.style.display === 'grid',
+    optionMarks: [...(opts?.querySelectorAll('.option-item') || [])].map(el =>
+      el.classList.contains('correct') ? 'correct' : el.classList.contains('wrong') ? 'wrong' : ''),
+    matchingSelections: [...document.querySelectorAll('#mSpecialQuestion select[data-match-row]')].map(el => el.value),
+    challengeAccepted: Boolean(instruction && instruction.style.display !== 'none'),
+    feedback: feedback && feedback.style.display !== 'none'
+      ? { text: feedback.textContent, className: feedback.className, display: feedback.style.display } : null,
+    awardPanelShown: document.getElementById('mAwardPanel')?.style.display === 'flex',
+    buzzer: {
+      presses: (buzzerState.presses || []).map(p => ({ ...p })),
+      wrongTeams: [...(buzzerState.wrongTeams || [])],
+      seq: buzzerState.seq,
+      isOpen: buzzerState.isOpen
+    }
+  };
+}
+
+function undoLastQuestionClose() {
+  if (currentCell) return;
+  const target = getUndoQuestionTarget();
+  if (!target) {
+    clearLastClosedQuestion();
+    return;
+  }
+  const snapshot = lastClosedQuestion;
+  lastClosedQuestion = null;
+  snapshot.question.played = snapshot.played;
+  if (snapshot.changedSubtopic) snapshot.changedSubtopic.played = snapshot.subPlayed;
+  // Reverse only the jail turn consumed by closing this question, not later card effects.
+  for (const { team, before, after } of snapshot.jail) {
+    if (state.teams.includes(team) && team.jailTurns === after) team.jailTurns = before;
+  }
+  const sameRoster = snapshot.roster.length === state.teams.length &&
+    snapshot.roster.every((team, idx) => team === state.teams[idx]);
+  if (!sameRoster) {
+    snapshot.buzzer = null;
+    snapshot.manualTeam = null;
+  }
+  saveState(true);
+  renderScoreboard();
+  renderBoard();
+  openQuestionModal(target.tIdx, target.qIdx, target.subIdx, snapshot);
+}
+
+function restoreQuestionPresentation(snapshot) {
+  if (!snapshot) return;
+  const opts = document.getElementById('mOptions');
+  if (snapshot.optionsShown) {
+    opts.style.display = 'grid';
+    opts.classList.remove('options-hidden');
+  }
+  opts.querySelectorAll('.option-item').forEach((el, i) => {
+    const mark = snapshot.optionMarks[i];
+    if (mark === 'correct' || mark === 'wrong') el.classList.add(mark);
+  });
+  document.querySelectorAll('#mSpecialQuestion select[data-match-row]').forEach((el, i) => {
+    if (typeof snapshot.matchingSelections[i] === 'string') el.value = snapshot.matchingSelections[i];
+  });
+  if (snapshot.challengeAccepted) {
+    const button = document.querySelector('#mSpecialQuestion .matching-check');
+    if (button && isChallengeCard(getSelectedQuestionCard())) button.click();
+  }
+  if (snapshot.feedback) {
+    const el = document.getElementById('mFeedback');
+    el.textContent = snapshot.feedback.text;
+    el.className = snapshot.feedback.className;
+    el.style.display = snapshot.feedback.display;
+  }
+  if (snapshot.awardPanelShown) document.getElementById('mAwardPanel').style.display = 'flex';
+  if (snapshot.answerShown) revealAnswer();
+}
+
+function openQuestionModal(tIdx, qIdx, subIdx = null, resume = null) {
   stopQuestionMedia();
   const topic = state.topics[tIdx];
   const qObj = topic.questions[qIdx];
@@ -1449,13 +1581,15 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
 
   const isSubSelected = !hasSubs || (typeof subIdx === 'number' && subIdx >= 0 && subIdx < qObj.subtopics.length);
   currentCell = { tIdx, qIdx, subIdx: isSubSelected ? (subIdx || 0) : null };
-  optionsUsedInCurrentQuestion = false;
+  optionsUsedInCurrentQuestion = Boolean(resume?.optionsUsed);
   matchingSubmissionBusy = false;
-  manualVerdictTeamIdx = null;
+  manualVerdictTeamIdx = resume?.manualTeam ?? null;
+  reopenedAnswerAwarded = Boolean(resume?.alreadyAwarded);
   activeModalCard = getSelectedQuestionCard();
 
-  answerShown = false;
-  resetBuzzerRound(true);
+  answerShown = Boolean(resume?.answerShown);
+  resetBuzzerRound(true, resume?.buzzer);
+  updateUndoQuestionButton();
 
   const questionPoints = getQuestionPoints(qObj, isSubSelected ? (subIdx || 0) : null);
   document.getElementById('mPoints').textContent = `${questionPoints} очков`;
@@ -1622,6 +1756,7 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
       div.className = 'option-item';
       div.textContent = optText;
       div.onclick = () => {
+        if (reopenedAnswerAwarded) return;
         optionsUsedInCurrentQuestion = true;
         updateVerdictPanelUI();
         const isRight = typeof card.correctIdx === 'number' && oIdx === card.correctIdx;
@@ -1639,6 +1774,7 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   ansEl.classList.toggle('matching-answer', matching);
   ansEl.textContent = matching ? 'Правильные соответствия:\n' + matchingAnswerText(card) : `Ответ: ${card.a || ''}`;
 
+  restoreQuestionPresentation(resume);
   updateVerdictPanelUI();
   document.getElementById('questionModal').classList.add('active');
 }
@@ -1710,6 +1846,7 @@ function toggleAwardPanel() {
 }
 
 function closeQuestionModal(markPlayed) {
+  if (markPlayed && currentCell) lastClosedQuestion = captureQuestionClosure();
   stopQuestionMedia();
   if (markPlayed && currentCell) {
     const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
@@ -1730,11 +1867,13 @@ function closeQuestionModal(markPlayed) {
   document.getElementById('questionModal').classList.remove('active');
   currentCell = null;
   activeModalCard = null;
+  reopenedAnswerAwarded = false;
   matchingSubmissionBusy = false;
   optionsUsedInCurrentQuestion = false;
   manualVerdictTeamIdx = null;
   answerShown = false;
   resetBuzzerRound(true);
+  updateUndoQuestionButton();
 }
 
 function openScoreModal() {

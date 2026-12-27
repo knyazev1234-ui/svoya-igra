@@ -693,6 +693,7 @@ function importJsonBackup(event) {
     try {
       const parsed = JSON.parse(e.target.result);
       if (!Array.isArray(parsed)) throw new Error('Неверный формат файла');
+      clearLastClosedQuestion();
       state.topics = parsed;
       edTopicIdx = 0;
       edQuestionIdx = 0;
@@ -757,6 +758,7 @@ async function exportGameFile() {
 
 function restoreDefaultQuestions() {
   if (confirm('Вернуть исходные вопросы? Все ваши правки в конструкторе будут сброшены.')) {
+    clearLastClosedQuestion();
     state.topics = JSON.parse(JSON.stringify(FULL_TOPICS_DATA));
     edTopicIdx = 0;
     edQuestionIdx = 0;
@@ -770,6 +772,7 @@ function restoreDefaultQuestions() {
 
 function resetGame() {
   if (confirm('Обнулить очки всех команд и открыть все ячейки?')) {
+    clearLastClosedQuestion();
     state.teams.forEach(t => {
       t.score = 0;
       t.cards = [];
