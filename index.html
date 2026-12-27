@@ -40,7 +40,7 @@
         <button class="btn-secondary" onclick="exportGameFile()">💾 Скачать игру с правками</button>
         <button class="btn-secondary" onclick="openCardManager()">🗂 Менеджер карточек</button>
         <button class="btn-secondary" onclick="resetCardDeck()">🃏 Перетасовать колоду (<span id="deckCountBadge">0</span>)</button>
-        <button type="button" class="btn-secondary" id="btnUndoQuestionClose" onclick="undoLastQuestionClose()" title="Нет закрытого вопроса для возврата" disabled>↶ Вернуть вопрос</button>
+        <button type="button" class="btn-secondary" id="btnUndoQuestionClose" onclick="undoLastQuestionClose()" title="Нет закрытой ячейки для возврата" disabled>↶ Вернуть ячейку</button>
         <button class="btn-danger" onclick="resetGame()">Сбросить прогресс</button>
       </div>
       <button type="button" class="btn-secondary" id="btnFullscreen" onclick="toggleFullscreen()" title="На весь экран">
@@ -476,7 +476,7 @@
   <script src="vendor/peer.min.js"></script>
   <script src="js/mqtt.min.js"></script>
   <script src="js/data.js?v=heavy-gods-20261227"></script>
-  <script src="js/game.js?v=undo-question-close-20261227"></script>
+  <script src="js/game.js?v=undo-cell-20261227"></script>
   <div class="modal-backdrop" id="mediaLibraryModal" style="z-index:1800;">
     <div class="modal-box media-library-modal">
       <div class="modal-header">
@@ -501,7 +501,7 @@
   </div>
   <script src="js/editor.js?v=undo-question-close-20261227"></script>
   <script src="js/media-library.js?v=horse-pairs-2"></script>
-  <script src="js/buzzer.js?v=undo-question-close-20261227"></script>
+  <script src="js/buzzer.js?v=undo-cell-20261227"></script>
   <script src="js/qr.js"></script>
   <script src="js/mobile.js?v=27"></script>
   <script src="js/cards.js?v=score-cards-20261227-1"></script>
