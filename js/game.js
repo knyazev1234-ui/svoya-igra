@@ -115,6 +115,34 @@ try {
   }
 } catch (error) { console.warn('Где логика: не удалось обновить вопросы', error); }
 
+// Attach the supplied question/answer pictures to existing Dark Horse cards once.
+// Preserve edited wording, options, scores, played flags, and all other categories.
+const darkHorseImagesMigrationKey = 'svoya_v4_dark_horse_images_20261227';
+try {
+  if (!localStorage.getItem(darkHorseImagesMigrationKey) && Array.isArray(state.topics)) {
+    const normalizeHorseTitle = value => String(value || '').toLowerCase().replace(/ё/g, 'е')
+      .replace(/[^а-яa-z0-9]+/g, '');
+    const template = FULL_TOPICS_DATA.find(t => normalizeHorseTitle(t.title) === 'темнаялошадка');
+    const topic = state.topics.find(t => t && normalizeHorseTitle(t.title) === 'темнаялошадка');
+    if (template && topic && Array.isArray(topic.questions)) {
+      if (localStorage.getItem('svoya_v4_topics')) {
+        const questions = topic.questions.map(question => {
+          const defaults = template.questions.find(q => q.points === Number(question?.points));
+          return defaults
+            ? { ...question, image: defaults.image, answerImage: defaults.answerImage }
+            : question;
+        });
+        if (JSON.stringify(questions) !== JSON.stringify(topic.questions)) {
+          const nextTopics = state.topics.map(t => t === topic ? { ...topic, questions } : t);
+          localStorage.setItem('svoya_v4_topics', JSON.stringify(nextTopics));
+          state.topics = nextTopics;
+        }
+      }
+      localStorage.setItem(darkHorseImagesMigrationKey, '1');
+    }
+  }
+} catch (error) { console.warn('Темная лошадка: не удалось добавить картинки', error); }
+
 // Migrate the approved Science questions without replacing custom editor content.
 const scienceMigrationKey = 'svoya_v4_science_migration_20261224';
 try {
