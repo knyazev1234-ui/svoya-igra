@@ -1565,3 +1565,16 @@ body:not(.buzzer-only-mode) > :is(header, .scoreboard, .buzzer-live-bar) { flex-
   align-content: center;
 }
 #questionModal .horse-photos #mVerdictPanel { grid-row: 5; }
+
+/* The two 300-point originals are 1002×815 and 1002×813. Fit both to one canvas. */
+@supports (width: 1cqw) {
+  #questionModal .horse-photos #mMedia .media-stage:has(img:is([src*="/3.jpg?v=horse-pairs-2"], [src*="/3а.jpg?v=horse-pairs-2"])) {
+    container-type: size;
+  }
+  #questionModal .horse-photos #mMedia .media-stage img.question-photo:is([src*="/3.jpg?v=horse-pairs-2"], [src*="/3а.jpg?v=horse-pairs-2"]) {
+    width: min(100cqw, calc(100cqh * 1002 / 815));
+    height: min(100cqh, calc(100cqw * 815 / 1002));
+    margin: auto;
+    object-fit: fill;
+  }
+}
