@@ -63,7 +63,7 @@ const FULL_TOPICS_DATA = [
           },
           {
             "name": "Усложненный",
-            "points": 200,
+            "points": 150,
             "q": "Откуда этот саундтрек?",
             "options": [
               "Гладиатор",
@@ -101,7 +101,7 @@ const FULL_TOPICS_DATA = [
           },
           {
             "name": "Усложненный",
-            "points": 400,
+            "points": 300,
             "q": "Откуда этот саундтрек?",
             "options": [
               "Тетрис",
@@ -139,7 +139,7 @@ const FULL_TOPICS_DATA = [
           },
           {
             "name": "Усложненный",
-            "points": 600,
+            "points": 450,
             "q": "Откуда этот саундтрек?",
             "options": [
               "Друзья",
@@ -177,7 +177,7 @@ const FULL_TOPICS_DATA = [
           },
           {
             "name": "Усложненный",
-            "points": 800,
+            "points": 600,
             "q": "Откуда этот саундтрек?",
             "options": [
               "Охотники за привидениями",
@@ -215,7 +215,7 @@ const FULL_TOPICS_DATA = [
           },
           {
             "name": "Усложненный",
-            "points": 1000,
+            "points": 750,
             "q": "Откуда этот саундтрек?",
             "options": [
               "Игра престолов",
@@ -253,7 +253,7 @@ const FULL_TOPICS_DATA = [
           },
           {
             "name": "Усложненный",
-            "points": 1200,
+            "points": 900,
             "q": "Откуда этот саундтрек?",
             "options": [
               "Космическая одиссея",
@@ -291,7 +291,7 @@ const FULL_TOPICS_DATA = [
           },
           {
             "name": "Усложненный",
-            "points": 1400,
+            "points": 1050,
             "q": "Откуда этот саундтрек?",
             "options": [
               "Иллюзия обмана",
@@ -329,7 +329,7 @@ const FULL_TOPICS_DATA = [
           },
           {
             "name": "Усложненный",
-            "points": 1600,
+            "points": 1200,
             "q": "Откуда этот саундтрек?",
             "options": [
               "Бригада",
@@ -367,7 +367,7 @@ const FULL_TOPICS_DATA = [
           },
           {
             "name": "Усложненный",
-            "points": 1800,
+            "points": 1350,
             "q": "Откуда этот саундтрек?",
             "options": [
               "Diablo",

@@ -27,7 +27,7 @@ try {
         const previous = old?.subtopics?.find(s => String(s?.name || '').toLowerCase().replace(/ё/g,'е') === card.name.toLowerCase());
         card.played = Boolean(previous ? previous.played : old?.played);
       }
-      next.played = next.subtopics.every(s => s.played);
+      next.played = Boolean(old?.played) || next.subtopics.every(s => s.played);
       return next;
     })};
     const nextTopics = state.topics.map(t => t === topic ? updated : t);
@@ -42,6 +42,32 @@ try {
     localStorage.setItem(key, '1');
   }
 } catch (e) { console.warn('Саундтрек: ошибка обновления', e); }
+
+// Adjust the saved soundtrack point values without replacing questions or play flags.
+try {
+  const key = 'svoya_v4_soundtrack_multiplier_15_v1';
+  const topic = state.topics.find(t => String(t?.title || '').trim().toLowerCase() === 'саундтрек');
+  if (!localStorage.getItem(key) && Array.isArray(topic?.questions)) {
+    let changed = false;
+    for (const cell of topic.questions) {
+      const base = Number(cell?.points);
+      if (!Number.isFinite(base) || base <= 0 || !Array.isArray(cell?.subtopics)) continue;
+      for (const card of cell.subtopics) {
+        if (String(card?.name || '').trim().toLowerCase().replace(/ё/g, 'е') !== 'усложненный') continue;
+        const points = base * 1.5;
+        if (card.points !== points) {
+          card.points = points;
+          changed = true;
+        }
+      }
+    }
+    if (changed && localStorage.getItem('svoya_v4_topics')) {
+      localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics));
+    }
+    localStorage.setItem(key, '1');
+  }
+} catch (e) { console.warn('Саундтрек: ошибка обновления стоимости', e); }
+
 
 // Migrate legacy local questions only once. Never replace custom media or text.
 const mediaMigrationKey = 'svoya_v4_media_migration_20261223';
