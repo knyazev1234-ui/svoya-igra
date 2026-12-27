@@ -1426,7 +1426,23 @@ function renderChallengeQuestion(card, container) {
   container.append(button, instruction);
 }
 
+// Stop and detach only media owned by the question modal.
+// Hiding a modal or removing a playing audio element alone does not stop playback.
+function stopQuestionMedia() {
+  const mediaEl = document.getElementById('mMedia');
+  if (!mediaEl) return;
+  mediaEl.querySelectorAll('audio, video').forEach(player => {
+    player.pause();
+    player.removeAttribute('src');
+    player.querySelectorAll('source').forEach(source => source.removeAttribute('src'));
+    player.load();
+  });
+  mediaEl.innerHTML = '';
+  mediaEl.style.display = 'none';
+}
+
 function openQuestionModal(tIdx, qIdx, subIdx = null) {
+  stopQuestionMedia();
   const topic = state.topics[tIdx];
   const qObj = topic.questions[qIdx];
   const hasSubs = hasSubtopics(qObj);
@@ -1532,8 +1548,6 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   }
 
   const mediaEl = document.getElementById('mMedia');
-  mediaEl.innerHTML = '';
-  mediaEl.style.display = 'none';
   if (card.image || card.answerImage) {
     const stage = document.createElement('div');
     stage.className = 'media-stage';
@@ -1696,6 +1710,7 @@ function toggleAwardPanel() {
 }
 
 function closeQuestionModal(markPlayed) {
+  stopQuestionMedia();
   if (markPlayed && currentCell) {
     const qObj = state.topics[currentCell.tIdx].questions[currentCell.qIdx];
     const isSplitOnBoard = hasSubtopics(qObj) && qObj.subtopicDisplay === 'board';
