@@ -1565,10 +1565,10 @@ body:not(.buzzer-only-mode) > :is(header, .scoreboard, .buzzer-live-bar) { flex-
 #questionModal .stable-photos #mMedia { grid-row: 2; }
 #questionModal .stable-photos #mOptions { grid-row: 3; }
 #questionModal .stable-photos #mOptions:not(:empty) { display: grid !important; }
-#questionModal .stable-photos #mOptions[style*="display: none"] { visibility: hidden; }
+#questionModal .stable-photos #mOptions.options-hidden { visibility: hidden; }
 #questionModal .stable-photos #mSpecialQuestion { grid-row: 4; }
 #questionModal .stable-photos #mFeedback { display: block !important; }
-#questionModal .stable-photos #mFeedback[style*="display: none"] { visibility: hidden; }
+#questionModal .stable-photos #mFeedback:not(.feedback-ok):not(.feedback-bad) { visibility: hidden; }
 #questionModal .stable-photos #mFeedback {
   grid-row: 5;
   overflow: auto;

@@ -1185,6 +1185,7 @@ function openQuestionModal(tIdx, qIdx, subIdx = null) {
   const optEl = document.getElementById('mOptions');
   const btnOpt = document.getElementById('btnShowOptions');
   optEl.style.display = 'none';
+  optEl.classList.add('options-hidden');
   optEl.innerHTML = '';
   if (btnOpt) {
     btnOpt.textContent = 'Варианты (½ очков)';
@@ -1242,6 +1243,7 @@ function toggleOptions() {
   const optEl = document.getElementById('mOptions');
   const willShow = optEl.style.display === 'none';
   optEl.style.display = willShow ? 'grid' : 'none';
+  optEl.classList.toggle('options-hidden', !willShow);
   if (willShow) {
     optionsUsedInCurrentQuestion = true;
     updateVerdictPanelUI();
