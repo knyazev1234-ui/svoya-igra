@@ -15,7 +15,7 @@ function shuffleArray(arr) {
   return a;
 }
 
-function buildInitialCardDeck() {
+function buildInitialCardDeck(shuffled = true) {
   const deck = [];
   const pushN = (n, obj) => {
     for (let i = 0; i < n; i++) deck.push({ ...obj });
@@ -112,7 +112,7 @@ function buildInitialCardDeck() {
     });
   });
 
-  [500, 600, 400, 300].forEach(val => {
+  [200, 300, 400, 500, 600].forEach(val => {
     deck.push({
       id: 'plus',
       value: val,
@@ -123,7 +123,7 @@ function buildInitialCardDeck() {
     });
   });
 
-  [500, 600, 400, 300].forEach(val => {
+  [200, 300, 400, 500, 600].forEach(val => {
     deck.push({
       id: 'minus',
       value: val,
@@ -166,7 +166,7 @@ function buildInitialCardDeck() {
     desc: 'Вы выбираете игрока из другой команды, и он переходит к вам, заменяя собой второго игрока. Вы обязаны заплатить команде противника 600 очков. Применяется сразу и в любом случае.'
   });
 
-  return shuffleArray(deck);
+  return shuffled ? shuffleArray(deck) : deck;
 }
 
 function buildInitialWildlingDeck() {
@@ -197,13 +197,17 @@ function buildInitialWildlingDeck() {
   return shuffleArray(w);
 }
 
-let cardDeck = safeJsonParse(CARDS_DECK_KEY, null) || buildInitialCardDeck();
+// Keep the effect IDs unchanged, but give each score denomination its own manager entry.
+function getCardTypeKey(card) {
+  return card.id === 'plus' || card.id === 'minus' ? `${card.id}_${card.value}` : card.id;
+}
+
 let wildlingDeck = safeJsonParse(WILDLING_DECK_KEY, null) || buildInitialWildlingDeck();
 let activeRent = safeJsonParse(ACTIVE_RENT_KEY, null);
 const CARD_TYPE_CATALOG = (() => {
   const grouped = new Map();
-  buildInitialCardDeck().forEach(card => {
-    const id = card.id;
+  buildInitialCardDeck(false).forEach(card => {
+    const id = getCardTypeKey(card);
     if (!grouped.has(id)) grouped.set(id, { id, title: card.id === 'wildlings' ? 'Нашествие одичалых' : card.title, desc: card.desc || '', count: 0 });
     grouped.get(id).count += 1;
     if (!grouped.get(id).desc && card.desc) grouped.get(id).desc = card.desc;
@@ -211,7 +215,39 @@ const CARD_TYPE_CATALOG = (() => {
   return [...grouped.values()];
 })();
 let enabledCardTypes = safeJsonParse(CARD_TYPES_KEY, null);
-if (!Array.isArray(enabledCardTypes)) enabledCardTypes = CARD_TYPE_CATALOG.map(x => x.id);
+if (!Array.isArray(enabledCardTypes)) {
+  enabledCardTypes = CARD_TYPE_CATALOG.map(x => x.id);
+} else {
+  // A previously enabled plus/minus group enables all its denominations.
+  enabledCardTypes = CARD_TYPE_CATALOG.filter(type =>
+    enabledCardTypes.includes(type.id) ||
+    (type.id.startsWith('plus_') && enabledCardTypes.includes('plus')) ||
+    (type.id.startsWith('minus_') && enabledCardTypes.includes('minus'))
+  ).map(type => type.id);
+}
+
+const savedCardDeck = safeJsonParse(CARDS_DECK_KEY, null);
+let cardDeck = Array.isArray(savedCardDeck) ? savedCardDeck : getConfiguredCardDeck();
+
+// Add only the two genuinely new cards to older saved decks once, without
+// restoring already drawn cards or changing team inventories and card settings.
+try {
+  const key = 'svoya_v4_score_cards_20261227_v1';
+  if (!localStorage.getItem(key)) {
+    if (Array.isArray(savedCardDeck)) {
+      for (const card of buildInitialCardDeck()) {
+        if (!['plus_200', 'minus_200'].includes(getCardTypeKey(card))) continue;
+        if (!enabledCardTypes.includes(getCardTypeKey(card))) continue;
+        if (!cardDeck.some(existing => getCardTypeKey(existing) === getCardTypeKey(card))) {
+          cardDeck.splice(Math.floor(Math.random() * (cardDeck.length + 1)), 0, card);
+        }
+      }
+      localStorage.setItem(CARDS_DECK_KEY, JSON.stringify(cardDeck));
+    }
+    localStorage.setItem(CARD_TYPES_KEY, JSON.stringify(enabledCardTypes));
+    localStorage.setItem(key, '1');
+  }
+} catch (e) { console.warn('Карточки: не удалось сохранить обновление колоды', e); }
 
 function saveCardSystemState() {
   try {
@@ -229,7 +265,7 @@ function updateDeckCountBadge() {
 }
 
 function getConfiguredCardDeck() {
-  return shuffleArray(buildInitialCardDeck().filter(card => enabledCardTypes.includes(card.id)));
+  return shuffleArray(buildInitialCardDeck().filter(card => enabledCardTypes.includes(getCardTypeKey(card))));
 }
 
 function openCardManager() {
