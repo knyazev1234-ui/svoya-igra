@@ -152,7 +152,7 @@ function renderAnimeQuiz(card, container) {
     answer.textContent = person.name+' — '+animeChoice(person.female);
     draw();
     sync();
-    advance = setTimeout(()=>{index++; next();},2000);
+    advance = setTimeout(()=>{index++; next();}, index+1 < deck.length ? 10000 : 2000);
   }
   accept.onclick = () => {
     if (!validate()) return;
