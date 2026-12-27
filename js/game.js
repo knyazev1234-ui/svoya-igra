@@ -183,7 +183,12 @@ try {
         Array.isArray(topic?.questions)) {
       if (localStorage.getItem('svoya_v4_topics')) {
         const questions = topic.questions.map(old => {
-          const card = template.questions.find(q => q.points === Number(old?.points));
+          // Preserve the character attached to an older 500/600/700 slot before reordering.
+          const imageKey = value => String(value || '').split('?')[0];
+          const previousImages = [imageKey(old?.image), imageKey(old?.answerImage)].filter(Boolean);
+          const legacyPoints = ({500: 700, 600: 500, 700: 600})[Number(old?.points)] ?? Number(old?.points);
+          const card = template.questions.find(q => previousImages.includes(imageKey(q.image)) ||
+            previousImages.includes(imageKey(q.answerImage))) || template.questions.find(q => q.points === legacyPoints);
           if (!card || old.subtopics?.length || old.kind) return old;
           return { ...old, q: card.q, a: card.a, options: [...card.options], correctIdx: card.correctIdx,
             image: card.image, answerImage: card.answerImage, maskImage: '' };
@@ -460,8 +465,9 @@ try {
       changed = true;
     }
     const horse = state.topics.find(isHorsePhotoTopic);
-    const nextHorse = FULL_TOPICS_DATA.find(isHorsePhotoTopic)?.questions.find(q => q.points === 600);
-    const currentHorse = horse?.questions?.find(q => Number(q?.points) === 600);
+    const nextHorse = FULL_TOPICS_DATA.find(isHorsePhotoTopic)?.questions.find(q => /\/6\.webp(?:\?|$)/i.test(String(q.image || '')));
+    const currentHorse = horse?.questions?.find(q => String(q?.a || '').includes('Сальвадор Дали') ||
+      /\/6\.jpg(?:\?|$)/i.test(String(q?.image || '')));
     if (currentHorse && nextHorse && !currentHorse.kind && !currentHorse.subtopics?.length &&
         (String(currentHorse.a || '').includes('Сальвадор Дали') ||
          /\/6\.jpg(?:\?|$)/i.test(String(currentHorse.image || '')))) {
@@ -477,6 +483,36 @@ try {
     localStorage.setItem(key, '1');
   }
 } catch (error) { console.warn('Наука и Темная лошадка: не удалось обновить вопросы', error); }
+
+// Reorder the three photo cards by character identity, keeping their saved play flags.
+try {
+  const key = 'svoya_v4_horse_reorder_20261227_v1';
+  if (!localStorage.getItem(key) && Array.isArray(state.topics)) {
+    const topic = state.topics.find(isHorsePhotoTopic);
+    const template = FULL_TOPICS_DATA.find(isHorsePhotoTopic);
+    const slots = [500, 600, 700];
+    const imageKey = value => String(value || '').split('?')[0];
+    const candidates = topic?.questions?.filter(q => slots.includes(Number(q?.points)));
+    const desired = template?.questions?.filter(q => slots.includes(q.points));
+    if (candidates?.length === 3 && desired?.length === 3) {
+      const pairs = desired.map(next => {
+        const matches = candidates.filter(old => !old.kind && !old.subtopics?.length &&
+          (imageKey(old.image) === imageKey(next.image) || imageKey(old.answerImage) === imageKey(next.answerImage)));
+        return [next.points, matches.length === 1 ? matches[0] : null];
+      });
+      if (pairs.every(([, card]) => card) && new Set(pairs.map(([, card]) => card)).size === 3) {
+        const byPoints = new Map(pairs);
+        if (pairs.some(([points, card]) => Number(card.points) !== points)) {
+          topic.questions = topic.questions.map(card => byPoints.has(Number(card?.points))
+            ? { ...byPoints.get(Number(card.points)), points: Number(card.points) } : card);
+          if (localStorage.getItem('svoya_v4_topics')) localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics));
+        }
+      }
+    }
+    localStorage.setItem(key, '1');
+  }
+} catch (error) { console.warn('Темная лошадка: не удалось изменить порядок вопросов', error); }
+
 
 
 // Add the approved Memology category once to an existing saved game.
