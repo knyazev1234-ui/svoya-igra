@@ -58,11 +58,13 @@ function status() {
   if (!session) return;
   const online = session.ready.size > 0 || session.channels.size > 0;
   const route = directFresh(session) ? DIRECT : BACKUP;
+  const activeCall=mobile && session.calls.get(getCurrentMobileTeamIdx()+'-'+device);
+  const phase=activeCall ? ' · ICE '+activeCall.pc.iceConnectionState : '';
   const timing = session.rtt == null ? '' : ' · ' + session.rtt + ' мс туда и обратно';
   if (!online || (mobile && Date.now()-lastReply>6500)) phoneReady = false;
   lastLinkStatus = mobile && !phoneReady && lastReply ? LOST+' · Переподключение…' : !online ? (Date.now()-session.start < 8500 ? 'Соединяемся…' :
     'Сеть не отвечает. Попробуйте другую сеть или отключите VPN.') :
-    !mobile ? 'Комната готова · Автовыбор связи' : phoneReady ? route + timing + (directFresh(session) ? '' : '\n'+(session.channels.size ? 'Проверяем прямую связь…' : session.hint)) :
+    !mobile ? 'Комната готова · Автовыбор связи' : phoneReady ? route + timing + (directFresh(session) ? '' : '\n'+(session.channels.size ? 'Проверяем прямую связь…' : session.hint)+phase) :
     'Сеть доступна. Ждём ведущего. Проверьте код комнаты.';
   updateSyncStatusLabel();
   if (mobile && !phoneReady) document.getElementById('mbPressBtn').textContent =
@@ -202,10 +204,12 @@ function receive(idx,msg,channel) {
         status();
       }
     }
+    // Signaling belongs to the attempt, independently of game revisions.
+    if (!direct && echo?.device===device && echo.rtc) handleSignal(session,idx,echo.rtc);
     if (msg.rev<=revision) return;
 
     if (msg.echo?.device===device && Number.isFinite(msg.echo.sent)) {
-      if (!direct && msg.echo.rtc) handleSignal(session,idx,msg.echo.rtc);
+
       session.ack = Math.max(session.ack,msg.echo.seq || 0);
 
       const now = performance.now();
@@ -247,7 +251,7 @@ function receive(idx,msg,channel) {
   const now = Date.now();
   if (msg.type === 'hello') {
     if (prev && msg.seq<=prev.seq) {
-      if (direct && !prev.channel && msg.seq===prev.seq && prev.probeSeq!==msg.seq) {
+      if (direct && msg.seq===prev.seq && prev.probeSeq!==msg.seq) {
         // A delayed direct request must also get a chance to prove the route.
         prev.probeSeq=msg.seq;
         if (msg.directOK) {
@@ -276,7 +280,7 @@ function receive(idx,msg,channel) {
     const recent = (prev?.recent || []).slice(-4);
     if (Number.isFinite(msg.rtt)) recent.push(msg.rtt);
     const recentDirect=!direct && msg.directOK && prev?.channel && session.channels.has(prev.channel);
-    links.set(id,{idx,movies:msg.movies===true,animeDuel:msg.animeDuel===true,seen:now,seq:msg.seq||0,direct:direct || !!recentDirect,channel:recentDirect ? prev.channel : channel,recent,rtt:Number.isFinite(msg.rtt)?msg.rtt:null});
+    links.set(id,{idx,probeSeq:direct ? msg.seq : null,movies:msg.movies===true,animeDuel:msg.animeDuel===true,seen:now,seq:msg.seq||0,direct:direct || !!recentDirect,channel:recentDirect ? prev.channel : channel,recent,rtt:Number.isFinite(msg.rtt)?msg.rtt:null});
     snapshot(idx,{device:msg.device,sent:msg.sent,seq:msg.seq},!direct);
     updateSyncStatusLabel();
   } else if (prev && msg.type === 'eggVeto') {
@@ -511,6 +515,7 @@ async function beginCall(s,idx,phone,attempt,offer) {
     }
     call={pc,channel,attempt,created:Date.now(),stop,fail};
     s.calls.set(id,call);
+    if (mobile) s.hint='Собираем адреса телефона…';
     const blocked='Прямой канал не открылся. Проверьте общую сеть и VPN.';
     call.timeout=setTimeout(()=>fail(call.answered || !mobile ? blocked : call.received ? 'ПК получил запрос, но ответ не дошёл.' : 'Нет подтверждения запроса от ПК.'),17000);
     pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==='failed') fail(blocked);};
@@ -541,14 +546,9 @@ async function beginCall(s,idx,phone,attempt,offer) {
     // Gather candidates once so brokers cannot reorder candidates and SDP.
     if (pc.iceGatheringState!=='complete') await new Promise(resolve=>{
       const timer=setTimeout(resolve,5000);
-      const early=setTimeout(()=>{
-        if (current() && pc.localDescription?.sdp.includes('a=candidate:')) {
-          clearTimeout(timer);
-          resolve();
-        }
-      },1800);
+      // Allow slower interfaces to finish gathering within the same deadline.
       pc.onicegatheringstatechange=()=>{
-        if (pc.iceGatheringState==='complete') {clearTimeout(timer);clearTimeout(early);resolve();}
+        if (pc.iceGatheringState==='complete') {clearTimeout(timer);resolve();}
       };
     });
     if (!current()) return;
@@ -556,6 +556,7 @@ async function beginCall(s,idx,phone,attempt,offer) {
     if (!sdp.includes('a=candidate:')) return fail('Браузер телефона не нашёл сетевой адрес для WebRTC.','address');
     if (mobile) {
       call.signal={type:'rtc',device:phone,attempt,kind:'offer',sdp};
+      s.hint='Запрос отправлен. Ждём ПК…';
       await publish(idx,call.signal,true);
     } else signalReply(s,idx,phone,attempt,'answer',{sdp});
   } catch {
