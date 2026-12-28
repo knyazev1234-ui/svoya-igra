@@ -48,7 +48,7 @@ function triggerMobileBuzz() {
     }, 280);
   }
 
-  recordTeamPress(teamIdx, pName);
+  sendPress(pName,now);
 }
 
 const mbBtnNode = document.getElementById('mbPressBtn');
@@ -94,15 +94,17 @@ function updateMobileBuzzerUI() {
   const firstPress = buzzerState.presses[0];
   const isWrongAlready = Array.isArray(buzzerState.wrongTeams) && buzzerState.wrongTeams.includes(teamIdx);
   btnEl.disabled = !canPress();
-  btnEl.textContent = !phoneReady ? 'НЕТ СВЯЗИ' : !buzzerState.isOpen ? 'ЖДИТЕ ВОПРОСА' :
-    isWrongAlready ? 'ОТВЕТ НЕВЕРНЫЙ' : myPress ? 'ПРИНЯТО' : pending ? 'ОТПРАВЛЯЕМ…' : 'НАЖАТЬ ДЛЯ ОТВЕТА!';
+  btnEl.textContent = pending ? 'ОТПРАВЛЯЕМ…' : !phoneReady ? 'НЕТ СВЯЗИ' : !buzzerState.isOpen ? 'ЖДИТЕ ВОПРОСА' :
+    isWrongAlready ? 'ОТВЕТ НЕВЕРНЫЙ' : myPress ? 'ПРИНЯТО' : 'НАЖАТЬ ДЛЯ ОТВЕТА!';
   let message = 'Ждём открытия вопроса';
   if (buzzerState.isOpen) {
     message = 'Можно нажимать';
     if (isWrongAlready) message = 'Вы уже дали неверный ответ';
     else if (pending) message = 'Ждём подтверждения ведущего';
     else if (myPress) message = 'Вы в очереди, место ' + (buzzerState.presses.indexOf(myPress)+1);
-    if (firstPress) message = firstPress === myPress ? '🏆 ВАША ОЧЕРЕДЬ ОТВЕЧАТЬ!' :
+    if (session?.unconfirmed===buzzerState.round && !myPress && !isWrongAlready) message='Нет подтверждения. Нажмите ещё раз.';
+    if (buzzerState.collectUntil && myPress) message='Нажатие принято · сравниваем время';
+    if (firstPress && !buzzerState.collectUntil) message = firstPress === myPress ? '🏆 ВАША ОЧЕРЕДЬ ОТВЕЧАТЬ!' :
       message + '\nОтвечает ' + firstPress.teamName;
   }
   statusEl.textContent = lastLinkStatus + (phoneReady ? '\n'+message : '');
