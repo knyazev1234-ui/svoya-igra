@@ -28,7 +28,7 @@ function updateTeamSignal(i) {
   const level = Math.max(0,...phones.map(quality));
   const stats = phones.map(p=>{
     const q = quality(p);
-    return colors[q]+' '+levels[q]+' · '+(p.direct?'WebRTC':'сервер')+
+    return colors[q]+' '+levels[q]+' · '+(p.cloud?'Cloudflare':p.direct?'WebRTC':'сервер')+
       (p.rtt==null?'':' · '+p.rtt+' мс');
   }).join(' / ') || 'Нет подключённых телефонов';
   const el=document.getElementById('presence'+i);
@@ -68,13 +68,13 @@ function loadMqtt() {
 
 function status() {
   if (!session) return;
-  const online = session.ready.size > 0 || session.channels.size > 0 || (!mobile && session.peer?.open);
-  const route = Date.now()-session.directAt < 7000 ? 'WebRTC' : 'сервер';
+  const online = session.cloudReady || session.ready.size > 0 || session.channels.size > 0 || (!mobile && session.peer?.open);
+  const route = Date.now()-session.cloudAt < 6500 ? 'Cloudflare' : Date.now()-session.directAt < 7000 ? 'WebRTC' : 'сервер';
   const timing = session.rtt == null ? '' : ' · ' + session.rtt + ' мс туда и обратно';
   if (!online) phoneReady = false;
   lastLinkStatus = !online ? (Date.now()-session.start < 8500 ? 'Соединяемся…' :
     'Сеть не отвечает. Попробуйте другую сеть или отключите VPN.') :
-    !mobile ? '🟢 Комната готова · QR v3' : phoneReady ? '🟢 На связи · QR v3 · ' + route + timing :
+    !mobile ? '🟢 Комната готова · QR v3'+(session.cloudReady?' · Cloudflare':'') : phoneReady ? '🟢 На связи · QR v3 · ' + route + timing :
     'Сеть доступна. Ждём ведущего. Проверьте код комнаты.';
   updateSyncStatusLabel();
   if (mobile && !phoneReady) document.getElementById('mbPressBtn').textContent =
@@ -95,6 +95,9 @@ function stopNetwork() {
   links.clear();
   clearTimeout(old?.timer);
   clearTimeout(old?.probeTimer);
+  clearInterval(old?.cloudWatch);
+  clearTimeout(old?.cloudRetry);
+  old?.cloud?.close();
   old?.peer?.destroy();
   old?.clients.forEach(c => c.end(true));
 }
@@ -111,6 +114,18 @@ async function publish(idx, body) {
   packet.set(new Uint8Array(ciphertext),12);
   if (session !== s) return;
   if (body.type==='press' && (body!==pendingPress || Date.now()-body.started>=4500)) return;
+  if (s.cloudReady && s.cloud?.readyState===1 && s.cloud.bufferedAmount<131072) {
+    const frame=new Uint8Array(packet.length+1);
+    frame[0]=idx;
+    frame.set(packet,1);
+    try {
+      s.cloud.send(frame.buffer);
+      // First try the ordered path only when the host recently responded on it.
+      // An unconfirmed press automatically fans out on the 220 ms retry.
+      if (mobile && body.type==='press' && Date.now()-body.started<180 &&
+          Date.now()-s.cloudAt<4500) return;
+    } catch { s.cloud.close(); }
+  }
   for (const [channel,team] of s.channels) {
     if (team===idx && channel.open) {
       try { channel.send(packet.buffer); } catch { channel.close(); }
@@ -204,7 +219,7 @@ function hello() {
     sent:performance.now(),rtt:session.rtt});
 }
 
-function receive(idx,msg,direct) {
+function receive(idx,msg,direct,cloud) {
   if (mobile) {
     if (msg.type !== 'state' || msg.state?.room !== buzzerState.room) return;
     // A slower copy on WebRTC proves the channel is alive but must never rewind state.
@@ -253,7 +268,7 @@ function receive(idx,msg,direct) {
     if (prev && (msg.seq ? msg.seq<=prev.seq : now-prev.seen<1000)) return;
     const recent = (prev?.recent || []).slice(-4);
     if (Number.isFinite(msg.rtt)) recent.push(msg.rtt);
-    links.set(id,{idx,wildBid:msg.wildBid===true,movies:msg.movies===true,animeDuel:msg.animeDuel===true,seen:now,seq:msg.seq||0,direct,recent,rtt:Number.isFinite(msg.rtt)?msg.rtt:null});
+    links.set(id,{idx,wildBid:msg.wildBid===true,movies:msg.movies===true,animeDuel:msg.animeDuel===true,seen:now,seq:msg.seq||0,direct,cloud,recent,rtt:Number.isFinite(msg.rtt)?msg.rtt:null});
     snapshot(idx,{device:msg.device,sent:msg.sent});
     updateSyncStatusLabel();
   } else if (prev && msg.type === 'wildBid') {
@@ -278,13 +293,97 @@ function receive(idx,msg,direct) {
   }
 }
 
-async function decodePacket(s,topic,bytes,direct=false) {
+async function decodePacket(s,topic,bytes,direct=false,cloud=false) {
   if (session !== s || bytes.length < 29 || bytes.length > 65536) return;
   const idx = Number(topic.slice(s.base.length).split('/')[0]);
   if (!s.keys[idx] || topic !== s.base+idx+(mobile?'/down':'/up')) return;
   const data = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12),
     additionalData:encoder.encode(topic)},s.keys[idx],bytes.subarray(12));
-  if (session === s) receive(idx,JSON.parse(decoder.decode(data)),direct);
+  if (session !== s) return;
+  const msg=JSON.parse(decoder.decode(data));
+  if (cloud && mobile && msg.type==='state' && msg.rev>(s.cloudRev||0)) {
+    s.cloudRev=msg.rev;
+    s.cloudAt=Date.now();
+  }
+  // Suppress identical action copies arriving over several transports.
+  if (!mobile && !['hello','press'].includes(msg.type)) {
+    const id=idx+'-'+bytes.subarray(0,12).join('.');
+    const seen=s.actions ??= new Set();
+    if (seen.has(id)) return;
+    seen.add(id);
+    if (seen.size>512) seen.delete(seen.values().next().value);
+  }
+  receive(idx,msg,direct,cloud);
+}
+
+// One encrypted multiplexed socket per browser. Never queue stale actions offline.
+function startCloud(s, keys) {
+  async function register() {
+    const routes = {};
+    for (const [i,key] of Object.entries(keys)) {
+      const digest = await crypto.subtle.digest('SHA-256',encoder.encode('ws-v1/'+s.base+i+'/'+key));
+      routes[i] = Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+    }
+    const registration = JSON.stringify({role:mobile?'team':'host',routes});
+    let failures = 0;
+    function open() {
+      if (session!==s) return;
+      clearTimeout(s.cloudRetry);
+      const old = s.cloud;
+      s.cloud = null;
+      s.cloudReady = false;
+      s.cloudAt = 0;
+      clearInterval(s.cloudWatch);
+      old?.close();
+      function retry() {
+        if (session!==s) return;
+        s.cloudRetry=setTimeout(open,Math.min(12000,500*2**Math.min(5,failures++))+Math.random()*400);
+      }
+      let ws;
+      try { ws = new WebSocket('wss://svoya-igra-ws.knyazev1234.workers.dev/v1/'+buzzerState.room); }
+      catch { retry(); return; }
+      s.cloud=ws;
+      ws.binaryType='arraybuffer';
+      const current=()=>session===s && s.cloud===ws;
+      let heard=Date.now();
+      ws.onopen=()=>{ if (current()) ws.send(registration); };
+      ws.onmessage=({data})=>{
+        if (!current()) return;
+        heard=Date.now();
+        if (data==='pong') return;
+        if (data==='ready') {
+          failures=0;
+          s.cloudReady=true;
+          if (mobile) { hello(); retryPress(); }
+          else syncTeamsRosterToPeers();
+          status();
+          return;
+        }
+        if (!s.cloudReady || !(data instanceof ArrayBuffer)) return;
+        const frame=new Uint8Array(data);
+        const topic=s.base+frame[0]+(mobile?'/down':'/up');
+        s.queue=s.queue.then(()=>decodePacket(s,topic,frame.subarray(1),false,true)).catch(()=>{});
+      };
+      ws.onclose=()=>{
+        if (!current()) return;
+        clearInterval(s.cloudWatch);
+        s.cloud=null;
+        s.cloudReady=false;
+        s.cloudAt=0;
+        retry();
+        status();
+      };
+      ws.onerror=()=>ws.close();
+      s.cloudWatch=setInterval(()=>{
+        if (!current()) return;
+        if (Date.now()-heard>9000) return open();
+        if (s.cloudReady && ws.readyState===1) ws.send('ping');
+      },3000);
+      s.checkCloud=()=>{ if (!s.cloud || Date.now()-heard>6000) open(); };
+    }
+    open();
+  }
+  register().catch(()=>console.warn('Cloudflare недоступен, работают резервные каналы'));
 }
 
 function connectBroker(s,url) {
@@ -329,6 +428,7 @@ async function initRoomStream() {
     }
     if (s!==session) return;
     s.initialized=true;
+    startCloud(s,keys);
     startDirect(s);
     if (await mqttReady && s===session) brokers.forEach(url=>connectBroker(s,url));
   } catch {
@@ -377,6 +477,7 @@ function probeRoutes(changed=false) {
   } else syncTeamsRosterToPeers();
   status();
   if (changed) {
+    s.checkCloud?.();
     const since=Date.now();
     clearTimeout(s.probeTimer);
     s.probeTimer=setTimeout(()=>{
@@ -486,3 +587,4 @@ function startDirect(s) {
     }
   });
 }
+
