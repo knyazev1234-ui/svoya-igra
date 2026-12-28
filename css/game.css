@@ -1663,3 +1663,13 @@ body:not(.buzzer-only-mode) > :is(header, .scoreboard, .buzzer-live-bar) { flex-
 .egg-phone { overflow:auto; gap:12px; }
 .egg-pane { width:100%; min-height:0; flex:1; overflow:auto; touch-action:pan-x pan-y; }
 .egg-pane.egg-zoom img { width:max(200%,950px); max-width:none; height:auto; }
+
+.movie-stage { width:100%; }
+.movie-stage .anime-frame { grid-template-columns:minmax(0,1fr); }
+.movie-stage img.anime-portrait { width:100%; background:white; }
+.movie-phone { gap:2dvh; overflow:auto; }
+.movie-phone .anime-clock { font-size:clamp(20px,4.5dvh,34px); }
+.movie-phone .anime-actions button { min-height:clamp(60px,17dvh,145px); font-size:clamp(15px,4vw,22px); padding:10px 6px; overflow-wrap:anywhere; }
+.movie-phone .anime-actions button:disabled { opacity:.85; }
+.movie-phone .movie-picked { outline:3px solid #ffda76; }
+.movie-phone .movie-right { background:#087c64; }

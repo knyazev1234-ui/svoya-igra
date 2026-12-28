@@ -1173,7 +1173,6 @@ function changeScore(idx, delta) {
 }
 
 function getActiveAnsweringTeamIdx() {
-  if (buzzerState.collectUntil) return null;
   if (isMatchingCard(getSelectedQuestionCard())) {
     const wrong = new Set(Array.isArray(buzzerState?.wrongTeams) ? buzzerState.wrongTeams : []);
     const first = buzzerState?.presses?.find(p => state.teams[p.teamIdx] && !wrong.has(p.teamIdx));
@@ -1206,8 +1205,6 @@ function updateVerdictPanelUI() {
   const selectedCard = getSelectedQuestionCard();
   const isMatching = isMatchingCard(selectedCard);
   const isChallenge = isChallengeCard(selectedCard);
-  const reveal = document.getElementById("btnRevealQuestionAnswer");
-  if (reveal) reveal.disabled=!!buzzerState.collectUntil;
   panel.style.display = isChallenge ? 'none' : '';
   const verdictButtons = document.getElementById('mVerdictButtons');
   if (verdictButtons) verdictButtons.style.display = isMatching ? 'none' : '';
@@ -1242,11 +1239,8 @@ function updateVerdictPanelUI() {
   const activeTeam = activeIdx !== null ? state.teams[activeIdx] : null;
   const teamLabel = activeTeam ? activeTeam.name : 'Команда';
 
-  if (selectEl) selectEl.disabled=!!buzzerState.collectUntil;
   if (statusEl) {
-    if (buzzerState.collectUntil) {
-      statusEl.textContent='⏳ Сравниваем время нажатий · 2 сек · принято '+buzzerState.presses.length;
-    } else if (hasBuzzerWinner) {
+    if (hasBuzzerWinner) {
       const first = buzzerState.presses[0];
       const who = first.playerName ? `${first.teamName} (${first.playerName})` : first.teamName;
       const placeLabel = first.order > 1 ? `Отвечает (нажала #${first.order})` : 'Первой нажала';
@@ -1406,8 +1400,7 @@ function syncMatchingControls() {
   const selections = [...document.querySelectorAll('#mSpecialQuestion select[data-match-row]')];
   btn.disabled = matchingSubmissionBusy || answerShown || getActiveAnsweringTeamIdx() === null ||
     selections.length !== card.matching.rows.length || selections.some(s => s.value === '');
-  if (buzzerState.collectUntil) btn.textContent='Сравниваем время…';
-  else if (answerShown) btn.textContent = 'Ответ открыт';
+  if (answerShown) btn.textContent = 'Ответ открыт';
   else if (getActiveAnsweringTeamIdx() === null) btn.textContent = 'Все команды ответили';
   else btn.textContent = 'Дать ответ';
 }
@@ -1431,7 +1424,7 @@ function submitMatchingAnswer() {
 
 function renderChallengeQuestion(card, container) {
   if (card.miniGame === 'eggs') return renderEggDuel(card, container);
-  if (card.miniGame === 'anime') return renderAnimeQuiz(card, container);
+  if (card.miniGame === 'movies' || card.miniGame === 'anime') return renderAnimeQuiz(card, container);
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn-primary matching-check';
@@ -1762,7 +1755,6 @@ function toggleOptions() {
 }
 
 function revealAnswer() {
-  if (buzzerState.collectUntil) return;
   const card = getSelectedQuestionCard();
   if (isChallengeCard(card)) return;
   answerShown = true;

@@ -35,15 +35,7 @@ function saveBuzzerState() {
   if (currentCell) updateVerdictPanelUI();
   syncTeamsRosterToPeers();
 }
-let settleTimer;
-function finishCollection() {
-  clearTimeout(settleTimer);
-  if (!buzzerState.collectUntil) return;
-  buzzerState.collectUntil=0;
-  saveBuzzerState();
-}
 function closeBuzzing() {
-  finishCollection();
   buzzerState.isOpen = false;
   syncTeamsRosterToPeers();
 }
@@ -68,18 +60,20 @@ function applyPressEntry(rawEntry) {
   if (Array.isArray(buzzerState.wrongTeams) && buzzerState.wrongTeams.includes(idx)) return false;
   if (buzzerState.presses.some(p => p.teamIdx === idx)) return false;
 
-  const received = performance.now();
-  const nowPerf = rawEntry.tap ?? received;
-  const nowEpoch = Date.now() - (received-nowPerf);
-  if (!buzzerState.presses.length && buzzerState.isOpen) {
-    const round=buzzerState.round;
-    buzzerState.collectUntil=received+2000;
-    settleTimer=setTimeout(()=>{
-      if (round===buzzerState.round) finishCollection();
-    },2000);
+  const nowPerf = performance.now();
+  const nowEpoch = typeof rawEntry._ts === 'number' ? rawEntry._ts : Date.now();
+  const firstEntry = buzzerState.presses[0];
+  let deltaMs = 0;
+  if (firstEntry) {
+    if (typeof firstEntry._ts === 'number' && !isNaN(firstEntry._ts)) {
+      deltaMs = Math.max(1, Math.round(nowEpoch - firstEntry._ts));
+    } else if (typeof firstEntry._perf === 'number' && !isNaN(firstEntry._perf)) {
+      deltaMs = Math.max(1, Math.round(nowPerf - firstEntry._perf));
+    } else {
+      deltaMs = 1;
+    }
   }
-  // The announced team is locked even if the browser delayed the timer callback.
-  const collecting=received<buzzerState.collectUntil;
+
   buzzerState.seq += 1;
   const entry = {
     pressId,
@@ -88,22 +82,14 @@ function applyPressEntry(rawEntry) {
     teamName: team.name,
     color: team.color || '#ffd166',
     playerName: (rawEntry.playerName || '').trim(),
-    deltaMs:0,
+    deltaMs,
     timeLabel: rawEntry.timeLabel || new Date(nowEpoch).toLocaleTimeString('ru-RU', { hour12: false }),
     _perf: nowPerf,
     _ts: nowEpoch
   };
 
   buzzerState.presses.push(entry);
-  const queue=buzzerState.presses;
-  const firstOrder=buzzerState.seq-queue.length+1;
-  const fixed=collecting?0:1;
-  const sorted=queue.splice(fixed).sort((a,b)=>a._perf-b._perf || a.order-b.order);
-  queue.push(...sorted);
-  queue.forEach((p,i)=>{
-    p.order=firstOrder+i;
-    p.deltaMs=Math.max(0,Math.round(p._perf-queue[0]._perf));
-  });
+  buzzerState.presses.sort((a, b) => a.order - b.order);
   return true;
 }
 function ensureTeamSlotForIndex(idx) {
@@ -125,8 +111,6 @@ function ensureTeamSlotForIndex(idx) {
   };
 }
 function resetBuzzerRound(broadcast = true) {
-  clearTimeout(settleTimer);
-  buzzerState.collectUntil=0;
   buzzerState.seq = 0;
   buzzerState.presses = [];
   buzzerState.wrongTeams = [];
@@ -167,11 +151,6 @@ function renderBuzzerLiveBar() {
   }
 
   bar.classList.add('active');
-  if (buzzerState.collectUntil) {
-    winnerEl.textContent='⏳ Сравниваем время нажатий · 2 сек';
-    queueEl.textContent='Команд нажало — '+buzzerState.presses.length;
-    return;
-  }
   const first = buzzerState.presses[0];
   const who = first.playerName ? `${first.teamName} (${first.playerName})` : first.teamName;
   const prefixLabel = first.order > 1 ? `🎤 ОТВЕЧАЕТ (#${first.order} в очереди):` : '🏆 ПЕРВЫЙ НАЖАЛ:';
@@ -190,7 +169,7 @@ function renderBuzzerLiveBar() {
 }
 
 function highlightFirstTeamCard() {
-  const firstIdx = !buzzerState.collectUntil && buzzerState.presses.length ? buzzerState.presses[0].teamIdx : -1;
+  const firstIdx = buzzerState.presses.length ? buzzerState.presses[0].teamIdx : -1;
   const cards = document.querySelectorAll('#scoreboard .team-card');
   cards.forEach((card, i) => {
     card.classList.toggle('buzzer-first', i === firstIdx);
