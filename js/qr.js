@@ -28,7 +28,7 @@ function buildTeamBuzzerUrl(idx) {
   try {
     const url = new URL(document.getElementById('qrBaseUrlInput').value.trim() || getDefaultBaseUrl());
     if (!['https:', 'http:'].includes(url.protocol)) return '';
-    url.search = new URLSearchParams({buzzer:1, v:'net5-ws', room:buzzerState.room, team:idx});
+    url.search = new URLSearchParams({buzzer:1, v:'net6', room:buzzerState.room, team:idx});
     url.hash = teamKeys[idx];
     return url.href;
   } catch { return ''; }
@@ -93,7 +93,7 @@ function renderQrCards() {
   const frag = document.createDocumentFragment();
 
   state.teams.slice(0, MAX_TEAMS).forEach((team, idx) => {
-    const url = buildTeamBuzzerUrl(idx);
+    let url = buildTeamBuzzerUrl(idx);
     const card = document.createElement('div');
     card.className = 'qr-card';
     if (team.color) card.style.borderColor = team.color;
@@ -138,7 +138,23 @@ function renderQrCards() {
 
     const presence = document.createElement('small');
     presence.id = 'presence'+idx;
-    card.append(title, presence, qrWrap, row, openBtn);
+    const mode = document.createElement('button');
+    mode.type = 'button';
+    mode.className = 'btn-secondary';
+    mode.textContent = 'Резервный QR (HTTPS)';
+    mode.disabled = !url;
+    mode.onclick = () => {
+      const next = new URL(url);
+      const backup = !next.searchParams.has('transport');
+      if (backup) next.searchParams.set('transport','https');
+      else next.searchParams.delete('transport');
+      url = next.href;
+      urlInp.value = url;
+      mode.textContent = backup ? 'Вернуть обычный QR' : 'Резервный QR (HTTPS)';
+      title.textContent = team.name + (backup ? ' · HTTPS' : '');
+      drawQrIntoElement(qrWrap,url,512);
+    };
+    card.append(title, presence, mode, qrWrap, row, openBtn);
     frag.appendChild(card);
   });
 
