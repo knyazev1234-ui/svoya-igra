@@ -71,6 +71,27 @@ async function wait(f){for(let i=0;i<100;i++){if(f())return;await sleep(50)}thro
  await sleep(350);assert.equal(count,0);
  console.log('Direct round, no broker sends');
  const p=phones[0];
+ // Reproduce a late direct echo on an established connection after the retry cooldown.
+ p(`window.first=[...session.channels.keys()][0];
+    window.originalSend=window.first.other.send;
+    window.first.other.send=data=>setTimeout(()=>window.originalSend(data),950);
+    session.nextTry=0;
+    [...session.calls.values()][0].opened=Date.now()-20000;
+    hello()`);
+ await sleep(1150);
+ assert(p('session.directSeq>=1 && session.rtt>=900 && session.rtt<1600'));
+ assert(p('session.channels.has(window.first)'), 'one slow response destroyed the working channel');
+ assert(p('session.directAt>0 && lastLinkStatus.includes(DIRECT)'));
+ if (process.env.LONG_TEST) {
+   for (let i=0;i<18;i++) {
+     await sleep(1000);
+     assert(p('phoneReady && session.channels.has(window.first) && lastLinkStatus.includes(DIRECT)'));
+     assert(h('document.nodes.presence0.textContent.includes(DIRECT)'));
+   }
+   console.log('18s repeated late replies: original channel retained on both ends');
+ }
+ p('window.first.other.send=window.originalSend');
+ console.log('Late direct reply and earlier broker reply kept original channel');
  p('[...session.channels.keys()][0].close()');
  await wait(()=>p('lastLinkStatus.includes(BACKUP)')&&h('document.nodes.presence0.textContent.includes(BACKUP)'));
  await wait(()=>p('session.directAt>0')&&h('document.nodes.presence0.textContent.includes(DIRECT)'));

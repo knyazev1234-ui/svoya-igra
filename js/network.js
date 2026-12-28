@@ -17,6 +17,11 @@ function newRoom() {
 const DIRECT = '🟢 Напрямую';
 const BACKUP = '🟡 Интернет';
 const LOST = '🔴 Связь потеряна';
+// A retry is not proof of failure. Allow two missed checks before changing
+// the preferred route, and keep probing the same channel during failover.
+const DIRECT_GRACE=4000;
+const REBUILD_AFTER=10000;
+const directFresh=s=>!!s.directAt && Date.now()-s.directAt<DIRECT_GRACE;
 const alive = info => Date.now()-info.seen < 6500;
 function updateSyncStatusLabel() {
   if (mobile) return updateMobileBuzzerUI();
@@ -52,12 +57,12 @@ function loadMqtt() {
 function status() {
   if (!session) return;
   const online = session.ready.size > 0 || session.channels.size > 0;
-  const route = session.directAt ? DIRECT : BACKUP;
+  const route = directFresh(session) ? DIRECT : BACKUP;
   const timing = session.rtt == null ? '' : ' · ' + session.rtt + ' мс туда и обратно';
   if (!online || (mobile && Date.now()-lastReply>6500)) phoneReady = false;
   lastLinkStatus = mobile && !phoneReady && lastReply ? LOST+' · Переподключение…' : !online ? (Date.now()-session.start < 8500 ? 'Соединяемся…' :
     'Сеть не отвечает. Попробуйте другую сеть или отключите VPN.') :
-    !mobile ? 'Комната готова · Автовыбор связи' : phoneReady ? route + timing + (session.directAt ? '' : '\n'+session.hint) :
+    !mobile ? 'Комната готова · Автовыбор связи' : phoneReady ? route + timing + (directFresh(session) ? '' : '\n'+(session.channels.size ? 'Проверяем прямую связь…' : session.hint)) :
     'Сеть доступна. Ждём ведущего. Проверьте код комнаты.';
   updateSyncStatusLabel();
   if (mobile && !phoneReady) document.getElementById('mbPressBtn').textContent =
@@ -95,7 +100,7 @@ async function publish(idx, body, fallback=false) {
   // Local tabs can negotiate RTC even if external signaling is unavailable.
   // Never send game data on the tab bus.
   if (body.type==='rtc') s.signals?.postMessage({topic,packet});
-  if (mobile && body.type!=='hello' && !s.directAt && s.ready.size) fallback=true;
+  if (mobile && body.type!=='hello' && !directFresh(s) && s.ready.size) fallback=true;
   const sent = new Set();
   if (!fallback) for (const [channel,team] of s.channels) {
     if (team===idx && channel.readyState==='open') {
@@ -164,15 +169,14 @@ function hello() {
   const s = session;
   const seq = ++s.seq;
   const idx = getCurrentMobileTeamIdx();
-  const ping = {type:'hello',animeDuel:true,movies:true,device,seq,sent:performance.now(),rtt:s.rtt};
+  const ping = {type:'hello',directOK:directFresh(s),animeDuel:true,movies:true,device,seq,sent:performance.now(),rtt:s.rtt};
   const call=s.calls.get(idx+'-'+device);
   if (call?.signal && !call.answered && !call.opened) ping.rtc=call.signal;
   publish(idx,ping);
   // An open data channel can silently stop delivering after a Wi-Fi change.
   if (s.channels.size) setTimeout(()=>{
     if (session!==s || s.ack>=seq || !s.ready.size) return;
-    s.directAt=0;
-    publish(idx,{...ping,sent:performance.now()},true);
+    publish(idx,{...ping,directOK:directFresh(s),sent:performance.now()},true);
   },650);
 }
 
@@ -183,16 +187,32 @@ function receive(idx,msg,channel) {
   }
   const direct = !!channel;
   if (mobile) {
-    if (msg.type !== 'state' || msg.state?.room !== buzzerState.room || msg.rev <= revision) return;
+    if (msg.type !== 'state' || msg.state?.room !== buzzerState.room) return;
+    // A faster broker response can already have advanced the game revision.
+    // Accept fresh proof of connectivity without restoring stale game data.
+    const echo=msg.echo;
+    if (direct && session.channels.has(channel) && echo?.device===device &&
+        echo.seq>(session.directSeq||0) && echo.seq<=session.seq &&
+        Number.isFinite(echo.sent) && performance.now()-echo.sent<DIRECT_GRACE) {
+      session.directAt=Date.now();
+      session.directSeq=echo.seq;
+      session.ack=Math.max(session.ack,echo.seq);
+      if (msg.rev<=revision) {
+        session.rtt=Math.round(performance.now()-echo.sent);
+        status();
+      }
+    }
+    if (msg.rev<=revision) return;
 
     if (msg.echo?.device===device && Number.isFinite(msg.echo.sent)) {
       if (!direct && msg.echo.rtc) handleSignal(session,idx,msg.echo.rtc);
       session.ack = Math.max(session.ack,msg.echo.seq || 0);
-      session.directAt = direct ? Date.now() : 0;
+
       const now = performance.now();
-      session.rtt = Math.max(0,Math.round(now-msg.echo.sent));
+      const measured=Math.max(0,Math.round(now-msg.echo.sent));
+      if (direct || !directFresh(session)) session.rtt=measured;
       const samples = session.samples;
-      samples.push({rtt:session.rtt,offset:now-session.rtt/2-msg.hostNow,direct});
+      samples.push({rtt:measured,offset:now-measured/2-msg.hostNow,direct});
       if (samples.length>6) samples.shift();
       const fast = samples.filter(p=>p.direct===direct).sort((a,b)=>a.rtt-b.rtt).slice(0,3);
       fast.sort((a,b)=>a.offset-b.offset);
@@ -227,10 +247,24 @@ function receive(idx,msg,channel) {
   const now = Date.now();
   if (msg.type === 'hello') {
     if (prev && msg.seq<=prev.seq) {
+      if (direct && !prev.channel && msg.seq===prev.seq && prev.probeSeq!==msg.seq) {
+        // A delayed direct request must also get a chance to prove the route.
+        prev.probeSeq=msg.seq;
+        if (msg.directOK) {
+          prev.direct=true;
+          prev.channel=channel;
+          updateSyncStatusLabel();
+        }
+        snapshot(idx,{device:msg.device,sent:msg.sent,seq:msg.seq});
+      }
       if (!direct && prev.direct && msg.seq===prev.seq) {
-        // The uplink worked but the phone missed the direct reply.
-        prev.direct=false;
-        prev.channel=null;
+        if (prev.retrySeq===msg.seq) return;
+        prev.retrySeq=msg.seq;
+        // The repeated request may have raced a delayed but healthy reply.
+        if (!msg.directOK) {
+          prev.direct=false;
+          prev.channel=null;
+        }
         updateSyncStatusLabel();
         snapshot(idx,{device:msg.device,sent:msg.sent,seq:msg.seq},true);
       }
@@ -241,7 +275,8 @@ function receive(idx,msg,channel) {
     session.seenTeams.add(idx);
     const recent = (prev?.recent || []).slice(-4);
     if (Number.isFinite(msg.rtt)) recent.push(msg.rtt);
-    links.set(id,{idx,movies:msg.movies===true,animeDuel:msg.animeDuel===true,seen:now,seq:msg.seq||0,direct,channel,recent,rtt:Number.isFinite(msg.rtt)?msg.rtt:null});
+    const recentDirect=!direct && msg.directOK && prev?.channel && session.channels.has(prev.channel);
+    links.set(id,{idx,movies:msg.movies===true,animeDuel:msg.animeDuel===true,seen:now,seq:msg.seq||0,direct:direct || !!recentDirect,channel:recentDirect ? prev.channel : channel,recent,rtt:Number.isFinite(msg.rtt)?msg.rtt:null});
     snapshot(idx,{device:msg.device,sent:msg.sent,seq:msg.seq},!direct);
     updateSyncStatusLabel();
   } else if (prev && msg.type === 'eggVeto') {
@@ -354,6 +389,7 @@ document.addEventListener('visibilitychange',()=>{
   if (mobile && !document.hidden && session) {
     if (Date.now()-lastReply>6500) {
       phoneReady=false;
+      session.resumedAt=Date.now();
       session.nextTry=0;
       startDirect(session);
     }
@@ -377,7 +413,9 @@ function startDirect(s) {
   if ((!s.ready.size && (!s.signals || now-s.start<4500)) || s.nextTry>now) return;
   const idx=getCurrentMobileTeamIdx();
   const old=s.calls.get(idx+'-'+device);
-  if (old && old.channel.readyState==='open' && now-Math.max(s.directAt,old.opened)<6000) return;
+  if (old && !old.opened) return; // the negotiation has its own timeout
+  if (old && old.channel.readyState==='open' &&
+      now-Math.max(s.directAt,old.opened,s.resumedAt || 0)<REBUILD_AFTER) return;
   old?.stop();
   s.nextTry=now+15000;
   beginCall(s,idx,device,++s.seq);
@@ -481,6 +519,7 @@ async function beginCall(s,idx,phone,attempt,offer) {
       if (!current()) return;
       clearTimeout(call.timeout);
       call.opened=Date.now();
+      if (mobile) s.nextTry=0;
       s.channels.set(channel,idx);
       if (mobile) {
         s.hint='Проверяем обмен с ведущим…';
