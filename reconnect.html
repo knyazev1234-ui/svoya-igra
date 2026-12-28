@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/game.css?v=movies1">
+</head>
+<body>
+
+  <header>
+    <div class="title-block">
+      <input
+        type="text"
+        id="gameTitleInput"
+        class="game-title-input"
+        value="Своя Игра — С днем рождения меня!"
+        title="Нажмите, чтобы изменить название игры"
+        oninput="updateGameHeaderMeta()"
+      />
+      <input
+        type="text"
+        id="gameSubtitleInput"
+        class="game-subtitle-input"
+        value="Интерактивная викторина с подтемами на табло или внутри карточки • До 10 команд"
+        title="Нажмите, чтобы изменить подзаголовок игры"
+        oninput="updateGameHeaderMeta()"
+      />
+    </div>
+    <div class="controls-wrapper">
+      <div class="controls collapsed" id="headerControlsPanel">
+        <div class="team-count-control" style="background: rgba(11, 19, 43, 0.65); padding: 5px 10px; border-radius: 8px; border: 1px solid rgba(91, 192, 190, 0.25);">
+          <span>Команд:</span>
+          <div class="team-count-pills" id="teamCountPills"></div>
+        </div>
+        <button class="btn-gold" onclick="openVisualEditor()">✏️ Конструктор вопросов</button>
+        <button class="btn-success" onclick="openQrBuzzerModal()">📱 QR-кнопки команд</button>
+        <button class="btn-primary" onclick="openScoreModal()">Очки! (Ручной ввод)</button>
+        <button class="btn-secondary" onclick="exportGameFile()">💾 Скачать игру с правками</button>
+        <button class="btn-secondary" onclick="openCardManager()">🗂 Менеджер карточек</button>
+        <button class="btn-secondary" onclick="resetCardDeck()">🃏 Перетасовать колоду (<span id="deckCountBadge">0</span>)</button>
+        <button type="button" class="btn-secondary" id="btnUndoQuestionClose" onclick="undoLastQuestionClose()" title="Нет закрытой ячейки для возврата" disabled>↶ Вернуть ячейку</button>
+        <button class="btn-danger" onclick="resetGame()">Сбросить прогресс</button>
+      </div>
+      <button type="button" class="btn-secondary" id="btnFullscreen" onclick="toggleFullscreen()" title="На весь экран">
+        ⛶ На весь экран
+      </button>
+      <button type="button" class="btn-toggle-controls" id="btnToggleControls" onclick="toggleHeaderControls()" title="Показать или скрыть кнопки управления">
+        ⚙️ Меню ◀
+      </button>
+    </div>
+  </header>
+
+
+
+  <div class="buzzer-live-bar" id="buzzerLiveBar">
+    <div class="buzzer-winner-badge" id="buzzerWinnerBadge">Ожидание нажатий...</div>
+    <div class="buzzer-queue-list" id="buzzerQueueList"></div>
+    <div style="display:flex; gap:6px;">
+      <button class="btn-gold" style="padding:5px 10px; font-size:0.8rem;" onclick="resetBuzzerRound()">Сбросить нажатия</button>
+      <button class="btn-secondary" style="padding:5px 10px; font-size:0.8rem;" onclick="openQrBuzzerModal()">QR / Тест</button>
+    </div>
+  </div>
+
+  <section class="scoreboard" id="scoreboard"></section>
+
+  <main class="board-wrapper">
+    <table class="board-table" id="boardTable"></table>
+  </main>
+
+  <div class="modal-backdrop" id="questionModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <strong id="mTopic" style="font-size: 1.18rem; color: var(--accent-cyan);">Тема</strong>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn-secondary" style="padding:4px 10px; font-size:0.8rem;" onclick="editCurrentQuestionFromModal()">✏️ Изменить этот вопрос</button>
+          <span class="modal-badge" id="mPoints">100 очков</span>
+        </div>
+      </div>
+
+      <div class="subtopic-prompt-banner" id="mSubtopicGate" style="display:none;">
+        <h3>Выберите подтему, чтобы открыть вопрос:</h3>
+        <div class="sub-subjects" id="mGateButtons" style="background:transparent; border:none; padding:0;"></div>
+      </div>
+
+      <div class="sub-subjects" id="mSubSubjects" style="display:none;"></div>
+
+      <div id="mQuestionBody" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="question-text" id="mQuestion">Текст вопроса</div>
+
+        <div class="media-container" id="mMedia" style="display:none;"></div>
+
+        <div class="options-grid" id="mOptions" style="display:none;"></div>
+        <div id="mSpecialQuestion" class="special-question" style="display:none;"></div>
+
+        <div class="feedback-banner" id="mFeedback"></div>
+
+        <div class="verdict-panel" id="mVerdictPanel">
+          <div class="verdict-header">
+            <div id="mFirstTeamStatus" style="font-weight:700; color:var(--accent-gold);">
+              ⏳ Ожидание нажатия кнопки командой...
+            </div>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <label for="mVerdictTeamSelect" style="font-size:0.8rem; color:var(--text-muted);">Отвечает:</label>
+              <select id="mVerdictTeamSelect" class="form-control" style="padding:4px 8px; font-size:0.85rem; width:auto;" onchange="onManualVerdictTeamChange(this.value)"></select>
+            </div>
+          </div>
+          <div class="verdict-buttons" id="mVerdictButtons">
+            <button type="button" class="btn-verdict-ok" id="btnVerdictCorrect" onclick="judgeCurrentTeamAnswer(true)">
+              ✅ Верно (+100)
+            </button>
+            <button type="button" class="btn-verdict-bad" id="btnVerdictWrong" onclick="judgeCurrentTeamAnswer(false)">
+              ❌ Неверно (-100)
+            </button>
+          </div>
+        </div>
+
+        <div class="answer-box" id="mAnswer" style="display:none;"></div>
+      </div>
+
+      <div class="award-panel" id="mAwardPanel" style="display:none;">
+        <div style="font-size: 0.88rem; color: var(--text-muted); text-align: center;">
+          Начислить или списать номинал (<span id="mAwardVal">100</span>):
+        </div>
+        <div class="award-buttons" id="mAwardButtons"></div>
+      </div>
+
+      <div class="modal-footer">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;" id="mQuestionActionBtns">
+          <button class="btn-secondary" id="btnShowOptions" onclick="toggleOptions()">Варианты (½ очков)</button>
+          <button class="btn-primary" id="btnRevealQuestionAnswer" onclick="revealAnswer()">Ответ</button>
+          <button class="btn-gold" onclick="toggleAwardPanel()">Очки!</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-left:auto;">
+          <button class="btn-danger" onclick="closeQuestionModal(true)">Закрыть</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="scoreModal">
+    <div class="modal-box" style="max-width: 520px;">
+      <div class="modal-header">
+        <strong style="font-size: 1.18rem; color: var(--accent-gold);">Счет команд</strong>
+        <button class="btn-secondary" onclick="closeModal('scoreModal')">✕</button>
+      </div>
+      <div id="manualScoreInputs" style="display:flex; flex-direction:column; gap:12px;"></div>
+      <div class="modal-footer" style="justify-content:flex-end;">
+        <button class="btn-primary" onclick="applyManualScores()">Применить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="visualEditorModal">
+    <div class="modal-box" style="max-width: 980px;">
+      <div class="modal-header">
+        <strong style="font-size: 1.2rem; color: var(--accent-gold);">✏️ Визуальный конструктор тем, подтем и вопросов</strong>
+        <button class="btn-secondary" onclick="closeModal('visualEditorModal')">✕</button>
+      </div>
+
+      <div class="editor-layout">
+        <div class="editor-sidebar">
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:4px;">Выберите тему:</div>
+          <div id="edTopicsList" style="display:flex; flex-direction:column; gap:6px;"></div>
+          <button class="btn-success" style="margin-top:8px;" onclick="addNewTopic()">+ Добавить новую тему</button>
+          <hr style="border-color: rgba(255,255,255,0.1); margin: 8px 0;" />
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.88rem;cursor:pointer;">
+            <input id="edChallengesEnabled" type="checkbox" onchange="setChallengesEnabled(this.checked)" /> Включить вызовы
+          </label>
+          <button type="button" class="btn-secondary" onclick="openChallengeManager()">⚡ Настройки вызовов</button>
+          <span id="edChallengesStatus" style="font-size:0.78rem;color:var(--text-muted);"></span>
+          <hr style="border-color: rgba(255,255,255,0.1); margin: 8px 0;" />
+          <button class="btn-secondary" onclick="exportJsonBackup()">Экспорт базы в JSON</button>
+          <label class="btn-secondary" style="text-align:center; cursor:pointer; display:block; padding:8px; border-radius:8px; font-size:0.85rem; font-weight:600;">
+            Импорт базы из JSON
+            <input type="file" accept=".json" style="display:none;" onchange="importJsonBackup(event)" />
+          </label>
+          <button class="btn-danger" onclick="restoreDefaultQuestions()">Сбросить к вопросам Excel</button>
+        </div>
+
+        <div class="editor-main">
+          <div style="display:grid; grid-template-columns: 1fr 1fr auto; gap:8px; align-items:end;">
+            <div class="form-group">
+              <label>Название темы:</label>
+              <input type="text" class="form-control" id="edTopicTitle" oninput="updateTopicMeta()" />
+            </div>
+            <div class="form-group">
+              <label>Подзаголовок темы:</label>
+              <input type="text" class="form-control" id="edTopicSub" oninput="updateTopicMeta()" />
+            </div>
+            <button class="btn-danger" id="btnDeleteTopic" onclick="deleteCurrentTopic()" title="Удалить тему">🗑</button>
+          </div>
+
+          <div class="form-group">
+            <label>Выберите номинал вопроса:</label>
+            <div class="ed-points-bar" id="edPointsBar"></div>
+          </div>
+
+          <div class="subtopics-editor-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <span style="font-size:0.84rem; color:var(--accent-gold); font-weight:700;">
+                Подтемы (ветки) внутри этого вопроса:
+              </span>
+              <div style="display:flex; gap:6px;">
+                <button class="btn-success" style="padding:4px 10px; font-size:0.78rem;" onclick="addSubtopicToQuestion()">+ Добавить подтему</button>
+                <button class="btn-danger" id="btnRemoveSubtopic" style="padding:4px 10px; font-size:0.78rem; display:none;" onclick="removeCurrentSubtopic()">Удалить подтему</button>
+              </div>
+            </div>
+
+            <div class="form-group" id="edSubtopicDisplayWrap" style="display:none;">
+              <label>Где показывать кнопки выбора подтем:</label>
+              <select class="form-control" id="edSubtopicDisplay" onchange="updateSubtopicDisplayMode()" style="padding:6px 10px; font-size:0.86rem;">
+                <option value="modal">Внутри окна вопроса (сначала выбор подтемы, потом сам вопрос)</option>
+                <option value="board">Прямо на главном экране в ячейке таблицы</option>
+              </select>
+            </div>
+
+            <div class="subtopics-tabs" id="edSubtopicsTabs"></div>
+            <div class="form-group" id="edSubtopicNameWrap" style="display:none; margin-top:4px;">
+              <label>Название выбранной подтемы (кнопка выбора, напр. «Физика» или «Парням»):</label>
+              <input type="text" class="form-control" id="edSubtopicName" oninput="updateSubtopicName()" />
+            </div>
+            <div class="form-group" id="edSubtopicPointsWrap" style="display:none; margin-top:4px;">
+              <label>Стоимость вопроса в этой подтеме (очков):</label>
+              <input type="number" class="form-control" id="edSubtopicPoints" min="0" step="1" oninput="updateSubtopicPoints()" />
+              <span style="font-size:0.76rem;color:var(--text-muted);">Если не менять, используется номинал основной карточки.</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label id="lblQuestionText">Текст вопроса:</label>
+            <textarea class="form-control" id="edQuestionText" rows="3" oninput="saveCurrentCardEdits()"></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="edQuestionKind">Формат вопроса:</label>
+            <select class="form-control" id="edQuestionKind" onchange="changeEditorQuestionKind(this.value)">
+              <option value="standard">Обычный вопрос</option>
+              <option value="matching">Сопоставление (4 пары)</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="edOptionsWrap">
+            <label id="edOptionsLabel">Варианты ответа (отметьте кружком правильный вариант):</label>
+            <div id="edOptionsList" style="display:flex; flex-direction:column; gap:6px;"></div>
+            <div id="edOptionActions" style="display:flex; gap:8px; margin-top:4px;">
+              <button class="btn-secondary" style="padding:5px 10px; font-size:0.8rem;" onclick="addOptionField()">+ Добавить вариант</button>
+              <button class="btn-secondary" style="padding:5px 10px; font-size:0.8rem;" onclick="clearAllOptions()">Убрать все варианты</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label id="edAnswerLabel">Пояснение / Правильный ответ (показывается по кнопке «Ответ»):</label>
+            <input type="text" class="form-control" id="edAnswerText" oninput="saveCurrentCardEdits()" />
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+            <div class="form-group">
+              <label>Картинка (файл или ссылка):</label>
+              <div class="media-upload-row">
+                <input type="text" class="form-control" id="edImageUrl" placeholder="URL или загрузите файл..." oninput="saveCurrentCardEdits()" />
+                <label class="btn-primary" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; cursor:pointer; white-space:nowrap;">
+                  📁 Выбрать фото
+                  <input type="file" accept="image/*" style="display:none;" onchange="handleMediaUpload(event, 'image')" />
+                </label>
+                <button type="button" class="btn-gold" id="btnOpenMaskPainter" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; white-space:nowrap;" onclick="openMaskPainter()">
+                  🎭 Маска лица
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Фото при показе ответа:</label>
+              <div class="media-upload-row">
+                <input type="text" class="form-control" id="edAnswerImageUrl" placeholder="URL или загрузите фото ответа..." oninput="saveCurrentCardEdits()" />
+                <label class="btn-primary" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; cursor:pointer; white-space:nowrap;">
+                  📁 Фото ответа
+                  <input type="file" accept="image/*" style="display:none;" onchange="handleMediaUpload(event, 'answerImage')" />
+                </label>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Аудио (MP3/WAV или ссылка):</label>
+              <div class="media-upload-row">
+                <input type="text" class="form-control" id="edAudioUrl" placeholder="URL или загрузите MP3..." oninput="saveCurrentCardEdits()" />
+                <label class="btn-primary" style="padding:7px 10px; border-radius:8px; font-size:0.8rem; cursor:pointer; white-space:nowrap;">
+                  🎵 Выбрать аудио
+                  <input type="file" accept="audio/*" style="display:none;" onchange="handleMediaUpload(event, 'audio')" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Видео к вопросу (MP4/WebM или ссылка):</label>
+            <div class="media-upload-row">
+              <input type="text" class="form-control" id="edVideoUrl" placeholder="URL видео из медиатеки..." oninput="saveCurrentCardEdits()" />
+              <button type="button" class="btn-primary" onclick="openMediaLibrary('video')">🎬 Выбрать видео</button>
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+            <span id="edSaveStatus" style="font-size:0.82rem; color:#06d6a0;">✓ Все изменения сохраняются автоматически</span>
+            <button class="btn-gold" onclick="closeModal('visualEditorModal')">Готово — вернуться к игре</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="challengeManagerModal" role="dialog" aria-modal="true" aria-labelledby="chManagerTitle">
+    <div class="modal-box" style="max-width:920px;">
+      <div class="modal-header">
+        <strong id="chManagerTitle" style="font-size:1.2rem;color:var(--accent-gold);">⚡ Настройки вызовов</strong>
+        <button type="button" class="btn-secondary" onclick="closeChallengeManager()">✕</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+        <input id="challengesEnabled" type="checkbox" onchange="setChallengesEnabled(this.checked)" /> Включить вызовы в игре
+      </label>
+      <div class="challenge-manager-toolbar">
+        <div class="form-group" style="flex:1;min-width:180px;">
+          <label for="chChallengeSelect">Выберите вызов для редактирования:</label>
+          <select id="chChallengeSelect" class="form-control" onchange="selectChallenge(this.value)"></select>
+        </div>
+        <button type="button" class="btn-success" onclick="addChallenge()">+ Добавить вызов</button>
+        <button type="button" id="btnDeleteChallenge" class="btn-danger" onclick="deleteChallenge()">Удалить</button>
+      </div>
+      <div id="chEmpty" style="color:var(--text-muted);">Добавьте вызов, чтобы настроить задание и ячейки.</div>
+      <div id="chEditorFields" class="challenge-manager-fields">
+        <div class="challenge-manager-grid">
+          <div class="challenge-manager-fields">
+            <div class="form-group">
+              <label for="chIntroText">Текст до принятия вызова:</label>
+              <textarea id="chIntroText" class="form-control" rows="2" oninput="saveChallengeEdits()"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="chTaskText">Задание после «Вызов принят!»:</label>
+              <textarea id="chTaskText" class="form-control" rows="5" oninput="saveChallengeEdits()"></textarea>
+            </div>
+            <div class="form-group">
+              <label for="chImageUrl">Картинка (ссылка, необязательно):</label>
+              <input id="chImageUrl" class="form-control" type="text" oninput="saveChallengeEdits()" />
+            </div>
+            <div class="form-group">
+              <label for="chAudioUrl">Аудио (ссылка, необязательно):</label>
+              <input id="chAudioUrl" class="form-control" type="text" oninput="saveChallengeEdits()" />
+            </div>
+            <div class="form-group">
+              <label for="chVideoUrl">Видео (ссылка, необязательно):</label>
+              <input id="chVideoUrl" class="form-control" type="text" oninput="saveChallengeEdits()" />
+            </div>
+          </div>
+          <div class="challenge-manager-fields">
+            <div class="form-group">
+              <label for="chTopicSelect">Вместо каких вопросов показывать вызов:</label>
+              <select id="chTopicSelect" class="form-control" onchange="selectChallengeTopic(this.value)"></select>
+            </div>
+            <div id="chTargets" class="challenge-target-list"></div>
+            <span id="chAssignmentCount" style="font-size:0.82rem;color:var(--accent-cyan);"></span>
+            <span style="font-size:0.78rem;color:var(--text-muted);">Один вызов на ячейку. При отключении вызовов откроются обычные вопросы.</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;align-items:center;">
+        <span style="font-size:0.82rem;color:#06d6a0;">✓ Изменения сохраняются автоматически</span>
+        <button type="button" class="btn-gold" onclick="closeChallengeManager()">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop mask-painter-modal" id="maskPainterModal">
+    <div class="modal-box" style="max-width: 780px;">
+      <div class="modal-header">
+        <strong style="font-size: 1.15rem; color: var(--accent-gold);">🎭 Закраска лица белым (маска для «Тёмной лошадки»)</strong>
+        <button class="btn-secondary" onclick="closeMaskPainter(false)">✕</button>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background: rgba(11,19,43,0.65); padding:10px 12px; border-radius:10px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <label for="maskBrushSize" style="font-size:0.85rem; color:var(--accent-cyan); font-weight:700;">Размер кисти:</label>
+          <input type="range" id="maskBrushSize" min="8" max="90" value="32" oninput="document.getElementById('maskBrushVal').textContent = this.value + 'px'" />
+          <span id="maskBrushVal" style="font-size:0.82rem; color:var(--accent-gold); font-weight:700;">32px</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" id="btnMaskEraser" onclick="toggleMaskEraser()">🧽 Ластик</button>
+          <button type="button" class="btn-danger" onclick="clearMaskCanvas()">Очистить маску</button>
+        </div>
+      </div>
+      <div class="mask-canvas-wrap" id="maskCanvasWrap">
+        <img id="maskBgPhoto" class="mask-bg-photo" alt="Фон для маски" />
+        <canvas id="maskPainterCanvas"></canvas>
+      </div>
+      <div style="font-size:0.82rem; color:var(--text-muted); text-align:center;">
+        Закрасьте белым лицо персонажа. На экране вопроса оно будет скрыто белой маской и плавно откроется при верном ответе или по кнопке «Ответ».
+      </div>
+      <div class="modal-footer" style="justify-content:flex-end;">
+        <button type="button" class="btn-secondary" onclick="closeMaskPainter(false)">Отмена</button>
+        <button type="button" class="btn-gold" onclick="closeMaskPainter(true)">Сохранить маску</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="cardManagerModal">
+    <div class="modal-box card-manager-modal">
+      <div class="modal-header">
+        <strong style="font-size:1.15rem;color:var(--accent-gold);">🗂 Менеджер карточек</strong>
+        <button class="btn-secondary" onclick="closeCardManager()">✕</button>
+      </div>
+      <p class="card-manager-help">Отметьте карточки, которые могут выпадать командам. Изменения применяются к колоде сразу после сохранения.</p>
+      <div id="cardManagerList" class="card-manager-list"></div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="setAllCardTypes(true)">Выбрать все</button>
+        <button class="btn-secondary" onclick="setAllCardTypes(false)">Снять все</button>
+        <button class="btn-gold" onclick="applyCardManager()">Сохранить набор</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="teamInventoryModal">
+    <div class="modal-box team-inventory-modal">
+      <div class="modal-header">
+        <strong id="teamInventoryTitle" style="font-size:1.15rem;color:var(--accent-gold);">🎴 Карточки команды</strong>
+        <button class="btn-secondary" onclick="closeTeamInventory()">✕</button>
+      </div>
+      <div id="teamInventoryContent" class="team-inventory-content"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="immunityModal" role="dialog" aria-modal="true" aria-labelledby="immunityTitle">
+    <div class="modal-box" style="max-width:480px; text-align:center;">
+      <div style="font-size:2.5rem; margin-bottom:10px;">🛡️</div>
+      <div class="modal-header" style="justify-content:center; border:0; padding-bottom:8px;">
+        <h2 id="immunityTitle">Карточка иммунитета</h2>
+      </div>
+      <p id="immunityMessage" style="line-height:1.55; margin:12px 0 22px;">Хотите использовать карточку иммунитета?</p>
+      <div class="modal-footer" style="justify-content:center; gap:12px;">
+        <button type="button" class="btn-secondary" onclick="resolveImmunityDecision(false)">Нет, принять штраф</button>
+        <button type="button" class="btn-primary" onclick="resolveImmunityDecision(true)">🛡️ Да, защититься</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="cardModal">
+    <div class="modal-box card-modal-box">
+      <div class="modal-header">
+        <strong id="cmHeader" style="font-size: 1.15rem; color: var(--accent-cyan);">🃏 Карточка команды</strong>
+        <button class="btn-secondary" onclick="closeCardModal()">✕</button>
+      </div>
+      <div class="card-preview">
+        <div class="card-preview-tag" id="cmTag">Мгновенная</div>
+        <div class="card-preview-title" id="cmTitle">Название карточки</div>
+        <div class="card-preview-desc" id="cmDesc">Описание эффекта</div>
+      </div>
+      <div class="card-action-area" id="cmActionArea"></div>
+      <div class="modal-footer" id="cmFooter" style="justify-content: flex-end;">
+        <button class="btn-primary" onclick="closeCardModal()">Готово</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="qrBuzzerModal">
+    <div class="modal-box" style="max-width: 980px;">
+      <div class="modal-header">
+        <strong style="font-size: 1.2rem; color: var(--accent-gold);">📱 QR-кнопки команд (до 10 команд, мгновенный канал)</strong>
+        <button class="btn-secondary" onclick="closeModal('qrBuzzerModal')">✕</button>
+      </div>
+
+      <div style="background: rgba(11, 19, 43, 0.7); border: 1px solid rgba(91, 192, 190, 0.3); border-radius: 12px; padding: 12px; display:flex; flex-direction:column; gap:10px;">
+        <div class="form-group">
+          <label>Базовый адрес для телефонов (URL на GitHub Pages / локальный сервер):</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" class="form-control" id="qrBaseUrlInput" style="flex:1; min-width:240px;"
+                   placeholder="https://example.github.io/quiz/"
+                   oninput="onQrBaseUrlChange(this.value)" />
+            <button class="btn-primary" onclick="autoFillBaseUrl()">Авто-URL</button>
+          </div>
+          <span style="font-size:0.78rem; color:var(--text-muted);">
+Покажите каждой команде её QR-код. Дождитесь подключения телефонов.
+          </span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+          <div style="font-size:0.88rem;">
+            Код комнаты: <strong id="qrRoomCodeLabel" style="color:var(--accent-gold);">------</strong>
+            <span id="qrSyncStatus" style="color:var(--accent-cyan); margin-left:8px;">• Канал комнаты готов</span>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-primary" style="padding:6px 10px; font-size:0.8rem;" onclick="simulateRandomBuzz()">⚡ Симулировать нажатие</button>
+            <button class="btn-gold" style="padding:6px 10px; font-size:0.8rem;" onclick="resetBuzzerRound()">🔓 Сбросить нажатия</button>
+            <button class="btn-secondary" style="padding:6px 10px; font-size:0.8rem;" onclick="regenerateRoomCode()">🔄 Новый код комнаты</button>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;" id="qrQuickTestButtons"></div>
+      </div>
+
+      <div class="qr-grid" id="qrTeamsGrid"></div>
+    </div>
+  </div>
+
+  <div class="floating-reactions-layer" id="floatingReactionsLayer"></div>
+
+  <div class="mobile-buzzer-screen" id="mobileBuzzerScreen">
+    <div class="buzzer-top-card" id="mbTeamCard">
+      <div style="font-size:0.85rem; opacity:0.85;">КОМАНДА • КОМНАТА <span id="mbRoomCode"></span></div>
+      <div id="mbTeamName" style="font-size:1.6rem; font-weight:900; margin-top:4px;">Команда</div>
+      <div style="margin-top:10px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <input type="text" id="mbPlayerName" maxlength="40" class="form-control" style="max-width:260px; text-align:center;"
+               placeholder="Ваше имя (необязательно)" oninput="saveBuzzerPlayerName(this.value)" />
+      </div>
+    </div>
+
+    <button type="button" class="buzzer-big-btn" id="mbPressBtn" disabled>
+      НАЖАТЬ ДЛЯ ОТВЕТА!
+    </button>
+
+    <div class="buzzer-reactions-row" id="mbReactionsRow">
+      <button type="button" class="buzzer-emoji-btn" data-emoji="💩" aria-label="Какашка">💩</button>
+      <button type="button" class="buzzer-emoji-btn" data-emoji="😂" aria-label="Смех">😂</button>
+      <button type="button" class="buzzer-emoji-btn" data-emoji="🔥" aria-label="Огонь">🔥</button>
+      <button type="button" class="buzzer-emoji-btn" data-emoji="❄️" aria-label="Снежинка">❄️</button>
+    </div>
+    <button type="button" class="btn-secondary" id="mbViewCardsBtn" onclick="openMobileTeamCards()" style="width:100%; max-width:420px; margin:10px auto; padding:12px; font-size:1rem;">
+      🎴 Посмотреть карточки команды
+    </button>
+    <div id="mbCardsModal" role="dialog" aria-modal="true" aria-labelledby="mbCardsTitle" style="display:none; position:fixed; inset:0; z-index:3000; background:rgba(5,10,25,.88); padding:20px; align-items:center; justify-content:center;">
+      <div style="width:min(100%,520px); max-height:80vh; overflow:auto; background:#17213b; color:#fff; border:1px solid rgba(255,255,255,.2); border-radius:18px; padding:18px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+          <strong id="mbCardsTitle">Карточки команды</strong>
+          <button type="button" class="btn-secondary" onclick="closeMobileTeamCards()">✕</button>
+        </div>
+        <div id="mbCardsContent" style="margin-top:12px;"></div>
+        <button type="button" class="btn-primary" onclick="closeMobileTeamCards()" style="width:100%; margin-top:12px;">Закрыть</button>
+      </div>
+    </div>
+
+    <div class="buzzer-status-box" id="mbStatusBox" role="status">
+Подключение…
+    </div>
+  </div>
+  <script src="vendor/qr.min.js"></script>
+  <script src="vendor/peer.min.js"></script>
+  <script src="js/mqtt.min.js"></script>
+  <script src="js/data.js?v=teams10"></script>
+  <script src="js/challenges.js?v=movies1"></script>
+  <script src="js/emoji-movies.js?v=1"></script>
+  <script src="js/anime-quiz.js?v=icons2"></script>
+  <script src="js/eggs.js?v=1"></script>
+  <script src="js/game.js?v=teams10"></script>
+  <div class="modal-backdrop" id="mediaLibraryModal" style="z-index:1800;">
+    <div class="modal-box media-library-modal">
+      <div class="modal-header">
+        <strong style="font-size:1.15rem;color:var(--accent-gold);">🗂 Медиатека v25</strong>
+        <button class="btn-secondary" onclick="closeMediaLibrary()">✕</button>
+      </div>
+      <div class="media-library-toolbar">
+        <div class="media-library-tabs">
+          <button class="btn-secondary" data-media-kind="image" onclick="loadMediaLibrary('image')">🖼 Изображения</button>
+          <button class="btn-secondary" data-media-kind="audio" onclick="loadMediaLibrary('audio')">🎵 Аудио</button>
+          <button class="btn-secondary" data-media-kind="video" onclick="loadMediaLibrary('video')">🎬 Видео</button>
+        </div>
+        <input id="mediaLibrarySearch" class="form-control" type="search" placeholder="Поиск по имени файла…" oninput="filterMediaLibrary(this.value)" />
+      </div>
+      <div id="mediaLibraryStatus" class="media-library-status">Загрузка списка файлов…</div>
+      <div id="mediaLibraryGrid" class="media-library-grid"></div>
+      <div class="media-library-footer">
+        <span>Файлы берутся из папок media/images, media/audio и media/video репозитория GitHub.</span>
+        <a href="https://github.com/knyazev1234-ui/svoya-igra/tree/main/media" target="_blank" rel="noopener">Открыть папку media в GitHub ↗</a>
+      </div>
+    </div>
+  </div>
+  <script src="js/editor.js?v=challenge-manager-1"></script>
+  <script src="js/media-library.js?v=horse-pairs-2"></script>
+  <script src="js/buzzer.js?v=teams10"></script>
+  <script src="js/qr.js?v=teams10"></script>
+  <script src="js/mobile.js?v=teams10"></script>
+  <script src="js/cards.js?v=score-cards-20261227-1"></script>
+  <script src="js/reactions.js?v=3c"></script>
+  <script src="js/network-reconnect.js?v=1"></script>
+  <script src="js/start.js"></script>
+</body>
+</html>
+
+
+
