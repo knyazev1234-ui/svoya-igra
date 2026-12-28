@@ -28,7 +28,7 @@ function buildTeamBuzzerUrl(idx) {
   try {
     const url = new URL(document.getElementById('qrBaseUrlInput').value.trim() || getDefaultBaseUrl());
     if (!['https:', 'http:'].includes(url.protocol)) return '';
-    url.search = new URLSearchParams({buzzer:1, room:buzzerState.room, team:idx});
+    url.search = new URLSearchParams({buzzer:1, v:'net4', room:buzzerState.room, team:idx});
     url.hash = teamKeys[idx];
     return url.href;
   } catch { return ''; }

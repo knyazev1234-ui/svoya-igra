@@ -1693,3 +1693,9 @@ body:not(.buzzer-only-mode) > :is(header, .scoreboard, .buzzer-live-bar) { flex-
 .wild-form button { padding:15px; font-size:1.1rem; }
 .wild-form input:disabled { opacity:1; color:var(--accent-gold); }
 .wild-form div:last-child { color:#c8d6ea; font-size:.94rem; }
+
+.team-signal { position:absolute; top:12px; left:8px; width:12px; height:12px; border-radius:50%; background:#9ca7b7; border:2px solid #14213d; box-shadow:0 0 0 1px #ffffff90; cursor:help; }
+.team-signal[data-level="1"] { background:#ff4343; }
+.team-signal[data-level="2"] { background:#ffd341; }
+.team-signal[data-level="3"] { background:#36ee89; }
+.team-card .team-name { width:calc(100% - 24px); }

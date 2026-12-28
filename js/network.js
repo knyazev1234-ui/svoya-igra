@@ -14,17 +14,38 @@ function newRoom() {
   teamKeys = Array.from({length:MAX_TEAMS}, randomKey);
 }
 
+function updateTeamSignal(i) {
+  const phones = [...links.values()].filter(p=>p.idx===i);
+  const levels = ['Нет связи','Слабая связь','Есть задержка','Хорошая связь'];
+  const colors = ['⚪','🔴','🟡','🟢'];
+  const now = Date.now();
+  function quality(p) {
+    const age = now-p.seen;
+    if (age>9500) return 0;
+    if (age>5000 || p.rtt>600) return 1;
+    return p.rtt==null || p.rtt>200 || age>3500 ? 2 : 3;
+  }
+  const level = Math.max(0,...phones.map(quality));
+  const stats = phones.map(p=>{
+    const q = quality(p);
+    return colors[q]+' '+levels[q]+' · '+(p.direct?'WebRTC':'сервер')+
+      (p.rtt==null?'':' · '+p.rtt+' мс');
+  }).join(' / ') || 'Нет подключённых телефонов';
+  const el=document.getElementById('presence'+i);
+  if (el) el.textContent=stats;
+  const dot=document.getElementById('signal'+i);
+  if (dot) {
+    dot.dataset.level=String(level);
+    dot.title=stats;
+    dot.setAttribute('aria-label',stats);
+  }
+}
+
 function updateSyncStatusLabel() {
   if (mobile) return updateMobileBuzzerUI();
-  document.getElementById('qrSyncStatus').textContent = lastLinkStatus + ' · Телефонов: ' + links.size;
-  state.teams.forEach((team,i) => {
-    const el = document.getElementById('presence'+i);
-    if (!el) return;
-    const count = [...links.values()].filter(info => info.idx === i).length;
-    const stats = [...links.values()].filter(info=>info.idx===i).map(info=>
-      (info.direct ? 'WebRTC' : 'сервер') + (info.rtt == null ? '' : ' · ' + info.rtt + ' мс'));
-    el.textContent = count ? '🟢 '+count+' на связи · '+stats.join(', ') : 'Ждём подключения';
-  });
+  const live = [...links.values()].filter(p=>Date.now()-p.seen<=9500).length;
+  document.getElementById('qrSyncStatus').textContent = lastLinkStatus + ' · Телефонов: ' + live;
+  state.teams.forEach((team,i)=>updateTeamSignal(i));
 }
 
 // Два независимых канала. Код комнаты виден брокеру, ключ команды остаётся в QR.
@@ -69,9 +90,11 @@ function stopNetwork() {
   const old = session;
   session = null;
   phoneReady = pending = false;
-  pendingPress = null;
+  clearPendingPress();
+  lastReply = 0;
   links.clear();
   clearTimeout(old?.timer);
+  clearTimeout(old?.probeTimer);
   old?.peer?.destroy();
   old?.clients.forEach(c => c.end(true));
 }
@@ -87,12 +110,15 @@ async function publish(idx, body) {
   packet.set(iv);
   packet.set(new Uint8Array(ciphertext),12);
   if (session !== s) return;
+  if (body.type==='press' && (body!==pendingPress || Date.now()-body.started>=4500)) return;
   for (const [channel,team] of s.channels) {
     if (team===idx && channel.open) {
       try { channel.send(packet.buffer); } catch { channel.close(); }
     }
   }
-  for (const c of s.ready) if (c.connected) c.publish(topic,packet);
+  for (const c of s.ready) if (c.connected) {
+    try { c.publish(topic,packet); } catch (e) { console.warn('QR',e.message); }
+  }
 }
 
 // Монотонные часы ведущего. Телефоны оценивают смещение по короткому обмену с ним.
@@ -128,16 +154,46 @@ function canPress() {
   return phoneReady && !waitingForStart() && !pending && buzzerState.isOpen && !buzzerState.wrongTeams.includes(i)
     && !buzzerState.presses.some(p=>p.teamIdx===i);
 }
+let pressTimer, lastAttempt;
+function clearPendingPress() {
+  clearTimeout(pressTimer);
+  pendingPress=null;
+  pending=false;
+}
+function retryPress() {
+  const request=pendingPress;
+  if (!request) return;
+  const idx=getCurrentMobileTeamIdx();
+  const age=Date.now()-request.started;
+  if (age<0 || age>=4500 || request.round!==buzzerState.round || !buzzerState.isOpen ||
+      buzzerState.presses.some(p=>p.teamIdx===idx) || buzzerState.wrongTeams.includes(idx)) {
+    clearPendingPress();
+    updateMobileBuzzerUI();
+    return;
+  }
+  if (age>=1200 && session?.initialized && (!phoneReady || Date.now()-lastReply>2300)) {
+    recoverRoutes(session);
+  }
+  if (phoneReady && Date.now()-lastAttempt>=90) {
+    lastAttempt=Date.now();
+    publish(idx,request);
+  }
+}
 function sendPress(name) {
   if (!canPress()) return;
   pending = true;
   pendingPress = {type:'press',device,round:buzzerState.round,name,started:Date.now()};
   const request = pendingPress;
-  const transmit = () => {
-    if (pendingPress===request && phoneReady) publish(getCurrentMobileTeamIdx(),request);
-  };
-  transmit();
-  for (const delay of [220,650,1500]) setTimeout(transmit,delay);
+  lastAttempt=-Infinity;
+  const times=[0,220,650,1200,1800,2400,3000,3500,3900,4200,4400,4500];
+  function attempt() {
+    if (pendingPress!==request) return;
+    retryPress();
+    const age=Date.now()-request.started;
+    const next=times.find(t=>t>age);
+    if (pendingPress===request) pressTimer=setTimeout(attempt,Math.max(1,(next??4500)-age));
+  }
+  attempt();
   updateMobileBuzzerUI();
 }
 function sendReaction(emoji, id = randomKey()) {
@@ -150,8 +206,13 @@ function hello() {
 
 function receive(idx,msg,direct) {
   if (mobile) {
-    if (msg.type !== 'state' || msg.state?.room !== buzzerState.room || msg.rev <= revision) return;
-    if (direct) session.directAt = Date.now();
+    if (msg.type !== 'state' || msg.state?.room !== buzzerState.room) return;
+    // A slower copy on WebRTC proves the channel is alive but must never rewind state.
+    if (direct && msg.rev > (session.directRev || 0)) {
+      session.directRev=msg.rev;
+      session.directAt=Date.now();
+    }
+    if (msg.rev <= revision) return;
     if (msg.echo?.device===device && Number.isFinite(msg.echo.sent)) {
       const now = performance.now();
       session.rtt = Math.max(0,Math.round(now-msg.echo.sent));
@@ -179,9 +240,8 @@ function receive(idx,msg,direct) {
     showAnimePhone(msg.anime, session.offset ?? performance.now()-msg.hostNow);
     if (!buzzerState.isOpen || buzzerState.round !== pendingPress?.round ||
         buzzerState.presses.some(p=>p.teamIdx===idx) || buzzerState.wrongTeams.includes(idx)) {
-      pendingPress = null;
-      pending = false;
-    }
+      clearPendingPress();
+    } else if (msg.echo?.device===device) retryPress();
     status();
     return;
   }
@@ -207,7 +267,13 @@ function receive(idx,msg,direct) {
   } else if (prev && msg.type === 'press' && buzzerState.isOpen &&
              msg.round === buzzerState.round && isQuestionReadyForBuzz()) {
     if (performance.now()+20 < session.opensAt) return;
-    if (buzzerState.presses.some(p=>p.teamIdx===idx)) return;
+    if (buzzerState.presses.some(p=>p.teamIdx===idx)) {
+      if (now-(prev.lastAck || 0)>150) {
+        prev.lastAck=now;
+        snapshot(idx);
+      }
+      return;
+    }
     recordTeamPress(idx,String(msg.name||'').slice(0,40));
   }
 }
@@ -222,19 +288,21 @@ async function decodePacket(s,topic,bytes,direct=false) {
 }
 
 function connectBroker(s,url) {
-  const c = mqtt.connect(url,{connectTimeout:8000,reconnectPeriod:3500,keepalive:15,
+  const c = mqtt.connect(url,{connectTimeout:8000,reconnectPeriod:1800,keepalive:15,
     resubscribe:false,queueQoSZero:false,clientId:'si'+randomKey().slice(0,20)});
   s.clients.push(c);
+  s.brokers.set(url,c);
   c.on('connect',()=>{
     c.subscribe(s.base+(mobile?getCurrentMobileTeamIdx()+'/down':'+/up'),(err,grants)=>{
-      if (s!==session || err || !c.connected || grants?.[0]?.qos===128) return;
+      if (s!==session || s.brokers.get(url)!==c || err || !c.connected || grants?.[0]?.qos===128) return;
       s.ready.add(c);
       if (mobile) hello();
+      else syncTeamsRosterToPeers();
       status();
     });
   });
   c.on('message',(topic,data,packet)=>{
-    if (packet.retain) return;
+    if (packet.retain || s.brokers.get(url)!==c) return;
     // Расшифровываем в порядке доставки, даже при одновременных нажатиях.
     s.queue = s.queue.then(()=>decodePacket(s,topic,data)).catch(()=>{});
   });
@@ -249,7 +317,7 @@ async function initRoomStream() {
     lastLinkStatus = 'Ссылка неполная. Откройте свежий QR в Chrome или Safari.';
     return updateSyncStatusLabel();
   }
-  const s = session = {samples:[],channels:new Map(),seq:0,directAt:0,clients:[],ready:new Set(),keys:[],queue:Promise.resolve(),
+  const s = session = {samples:[],channels:new Map(),seq:0,directAt:0,brokers:new Map(),clients:[],ready:new Set(),keys:[],queue:Promise.resolve(),
     base:'si-v2/'+buzzerState.room+'/',start:Date.now()};
   status();
   try {
@@ -260,6 +328,7 @@ async function initRoomStream() {
       s.keys[i] = await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
     }
     if (s!==session) return;
+    s.initialized=true;
     startDirect(s);
     if (await mqttReady && s===session) brokers.forEach(url=>connectBroker(s,url));
   } catch {
@@ -271,36 +340,99 @@ async function initRoomStream() {
   }
 }
 
+// Rotate one broker at a time. Keep the existing room, keys, sequence and press.
+function refreshBroker(s,url) {
+  const c=s.brokers.get(url);
+  if (!c || session!==s) return;
+  s.brokers.delete(url);
+  s.ready.delete(c);
+  s.clients=s.clients.filter(client=>client!==c);
+  c.end(true);
+  connectBroker(s,url);
+}
+function recoverRoutes(s) {
+  const now=Date.now();
+  if (s!==session || !s.initialized || now<(s.recoverAt||0)) return;
+  s.recoverAt=now+10000;
+  if (mobile) {
+    s.samples.length=0;
+    s.rtt=s.offset=null;
+    if (!s.peer || s.channels.size || now-(s.peerStarted||0)>4000) {
+      s.nextTry=0;
+      startDirect(s);
+    }
+  }
+  refreshBroker(s,brokers[0]);
+  setTimeout(()=>{
+    if (session===s) refreshBroker(s,brokers[1]);
+  },1400);
+}
+function probeRoutes(changed=false) {
+  const s=session;
+  if (!s?.initialized) return;
+  if (mobile) {
+    if (Date.now()-lastReply>9500) phoneReady=false;
+    hello();
+    retryPress();
+  } else syncTeamsRosterToPeers();
+  status();
+  if (changed) {
+    const since=Date.now();
+    clearTimeout(s.probeTimer);
+    s.probeTimer=setTimeout(()=>{
+      if (session!==s) return;
+      if (mobile && lastReply>since) return;
+      if (!mobile && links.size && [...links.values()].every(p=>p.seen>since)) return;
+      recoverRoutes(s);
+    },650);
+  }
+}
 setInterval(()=>{
-  if (!session) return;
+  const s=session;
+  if (!s?.initialized) return;
   const now = Date.now();
-  startDirect(session);
+  startDirect(s);
   if (mobile) {
     if (now-lastReply>9500) phoneReady=false;
+    if (lastReply && now-lastReply>4800) recoverRoutes(s);
     hello();
-    if (pending && (!phoneReady || now-pendingPress.started>4500)) {pending=false;pendingPress=null;}
+    if (pending && now-pendingPress.started>=4500) clearPendingPress();
   } else {
+    if (links.size && [...links.values()].every(info=>now-info.seen>6000)) recoverRoutes(s);
     for (const [id,info] of links) if (now-info.seen>12000) links.delete(id);
   }
   status();
 },2000);
 document.addEventListener('visibilitychange',()=>{
-  if (!document.hidden && session && !mobile) syncTeamsRosterToPeers();
-  if (mobile && !document.hidden && session) {
-    if (Date.now()-lastReply>9500) phoneReady=false;
-    hello();
-    status();
-  }
+  if (!document.hidden) probeRoutes(mobile);
 });
+window.addEventListener('pageshow',()=>probeRoutes(mobile));
+window.addEventListener('online',()=>probeRoutes(true));
+window.addEventListener('offline',()=>{
+  if (mobile && session) {phoneReady=false;status();}
+});
+navigator.connection?.addEventListener?.('change',()=>probeRoutes(true));
 
 // WebRTC работает параллельно с MQTT. Ключ команды не передаётся серверу сигнализации.
 function startDirect(s) {
-  if (!window.Peer || !window.RTCPeerConnection || s.nextTry>Date.now()) return;
-  if (s.channels.size && mobile && Date.now()-lastReply<9500) return;
-  if (s.peer?.open && !mobile) return;
+  if (!window.Peer || !window.RTCPeerConnection) return;
+  if (s.channels.size && mobile) {
+    if (Date.now()-Math.max(s.directAt,s.channelOpenedAt||0)<9500) return;
+  } else if (s.nextTry>Date.now()) return;
+  if (!mobile && s.peer?.open) return;
+  if (!mobile && s.channels.size && !s.peer?.destroyed) {
+    if (s.peer?.disconnected) {
+      s.nextTry=Date.now()+5000;
+      try { s.peer.reconnect(); } catch (e) { console.warn('QR',e.message); }
+    }
+    return;
+  }
   s.nextTry = Date.now()+15000;
+  s.peerStarted=Date.now();
   const old = s.peer;
   s.peer = null;
+  s.channels.clear();
+  s.directAt=0;
   old?.destroy();
   const id = 'quiz3-'+buzzerState.room;
   let peer;
@@ -320,6 +452,7 @@ function startDirect(s) {
     channel.on('open',()=>{
       if (!current()) return channel.close();
       s.channels.set(channel,idx);
+      s.channelOpenedAt=Date.now();
       if (mobile) hello();
       status();
     });

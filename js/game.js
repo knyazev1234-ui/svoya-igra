@@ -1052,11 +1052,16 @@ function renderScoreboard() {
       invDiv.appendChild(cBtn);
     });
 
-    card.append(picker, nameInp, takeCardBtn, statusesDiv, scoreDiv, actionsDiv, invDiv);
+    const signal=document.createElement('span');
+    signal.id='signal'+idx;
+    signal.className='team-signal';
+    signal.setAttribute('role','img');
+    card.append(signal, picker, nameInp, takeCardBtn, statusesDiv, scoreDiv, actionsDiv, invDiv);
     frag.appendChild(card);
   });
 
   container.replaceChildren(frag);
+  state.teams.forEach((_,i)=>updateTeamSignal(i));
   highlightFirstTeamCard();
 }
 
