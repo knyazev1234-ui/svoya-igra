@@ -199,6 +199,7 @@ function buildInitialWildlingDeck() {
 
 // Keep the effect IDs unchanged, but give each score denomination its own manager entry.
 function getCardTypeKey(card) {
+  if (card.id === 'wildlings') return 'wildlings_' + card.power;
   return card.id === 'plus' || card.id === 'minus' ? `${card.id}_${card.value}` : card.id;
 }
 
@@ -208,7 +209,7 @@ const CARD_TYPE_CATALOG = (() => {
   const grouped = new Map();
   buildInitialCardDeck(false).forEach(card => {
     const id = getCardTypeKey(card);
-    if (!grouped.has(id)) grouped.set(id, { id, title: card.id === 'wildlings' ? 'Нашествие одичалых' : card.title, desc: card.desc || '', count: 0 });
+    if (!grouped.has(id)) grouped.set(id, { id, template: card, title: card.title, desc: card.desc || '', count: 0 });
     grouped.get(id).count += 1;
     if (!grouped.get(id).desc && card.desc) grouped.get(id).desc = card.desc;
   });
@@ -221,10 +222,18 @@ if (!Array.isArray(enabledCardTypes)) {
   // A previously enabled plus/minus group enables all its denominations.
   enabledCardTypes = CARD_TYPE_CATALOG.filter(type =>
     enabledCardTypes.includes(type.id) ||
+    (type.id.startsWith('wildlings_') && enabledCardTypes.includes('wildlings')) ||
     (type.id.startsWith('plus_') && enabledCardTypes.includes('plus')) ||
     (type.id.startsWith('minus_') && enabledCardTypes.includes('minus'))
   ).map(type => type.id);
 }
+
+const CARD_COUNTS_KEY = 'svoya_v4_card_counts';
+const savedCounts = safeJsonParse(CARD_COUNTS_KEY, {});
+const cardCounts = Object.fromEntries(CARD_TYPE_CATALOG.map(type => {
+  const count = savedCounts?.[type.id];
+  return [type.id, Number.isInteger(count) && count >= 1 && count <= 999 ? count : type.count];
+}));
 
 const savedCardDeck = safeJsonParse(CARDS_DECK_KEY, null);
 let cardDeck = Array.isArray(savedCardDeck) ? savedCardDeck : getConfiguredCardDeck();
@@ -251,6 +260,7 @@ try {
 
 function saveCardSystemState() {
   try {
+    localStorage.setItem(CARD_COUNTS_KEY, JSON.stringify(cardCounts));
     localStorage.setItem(CARDS_DECK_KEY, JSON.stringify(cardDeck));
     localStorage.setItem(WILDLING_DECK_KEY, JSON.stringify(wildlingDeck));
     localStorage.setItem(ACTIVE_RENT_KEY, JSON.stringify(activeRent));
@@ -265,7 +275,12 @@ function updateDeckCountBadge() {
 }
 
 function getConfiguredCardDeck() {
-  return shuffleArray(buildInitialCardDeck().filter(card => enabledCardTypes.includes(getCardTypeKey(card))));
+  const deck = [];
+  for (const {id, template} of CARD_TYPE_CATALOG) {
+    if (!enabledCardTypes.includes(id)) continue;
+    for (let i=0; i<cardCounts[id]; i++) deck.push({...template});
+  }
+  return shuffleArray(deck);
 }
 
 function openCardManager() {
@@ -282,37 +297,100 @@ function renderCardManager() {
   if (!list) return;
   list.innerHTML = '';
   CARD_TYPE_CATALOG.forEach(type => {
-    const row = document.createElement('label');
+    const row = document.createElement('div');
     row.className = 'card-manager-row';
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.value = type.id;
     checkbox.checked = enabledCardTypes.includes(type.id);
     checkbox.dataset.cardType = type.id;
-    const info = document.createElement('span');
+    checkbox.id = 'card-type-' + type.id;
+    const info = document.createElement('label');
+    info.htmlFor = checkbox.id;
     info.className = 'card-manager-info';
     const title = document.createElement('strong');
     title.textContent = type.title;
     const desc = document.createElement('small');
     desc.textContent = type.desc || 'Эффект карточки описан на самой карточке.';
-    const count = document.createElement('em');
-    count.textContent = `В полной колоде: ${type.count}`;
-    info.append(title, desc, count);
-    row.append(checkbox, info);
+    info.append(title, desc);
+    const controls = document.createElement('div');
+    controls.className = 'card-quantity';
+    const count = document.createElement('input');
+    count.type = 'number';
+    count.inputMode = 'numeric';
+    count.min = '1';
+    count.max = '999';
+    count.step = '1';
+    count.value = String(cardCounts[type.id]);
+    count.dataset.quantity = type.id;
+    count.setAttribute('aria-label', 'Количество — ' + type.title);
+    function stepButton(delta) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-secondary';
+      btn.textContent = delta < 0 ? '−' : '+';
+      btn.setAttribute('aria-label', (delta < 0 ? 'Уменьшить — ' : 'Увеличить — ') + type.title);
+      btn.onclick = () => {
+        count.value = String(Math.min(999, Math.max(1, (Math.trunc(Number(count.value)) || 0) + delta)));
+        refreshCardManager();
+      };
+      return btn;
+    }
+    count.oninput = checkbox.onchange = refreshCardManager;
+    controls.append(stepButton(-1), count, stepButton(1));
+    row.append(checkbox, info, controls);
     list.appendChild(row);
   });
+  refreshCardManager();
+}
+
+function refreshCardManager() {
+  let total = 0;
+  let invalid = null;
+  const chosen = [];
+  const counts = {};
+  for (const row of document.querySelectorAll('#cardManagerList .card-manager-row')) {
+    const checkbox = row.querySelector('[data-card-type]');
+    const count = row.querySelector('[data-quantity]');
+    const n = Number(count.value);
+    const valid = Number.isInteger(n) && n >= 1 && n <= 999;
+    const id = checkbox.dataset.cardType;
+    if (valid) counts[id] = n;
+    count.disabled = !checkbox.checked;
+    count.setAttribute('aria-invalid', String(checkbox.checked && !valid));
+    row.querySelectorAll('button').forEach((btn,i)=>{
+      btn.disabled = !checkbox.checked || (valid && n === (i ? 999 : 1));
+    });
+    if (!checkbox.checked) continue;
+    chosen.push(id);
+    if (!valid) invalid ||= count;
+    else total += n;
+  }
+  document.getElementById('cardManagerTotal').textContent = invalid
+    ? 'Укажите целое число от 1 до 999' : 'Карт в наборе — ' + total;
+  return {chosen, counts, invalid};
 }
 
 function setAllCardTypes(enabled) {
   document.querySelectorAll('#cardManagerList input[data-card-type]').forEach(input => { input.checked = enabled; });
+  refreshCardManager();
 }
 
 function applyCardManager() {
-  const chosen = [...document.querySelectorAll('#cardManagerList input[data-card-type]:checked')].map(input => input.dataset.cardType);
+  const {chosen, counts, invalid} = refreshCardManager();
+  if (invalid) {
+    invalid.focus();
+    return;
+  }
   if (!chosen.length) {
     alert('Оставьте включённой хотя бы одну карточку.');
     return;
   }
+  if (chosen.length === 1 && chosen[0] === 'winter_coming') {
+    alert('Для «Зима близко» нужна хотя бы одна другая карточка для повторного вытягивания.');
+    return;
+  }
+  Object.assign(cardCounts, counts);
   enabledCardTypes = chosen;
   cardDeck = getConfiguredCardDeck();
   saveCardSystemState();
@@ -662,7 +740,16 @@ function winterReshuffleAndDraw(teamIdx) {
     timing: 'instant',
     desc: 'Положите эту карточку обратно в колоду, перетасуйте ее и вытащите новую. Применяется сразу и в любом случае.'
   });
+  // If only redraws remain, replenish the configured deck before drawing again.
+  if (cardDeck.every(c => c.id === 'winter_coming')) cardDeck = getConfiguredCardDeck();
   cardDeck = shuffleArray(cardDeck);
+  const next = cardDeck.findIndex(c => c.id !== 'winter_coming');
+  if (next < 0) {
+    alert('Добавьте в колоду другой тип карточек.');
+    closeCardModal();
+    return;
+  }
+  [cardDeck[0], cardDeck[next]] = [cardDeck[next], cardDeck[0]];
   saveCardSystemState();
   drawCardForTeam(teamIdx, true);
 }

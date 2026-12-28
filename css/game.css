@@ -1344,11 +1344,19 @@
 .card-manager-help { color:var(--text-muted); font-size:.88rem; margin-bottom:10px; }
 .card-manager-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:8px; max-height:58vh; overflow:auto; padding:2px; }
 .card-manager-row { display:flex; align-items:flex-start; gap:10px; background:rgba(11,19,43,.75); border:1px solid rgba(91,192,190,.25); border-radius:9px; padding:10px; cursor:pointer; }
-.card-manager-row input { margin-top:4px; accent-color:var(--accent-cyan); width:18px; height:18px; flex:none; }
+.card-manager-row input[type=checkbox] { margin-top:4px; accent-color:var(--accent-cyan); width:18px; height:18px; flex:none; }
 .card-manager-info { display:flex; flex-direction:column; gap:4px; min-width:0; }
 .card-manager-info strong { color:var(--accent-gold); }
 .card-manager-info small { color:var(--text-muted); line-height:1.35; }
-.card-manager-info em { color:var(--accent-cyan); font-size:.75rem; font-style:normal; }
+.card-manager-row { display:grid; grid-template-columns:auto minmax(0,1fr); cursor:default; }
+.card-manager-info { cursor:pointer; }
+.card-quantity { grid-column:2; display:flex; align-items:center; gap:5px; align-self:end; }
+.card-quantity button { width:34px; height:32px; padding:0; font-size:1.15rem; }
+.card-quantity input { background:#0b132b; color:white; border:1px solid var(--accent-cyan); border-radius:7px; padding:4px; width:64px; height:32px; text-align:center; font-size:16px; appearance:textfield; }
+.card-quantity input::-webkit-inner-spin-button { appearance:none; }
+.card-quantity input[aria-invalid=true] { border-color:#ff7171; }
+.card-quantity :disabled { opacity:.45; cursor:default; }
+#cardManagerTotal { color:var(--accent-cyan); font-weight:700; }
 .team-inventory-head { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; font-size:.78rem; color:var(--text-muted); }
 .team-inventory-inspect { padding:4px 8px; font-size:.75rem; }
 .team-inventory-modal { max-width:720px; max-height:88vh; overflow:auto; }

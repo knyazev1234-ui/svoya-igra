@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/game.css?v=movies1">
+  <link rel="stylesheet" href="css/game.css?v=counts1">
 </head>
 <body>
 
@@ -407,7 +407,8 @@
         <strong style="font-size:1.15rem;color:var(--accent-gold);">🗂 Менеджер карточек</strong>
         <button class="btn-secondary" onclick="closeCardManager()">✕</button>
       </div>
-      <p class="card-manager-help">Отметьте карточки, которые могут выпадать командам. Изменения применяются к колоде сразу после сохранения.</p>
+      <p class="card-manager-help">Задайте от 1 до 999 копий каждого типа. Снимите галочку, чтобы исключить тип. При сохранении колода соберётся заново. Карты на руках останутся у команд.</p>
+      <p id="cardManagerTotal" aria-live="polite"></p>
       <div id="cardManagerList" class="card-manager-list"></div>
       <div class="modal-footer">
         <button class="btn-secondary" onclick="setAllCardTypes(true)">Выбрать все</button>
@@ -573,7 +574,7 @@
   <script src="js/buzzer.js?v=teams10"></script>
   <script src="js/qr.js?v=teams10"></script>
   <script src="js/mobile.js?v=teams10"></script>
-  <script src="js/cards.js?v=score-cards-20261227-1"></script>
+  <script src="js/cards.js?v=counts1"></script>
   <script src="js/reactions.js?v=3c"></script>
   <script src="js/network.js?v=teams10"></script>
   <script src="js/start.js"></script>
