@@ -1344,19 +1344,11 @@
 .card-manager-help { color:var(--text-muted); font-size:.88rem; margin-bottom:10px; }
 .card-manager-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:8px; max-height:58vh; overflow:auto; padding:2px; }
 .card-manager-row { display:flex; align-items:flex-start; gap:10px; background:rgba(11,19,43,.75); border:1px solid rgba(91,192,190,.25); border-radius:9px; padding:10px; cursor:pointer; }
-.card-manager-row input[type=checkbox] { margin-top:4px; accent-color:var(--accent-cyan); width:18px; height:18px; flex:none; }
+.card-manager-row input { margin-top:4px; accent-color:var(--accent-cyan); width:18px; height:18px; flex:none; }
 .card-manager-info { display:flex; flex-direction:column; gap:4px; min-width:0; }
 .card-manager-info strong { color:var(--accent-gold); }
 .card-manager-info small { color:var(--text-muted); line-height:1.35; }
-.card-manager-row { display:grid; grid-template-columns:auto minmax(0,1fr); cursor:default; }
-.card-manager-info { cursor:pointer; }
-.card-quantity { grid-column:2; display:flex; align-items:center; gap:5px; align-self:end; }
-.card-quantity button { width:34px; height:32px; padding:0; font-size:1.15rem; }
-.card-quantity input { background:#0b132b; color:white; border:1px solid var(--accent-cyan); border-radius:7px; padding:4px; width:64px; height:32px; text-align:center; font-size:16px; appearance:textfield; }
-.card-quantity input::-webkit-inner-spin-button { appearance:none; }
-.card-quantity input[aria-invalid=true] { border-color:#ff7171; }
-.card-quantity :disabled { opacity:.45; cursor:default; }
-#cardManagerTotal { color:var(--accent-cyan); font-weight:700; }
+.card-manager-info em { color:var(--accent-cyan); font-size:.75rem; font-style:normal; }
 .team-inventory-head { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; font-size:.78rem; color:var(--text-muted); }
 .team-inventory-inspect { padding:4px 8px; font-size:.75rem; }
 .team-inventory-modal { max-width:720px; max-height:88vh; overflow:auto; }
@@ -1624,72 +1616,3 @@ body:not(.buzzer-only-mode) > :is(header, .scoreboard, .buzzer-live-bar) { flex-
 .challenge-target-sub { padding-left:22px; }
 .challenge-target span { overflow-wrap:anywhere; }
 @media (max-width:680px) { .challenge-manager-grid { grid-template-columns:1fr; } }
-
-/* Anime challenge */
-.anime-stage { display:grid; gap:9px; width:min(100%,580px); margin:auto; text-align:center; }
-.anime-info { font-size:clamp(16px,2.4vh,24px); padding:14px; white-space:pre-line; }
-.anime-stage small { color:#b9c9dd; }
-.anime-status { display:flex; justify-content:space-between; align-items:center; font-weight:700; font-variant-numeric:tabular-nums; }
-.anime-time { color:#ffda76; font-size:1.2em; }
-.anime-track { background:#0b132b; height:7px; border-radius:9px; overflow:hidden; }
-.anime-bar { height:100%; background:#5bdbcc; }
-.anime-frame { height:clamp(155px, min(43dvh, 100dvh - 365px), 480px); display:grid; place-items:center; }
-.anime-portrait { height:100%; max-width:100%; object-fit:contain; border-radius:14px; min-height:0; }
-.anime-frame { grid-template-rows:100%; }
-.anime-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.anime-actions button { padding:12px 4px; font-size:clamp(14px,2.2vh,21px); font-weight:800; border-radius:10px; cursor:pointer; }
-.anime-man,.anime-woman { color:white; border:1px solid #ffffff50; background:#1166af; }
-.anime-woman { background:#ae286e; }
-.anime-actions button:enabled:hover { filter:brightness(1.2); }
-.anime-actions button:disabled { opacity:.62; cursor:default; }
-.anime-answer { min-height:2.4em; font-weight:700; line-height:1.2; }
-.anime-hit { color:#6cedbc; }
-.anime-miss { color:#ff9999; }
-.anime-stage select { width:100%; min-width:0; font-size:16px; }
-.anime-stage button:disabled { opacity:.5; cursor:default; }
-.anime-stage .anime-frame { height:clamp(135px, min(42dvh, 100dvh - 410px), 480px); }
-.anime-score { border:2px solid; padding:6px; border-radius:12px; background:#0b132b; overflow-wrap:anywhere; }
-.anime-score div { font-size:.9em; margin-top:3px; }
-.anime-phone { position:absolute; inset:0; z-index:99999; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3dvh; padding:16px; color:white; background:#0b132bf7; text-align:center; overflow-wrap:anywhere; }
-.anime-phone .anime-actions { width:min(100%,620px); }
-.anime-phone button { min-height:clamp(74px,26dvh,210px); font-size:clamp(18px,5vw,32px); touch-action:manipulation; }
-.anime-clock { color:#ffda76; font-size:clamp(28px,7dvh,60px); font-weight:900; }
-.anime-note { font-size:1.15rem; }
-
-/* Hidden references duel */
-.egg-options { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; }
-.egg-options button { flex:1; padding:16px; font-size:1.15rem; }
-.egg-options button:disabled { opacity:.45; }
-.anime-stage .egg-options button:disabled { text-decoration:line-through; }
-.egg-stage { position:fixed; inset:0; z-index:20; background:#080f22; display:grid; grid-template-rows:auto minmax(0,1fr); gap:8px; padding:8px; }
-.egg-line { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:12px; }
-.egg-clock { font:800 clamp(22px,4vh,42px) system-ui; color:#ffda76; font-variant-numeric:tabular-nums; }
-.egg-screen { display:grid; place-items:center; grid-template:100% / 100%; min-height:0; }
-.egg-screen img,.egg-pane img { width:100%; height:100%; object-fit:contain; display:block; }
-.egg-phone .egg-options { flex-direction:column; width:min(90%,420px); }
-.egg-phone button { min-height:0; padding:12px; font-size:1.15rem; }
-.egg-phone { overflow:auto; gap:12px; }
-.egg-pane { width:100%; min-height:0; flex:1; overflow:auto; touch-action:pan-x pan-y; }
-.egg-pane.egg-zoom img { width:max(200%,950px); max-width:none; height:auto; }
-
-.movie-stage { width:100%; }
-.movie-stage .anime-frame { grid-template-columns:minmax(0,1fr); }
-.movie-stage img.anime-portrait { width:100%; background:white; }
-.movie-phone { gap:2dvh; overflow:auto; }
-.movie-phone .anime-clock { font-size:clamp(20px,4.5dvh,34px); }
-.movie-phone .anime-actions button { min-height:clamp(60px,17dvh,145px); font-size:clamp(15px,4vw,22px); padding:10px 6px; overflow-wrap:anywhere; }
-.movie-phone .anime-actions button:disabled { opacity:.85; }
-.movie-phone .movie-picked { outline:3px solid #ffda76; }
-.movie-phone .movie-right { background:#087c64; }
-
-.wild-title { color:var(--accent-gold); font-size:1.15rem; text-align:center; }
-.wild-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 10px; border-radius:8px; background:#0b132b; overflow-wrap:anywhere; }
-.wild-row span { color:var(--accent-cyan); text-align:right; }
-#cmFooter button[hidden] { display:none; }
-#cmFooter button:disabled { opacity:.45; cursor:default; }
-.wild-phone { position:absolute; inset:0; z-index:100001; display:flex; background:#0b132bf7; overflow:auto; padding:16px; }
-.wild-form { display:grid; gap:16px; margin:auto; width:min(100%,440px); background:#1c2541; color:white; border:1px solid var(--accent-cyan); padding:22px; border-radius:16px; text-align:center; overflow-wrap:anywhere; }
-.wild-form input { width:100%; min-width:0; font-size:18px; text-align:center; padding:14px 6px; }
-.wild-form button { padding:15px; font-size:1.1rem; }
-.wild-form input:disabled { opacity:1; color:var(--accent-gold); }
-.wild-form div:last-child { color:#c8d6ea; font-size:.94rem; }

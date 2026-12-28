@@ -67,8 +67,8 @@ function renderQrBuzzerModal() {
 
   const quickWrap = document.getElementById('qrQuickTestButtons');
   if (quickWrap) {
-    quickWrap.innerHTML = `<span style="font-size:0.8rem; color:var(--text-muted);">Быстрый тест (${state.teams.length} из ${MAX_TEAMS} команд):</span>`;
-    state.teams.slice(0, MAX_TEAMS).forEach((team, idx) => {
+    quickWrap.innerHTML = `<span style="font-size:0.8rem; color:var(--text-muted);">Быстрый тест (${state.teams.length} из 12 команд):</span>`;
+    state.teams.slice(0, 12).forEach((team, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `award-btn ${team.colorClass || ''}`;
@@ -92,7 +92,7 @@ function renderQrCards() {
   if (!grid) return;
   const frag = document.createDocumentFragment();
 
-  state.teams.slice(0, MAX_TEAMS).forEach((team, idx) => {
+  state.teams.slice(0, 12).forEach((team, idx) => {
     const url = buildTeamBuzzerUrl(idx);
     const card = document.createElement('div');
     card.className = 'qr-card';

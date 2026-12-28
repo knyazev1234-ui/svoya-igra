@@ -5,21 +5,6 @@ const DEFAULT_CHALLENGE_CATALOG = [{
   q: 'Вызов: Do Ya Wanna Taste It',
   a: 'Кто лучше повторит танец из «Миротворца», тот и победил. Ведущий определяет победителя и начисляет очки вручную.',
   image: '', audio: '', video: ''
-}, {
-  id: 'anime-quiz', kind: 'challenge', miniGame: 'anime',
-  q: 'Аниме • Мальчик или девочка?',
-  a: 'Обе команды отвечают с телефонов. На каждого персонажа — 10 секунд. За верный ответ — один балл.',
-  image: '', audio: '', video: ''
-}, {
-  id: 'egg-hunt', kind: 'challenge', miniGame: 'eggs',
-  q: 'Найди пасхалки',
-  a: 'По очереди исключите по одной теме из трёх — Игры, Сериалы, Фильмы. За 3 минуты найдите и запишите как можно больше отсылок на оставшейся картинке.',
-  image: '', audio: '', video: ''
-}, {
-  id: 'emoji-movies', kind: 'challenge', miniGame: 'movies',
-  q: 'Кино по эмодзи',
-  a: 'Угадайте 20 фильмов по эмодзи. У каждой команды 15 секунд, чтобы выбрать на телефоне один из четырёх вариантов. Верный ответ приносит один балл.',
-  image: '', audio: '', video: ''
 }];
 
 function copyChallengeData(value) {
@@ -30,23 +15,8 @@ function normalizeChallengeSettings(value) {
   const valid = value && Array.isArray(value.items);
   const items = valid ? value.items.filter(item => item && typeof item.id === 'string' && item.id)
     .map(item => ({ ...item, kind: 'challenge' })) : copyChallengeData(DEFAULT_CHALLENGE_CATALOG);
-  // Offer the new built-in once to existing hosts, respecting later deletions.
-  if (valid && !value.animeAdded && !items.some(item => item.id === 'anime-quiz')) {
-    items.push(copyChallengeData(DEFAULT_CHALLENGE_CATALOG[1]));
-  }
-  if (valid && !value.moviesAdded && !items.some(item=>item.id==='emoji-movies')) {
-    items.push(copyChallengeData(DEFAULT_CHALLENGE_CATALOG.find(c=>c.id==='emoji-movies')));
-  }
-  if (valid && !value.eggsAdded && !items.some(item=>item.id==='egg-hunt')) {
-    items.push(copyChallengeData(DEFAULT_CHALLENGE_CATALOG[2]));
-  }
-  for (const item of items) {
-    if (item.miniGame !== 'anime') continue;
-    if (item.q === 'Аниме • Мужчина или женщина?') item.q = DEFAULT_CHALLENGE_CATALOG[1].q;
-    if (item.a === 'Обе команды отвечают с телефонов. На каждого персонажа — 5 секунд. За верный ответ — один балл.' || item.a === 'На каждого персонажа даётся 5 секунд. Выберите ответ мышью или клавишами 1 и 2. За каждый верный ответ — один балл.') item.a = DEFAULT_CHALLENGE_CATALOG[1].a;
-  }
   const ids = new Set();
-  return { moviesAdded: true, eggsAdded: true, animeAdded: true, enabled: value?.enabled !== false, items: items.filter(item => {
+  return { enabled: value?.enabled !== false, items: items.filter(item => {
     if (ids.has(item.id)) return false;
     ids.add(item.id);
     return true;

@@ -199,7 +199,6 @@ function buildInitialWildlingDeck() {
 
 // Keep the effect IDs unchanged, but give each score denomination its own manager entry.
 function getCardTypeKey(card) {
-  if (card.id === 'wildlings') return 'wildlings_' + card.power;
   return card.id === 'plus' || card.id === 'minus' ? `${card.id}_${card.value}` : card.id;
 }
 
@@ -209,7 +208,7 @@ const CARD_TYPE_CATALOG = (() => {
   const grouped = new Map();
   buildInitialCardDeck(false).forEach(card => {
     const id = getCardTypeKey(card);
-    if (!grouped.has(id)) grouped.set(id, { id, template: card, title: card.title, desc: card.desc || '', count: 0 });
+    if (!grouped.has(id)) grouped.set(id, { id, title: card.id === 'wildlings' ? 'Нашествие одичалых' : card.title, desc: card.desc || '', count: 0 });
     grouped.get(id).count += 1;
     if (!grouped.get(id).desc && card.desc) grouped.get(id).desc = card.desc;
   });
@@ -222,18 +221,10 @@ if (!Array.isArray(enabledCardTypes)) {
   // A previously enabled plus/minus group enables all its denominations.
   enabledCardTypes = CARD_TYPE_CATALOG.filter(type =>
     enabledCardTypes.includes(type.id) ||
-    (type.id.startsWith('wildlings_') && enabledCardTypes.includes('wildlings')) ||
     (type.id.startsWith('plus_') && enabledCardTypes.includes('plus')) ||
     (type.id.startsWith('minus_') && enabledCardTypes.includes('minus'))
   ).map(type => type.id);
 }
-
-const CARD_COUNTS_KEY = 'svoya_v4_card_counts';
-const savedCounts = safeJsonParse(CARD_COUNTS_KEY, {});
-const cardCounts = Object.fromEntries(CARD_TYPE_CATALOG.map(type => {
-  const count = savedCounts?.[type.id];
-  return [type.id, Number.isInteger(count) && count >= 1 && count <= 999 ? count : type.count];
-}));
 
 const savedCardDeck = safeJsonParse(CARDS_DECK_KEY, null);
 let cardDeck = Array.isArray(savedCardDeck) ? savedCardDeck : getConfiguredCardDeck();
@@ -260,7 +251,6 @@ try {
 
 function saveCardSystemState() {
   try {
-    localStorage.setItem(CARD_COUNTS_KEY, JSON.stringify(cardCounts));
     localStorage.setItem(CARDS_DECK_KEY, JSON.stringify(cardDeck));
     localStorage.setItem(WILDLING_DECK_KEY, JSON.stringify(wildlingDeck));
     localStorage.setItem(ACTIVE_RENT_KEY, JSON.stringify(activeRent));
@@ -275,12 +265,7 @@ function updateDeckCountBadge() {
 }
 
 function getConfiguredCardDeck() {
-  const deck = [];
-  for (const {id, template} of CARD_TYPE_CATALOG) {
-    if (!enabledCardTypes.includes(id)) continue;
-    for (let i=0; i<cardCounts[id]; i++) deck.push({...template});
-  }
-  return shuffleArray(deck);
+  return shuffleArray(buildInitialCardDeck().filter(card => enabledCardTypes.includes(getCardTypeKey(card))));
 }
 
 function openCardManager() {
@@ -297,100 +282,37 @@ function renderCardManager() {
   if (!list) return;
   list.innerHTML = '';
   CARD_TYPE_CATALOG.forEach(type => {
-    const row = document.createElement('div');
+    const row = document.createElement('label');
     row.className = 'card-manager-row';
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.value = type.id;
     checkbox.checked = enabledCardTypes.includes(type.id);
     checkbox.dataset.cardType = type.id;
-    checkbox.id = 'card-type-' + type.id;
-    const info = document.createElement('label');
-    info.htmlFor = checkbox.id;
+    const info = document.createElement('span');
     info.className = 'card-manager-info';
     const title = document.createElement('strong');
     title.textContent = type.title;
     const desc = document.createElement('small');
     desc.textContent = type.desc || 'Эффект карточки описан на самой карточке.';
-    info.append(title, desc);
-    const controls = document.createElement('div');
-    controls.className = 'card-quantity';
-    const count = document.createElement('input');
-    count.type = 'number';
-    count.inputMode = 'numeric';
-    count.min = '1';
-    count.max = '999';
-    count.step = '1';
-    count.value = String(cardCounts[type.id]);
-    count.dataset.quantity = type.id;
-    count.setAttribute('aria-label', 'Количество — ' + type.title);
-    function stepButton(delta) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn-secondary';
-      btn.textContent = delta < 0 ? '−' : '+';
-      btn.setAttribute('aria-label', (delta < 0 ? 'Уменьшить — ' : 'Увеличить — ') + type.title);
-      btn.onclick = () => {
-        count.value = String(Math.min(999, Math.max(1, (Math.trunc(Number(count.value)) || 0) + delta)));
-        refreshCardManager();
-      };
-      return btn;
-    }
-    count.oninput = checkbox.onchange = refreshCardManager;
-    controls.append(stepButton(-1), count, stepButton(1));
-    row.append(checkbox, info, controls);
+    const count = document.createElement('em');
+    count.textContent = `В полной колоде: ${type.count}`;
+    info.append(title, desc, count);
+    row.append(checkbox, info);
     list.appendChild(row);
   });
-  refreshCardManager();
-}
-
-function refreshCardManager() {
-  let total = 0;
-  let invalid = null;
-  const chosen = [];
-  const counts = {};
-  for (const row of document.querySelectorAll('#cardManagerList .card-manager-row')) {
-    const checkbox = row.querySelector('[data-card-type]');
-    const count = row.querySelector('[data-quantity]');
-    const n = Number(count.value);
-    const valid = Number.isInteger(n) && n >= 1 && n <= 999;
-    const id = checkbox.dataset.cardType;
-    if (valid) counts[id] = n;
-    count.disabled = !checkbox.checked;
-    count.setAttribute('aria-invalid', String(checkbox.checked && !valid));
-    row.querySelectorAll('button').forEach((btn,i)=>{
-      btn.disabled = !checkbox.checked || (valid && n === (i ? 999 : 1));
-    });
-    if (!checkbox.checked) continue;
-    chosen.push(id);
-    if (!valid) invalid ||= count;
-    else total += n;
-  }
-  document.getElementById('cardManagerTotal').textContent = invalid
-    ? 'Укажите целое число от 1 до 999' : 'Карт в наборе — ' + total;
-  return {chosen, counts, invalid};
 }
 
 function setAllCardTypes(enabled) {
   document.querySelectorAll('#cardManagerList input[data-card-type]').forEach(input => { input.checked = enabled; });
-  refreshCardManager();
 }
 
 function applyCardManager() {
-  const {chosen, counts, invalid} = refreshCardManager();
-  if (invalid) {
-    invalid.focus();
-    return;
-  }
+  const chosen = [...document.querySelectorAll('#cardManagerList input[data-card-type]:checked')].map(input => input.dataset.cardType);
   if (!chosen.length) {
     alert('Оставьте включённой хотя бы одну карточку.');
     return;
   }
-  if (chosen.length === 1 && chosen[0] === 'winter_coming') {
-    alert('Для «Зима близко» нужна хотя бы одна другая карточка для повторного вытягивания.');
-    return;
-  }
-  Object.assign(cardCounts, counts);
   enabledCardTypes = chosen;
   cardDeck = getConfiguredCardDeck();
   saveCardSystemState();
@@ -434,7 +356,6 @@ function closeTeamInventory() {
 }
 
 function resetCardSystemForNewGame() {
-  stopWildRound();
   immunityQueue.length = 0;
   pendingImmunityDecision = null;
   document.getElementById("immunityModal")?.classList.remove("active");
@@ -568,7 +489,6 @@ function drawWildlingOutcomeCard() {
 }
 
 function closeCardModal() {
-  stopWildRound();
   document.getElementById('cardModal').classList.remove('active');
   renderScoreboard();
 }
@@ -595,7 +515,6 @@ function drawCardForTeam(teamIdx, isFreeOverride = false) {
 }
 
 function presentDrawnCard(teamIdx, card) {
-  stopWildRound();
   const team = state.teams[teamIdx];
   if (!team || !card) return;
   ensureTeamCardFields(team);
@@ -743,16 +662,7 @@ function winterReshuffleAndDraw(teamIdx) {
     timing: 'instant',
     desc: 'Положите эту карточку обратно в колоду, перетасуйте ее и вытащите новую. Применяется сразу и в любом случае.'
   });
-  // If only redraws remain, replenish the configured deck before drawing again.
-  if (cardDeck.every(c => c.id === 'winter_coming')) cardDeck = getConfiguredCardDeck();
   cardDeck = shuffleArray(cardDeck);
-  const next = cardDeck.findIndex(c => c.id !== 'winter_coming');
-  if (next < 0) {
-    alert('Добавьте в колоду другой тип карточек.');
-    closeCardModal();
-    return;
-  }
-  [cardDeck[0], cardDeck[next]] = [cardDeck[next], cardDeck[0]];
   saveCardSystemState();
   drawCardForTeam(teamIdx, true);
 }
@@ -775,148 +685,25 @@ function renderTargetTeamTransferUI(container, myIdx, promptText, onPick) {
   container.appendChild(grid);
 }
 
-let wildRound = null;
-let wildPhone = null;
-
-function wildNode(tag, text, cls = '') {
-  const el = document.createElement(tag);
-  el.textContent = text;
-  el.className = cls;
-  if (tag === 'button') el.type = 'button';
-  return el;
-}
-
-function validWildBid(n) {
-  return Number.isSafeInteger(n) && n >= 0 && n <= Math.floor(Number.MAX_SAFE_INTEGER / MAX_TEAMS);
-}
-
-function stopWildRound() {
-  if (!wildRound) return;
-  const round = wildRound;
-  wildRound = null;
-  clearInterval(round.timer);
-  round.bids.forEach((_,idx)=>snapshot(idx));
-}
-
-function receiveWildBid(idx,msg) {
-  const round = wildRound;
-  if (!round || round.id !== msg.id || !state.teams[idx] ||
-      !Number.isInteger(idx) || idx < 0 || idx >= round.bids.length || !validWildBid(msg.amount)) return;
-  if (round.bids[idx] === null) {
-    round.bids[idx] = msg.amount;
-    round.paint();
-  }
-  snapshot(idx);
-}
-
-function showWildPhone(data) {
-  if (wildPhone && wildPhone.id !== data?.id) {
-    clearInterval(wildPhone.timer);
-    wildPhone.box.remove();
-    wildPhone = null;
-  }
-  if (!data) return;
-  if (!wildPhone) {
-    const box = wildNode('div','','wild-phone');
-    const form = wildNode('form','','wild-form');
-    const team = wildNode('strong','');
-    const input = wildNode('input','','form-control');
-    input.type = 'number';
-    input.inputMode = 'numeric';
-    input.min = '0';
-    input.step = '1';
-    input.required = true;
-    input.placeholder = 'Сколько очков внести?';
-    input.setAttribute('aria-label','Взнос команды в очках');
-    const send = wildNode('button','Внести очки','btn-primary');
-    send.type = 'submit';
-    const note = wildNode('div','Можно внести 0. Изменить ставку после отправки нельзя.');
-    note.setAttribute('aria-live','polite');
-    form.append(wildNode('strong','🐺 Нашествие одичалых','wild-title'),
-      wildNode('div','Всем командам нужно собрать '+data.power+' очков'),team,input,send,note);
-    box.append(form);
-    document.getElementById('mobileBuzzerScreen').append(box);
-    const ui = wildPhone = {box,id:data.id,team,input,send,note};
-    function transmit() {
-      if (ui.pending && phoneReady) publish(getCurrentMobileTeamIdx(),ui.pending);
-    }
-    form.onsubmit = e => {
-      e.preventDefault();
-      if (wildPhone !== ui || input.disabled) return;
-      const amount = input.valueAsNumber;
-      if (!validWildBid(amount)) {
-        note.textContent = 'Введите целое число от нуля.';
-        return;
-      }
-      ui.pending = {type:'wildBid',device,id:ui.id,amount};
-      input.disabled = send.disabled = true;
-      note.textContent = 'Отправляем ставку…';
-      transmit();
-    };
-    ui.timer = setInterval(()=>{
-      if (Date.now()-lastReply>9500) return showWildPhone(null);
-      transmit();
-    },600);
-  }
-  const ui = wildPhone;
-  ui.team.textContent = data.name+' · Счёт '+data.score;
-  if (data.bid != null) {
-    ui.pending = null;
-    ui.input.disabled = ui.send.disabled = true;
-    ui.input.value = String(data.bid);
-    ui.send.textContent = '✓ Ставка принята';
-    ui.note.textContent = 'Ждём розыгрыша. Очки спишутся при подведении итогов.';
-  }
-}
-
 function renderWildlingsUI(area, footer, power) {
-  stopWildRound();
-  const bids = state.teams.map(()=>null);
-  const info = wildNode('strong','','wild-title');
-  const rows = state.teams.map(t=>{
-    const row = wildNode('div','','wild-row');
-    const status = wildNode('span','');
-    row.append(wildNode('strong',t.name),status);
-    return {row,status};
+  const info = document.createElement('div');
+  info.style.cssText = 'text-align:center; font-weight:700; color:var(--accent-gold);';
+  info.textContent = `Введите ставки команд (нужно суммарно ≥ ${power} очков):`;
+  area.appendChild(info);
+
+  state.teams.forEach((t, idx) => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px;';
+    row.innerHTML = `<span><strong>${t.name}</strong> (${t.score})</span>
+      <input type="number" min="0" value="0" id="wildBid_${idx}" class="form-control" style="width:120px; padding:4px 8px;" />`;
+    area.appendChild(row);
   });
-  area.append(info,...rows.map(r=>r.row));
-  const resolveBtn = wildNode('button','⚔️ Разыграть нашествие','btn-danger');
-  const skip = wildNode('button','Завершить без остальных','btn-secondary');
-  const confirmZero = wildNode('button','Засчитать 0 не ответившим','btn-danger');
-  const cancel = wildNode('button','Подождать','btn-secondary');
-  let confirming = false;
-  const round = wildRound = {
-    id:randomKey(), bids,
-    view(idx) {
-      const t=state.teams[idx];
-      if (t && idx < bids.length) return {id:this.id,power,bid:bids[idx],name:t.name,score:t.score};
-    },
-    paint() {
-      const missing = bids.filter(v=>v===null).length;
-      info.textContent = 'Ставки с телефонов · '+(bids.length-missing)+' из '+bids.length;
-      rows.forEach(({status},idx)=>{
-        const online = [...links.values()].some(l=>l.idx===idx && l.wildBid && Date.now()-l.seen<7000);
-        status.textContent = bids[idx]!=null ? '✓ Принято' : online ? 'Ждём ставку' : 'Подключите или обновите пульт';
-      });
-      resolveBtn.disabled = missing>0;
-      skip.hidden = !missing || confirming;
-      confirmZero.hidden = cancel.hidden = !missing || !confirming;
-    }
-  };
-  skip.onclick = ()=>{confirming=true;round.paint();};
-  cancel.onclick = ()=>{confirming=false;round.paint();};
-  confirmZero.onclick = ()=>{
-    if (wildRound!==round || !confirming) return;
-    bids.forEach((v,i)=>{if (v===null) bids[i]=0;});
-    round.paint();
-    bids.forEach((_,i)=>snapshot(i));
-  };
-  round.paint();
-  round.timer=setInterval(round.paint,1000);
-  bids.forEach((_,idx)=>snapshot(idx));
+
+  const resolveBtn = document.createElement('button');
+  resolveBtn.className = 'btn-danger';
+  resolveBtn.textContent = '⚔️ Разыграть нашествие';
   resolveBtn.onclick = () => {
-    if (wildRound!==round || bids.includes(null)) return;
-    stopWildRound();
+    const bids = state.teams.map((_, idx) => Math.max(0, Number(document.getElementById(`wildBid_${idx}`).value) || 0));
     const total = bids.reduce((a, b) => a + b, 0);
     const defended = total >= power;
     const outcome = drawWildlingOutcomeCard();
@@ -961,10 +748,6 @@ function renderWildlingsUI(area, footer, power) {
     saveState(true);
     renderScoreboard();
     area.innerHTML = resultHtml;
-    rows.forEach(({row,status},i)=>{
-      status.textContent = String(bids[i])+' очк.';
-      area.append(row);
-    });
 
     if (defended && outcome.id === 'jail_other_vs_self') {
       const grid = document.createElement('div');
@@ -987,7 +770,7 @@ function renderWildlingsUI(area, footer, power) {
   };
 
   footer.innerHTML = '';
-  footer.append(skip, cancel, confirmZero, resolveBtn);
+  footer.appendChild(resolveBtn);
 }
 
 function useInventoryCard(teamIdx, cardIdx) {

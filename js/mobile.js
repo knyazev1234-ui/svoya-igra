@@ -20,7 +20,7 @@ function saveBuzzerPlayerName(val) {
 function getCurrentMobileTeamIdx() {
   const raw = getQueryParam('team');
   const parsed = parseInt(raw === null ? '0' : raw, 10);
-  return isNaN(parsed) ? 0 : Math.max(0, Math.min(MAX_TEAMS - 1, parsed));
+  return isNaN(parsed) ? 0 : Math.max(0, Math.min(11, parsed));
 }
 
 let lastMobileBuzzTime = 0;

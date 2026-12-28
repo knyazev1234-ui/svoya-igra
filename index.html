@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/game.css?v=wild1">
+  <link rel="stylesheet" href="css/game.css?v=challenge-manager-1">
 </head>
 <body>
 
@@ -23,7 +23,7 @@
         type="text"
         id="gameSubtitleInput"
         class="game-subtitle-input"
-        value="Интерактивная викторина с подтемами на табло или внутри карточки • До 10 команд"
+        value="Интерактивная викторина с подтемами на табло или внутри карточки • До 12 команд"
         title="Нажмите, чтобы изменить подзаголовок игры"
         oninput="updateGameHeaderMeta()"
       />
@@ -407,8 +407,7 @@
         <strong style="font-size:1.15rem;color:var(--accent-gold);">🗂 Менеджер карточек</strong>
         <button class="btn-secondary" onclick="closeCardManager()">✕</button>
       </div>
-      <p class="card-manager-help">Задайте от 1 до 999 копий каждого типа. Снимите галочку, чтобы исключить тип. При сохранении колода соберётся заново. Карты на руках останутся у команд.</p>
-      <p id="cardManagerTotal" aria-live="polite"></p>
+      <p class="card-manager-help">Отметьте карточки, которые могут выпадать командам. Изменения применяются к колоде сразу после сохранения.</p>
       <div id="cardManagerList" class="card-manager-list"></div>
       <div class="modal-footer">
         <button class="btn-secondary" onclick="setAllCardTypes(true)">Выбрать все</button>
@@ -462,7 +461,7 @@
   <div class="modal-backdrop" id="qrBuzzerModal">
     <div class="modal-box" style="max-width: 980px;">
       <div class="modal-header">
-        <strong style="font-size: 1.2rem; color: var(--accent-gold);">📱 QR-кнопки команд (до 10 команд, мгновенный канал)</strong>
+        <strong style="font-size: 1.2rem; color: var(--accent-gold);">📱 QR-кнопки команд (до 12 команд, мгновенный канал)</strong>
         <button class="btn-secondary" onclick="closeModal('qrBuzzerModal')">✕</button>
       </div>
 
@@ -541,12 +540,9 @@
   <script src="vendor/qr.min.js"></script>
   <script src="vendor/peer.min.js"></script>
   <script src="js/mqtt.min.js"></script>
-  <script src="js/data.js?v=teams10"></script>
-  <script src="js/challenges.js?v=movies1"></script>
-  <script src="js/emoji-movies.js?v=1"></script>
-  <script src="js/anime-quiz.js?v=icons2"></script>
-  <script src="js/eggs.js?v=1"></script>
-  <script src="js/game.js?v=teams10"></script>
+  <script src="js/data.js?v=heavy-gods-20261227"></script>
+  <script src="js/challenges.js?v=challenge-manager-1"></script>
+  <script src="js/game.js?v=challenge-manager-1"></script>
   <div class="modal-backdrop" id="mediaLibraryModal" style="z-index:1800;">
     <div class="modal-box media-library-modal">
       <div class="modal-header">
@@ -571,12 +567,12 @@
   </div>
   <script src="js/editor.js?v=challenge-manager-1"></script>
   <script src="js/media-library.js?v=horse-pairs-2"></script>
-  <script src="js/buzzer.js?v=teams10"></script>
-  <script src="js/qr.js?v=teams10"></script>
-  <script src="js/mobile.js?v=teams10"></script>
-  <script src="js/cards.js?v=wild1"></script>
+  <script src="js/buzzer.js?v=undo-cell-20261227"></script>
+  <script src="js/qr.js"></script>
+  <script src="js/mobile.js?v=27"></script>
+  <script src="js/cards.js?v=score-cards-20261227-1"></script>
   <script src="js/reactions.js?v=3c"></script>
-  <script src="js/network.js?v=wild1"></script>
+  <script src="js/network.js?v=3c"></script>
   <script src="js/start.js"></script>
 </body>
 </html>

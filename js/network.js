@@ -11,7 +11,7 @@ function randomKey() {
 
 function newRoom() {
   buzzerState.room = generateRoomCode();
-  teamKeys = Array.from({length:MAX_TEAMS}, randomKey);
+  teamKeys = Array.from({length:12}, randomKey);
 }
 
 function updateSyncStatusLabel() {
@@ -65,7 +65,6 @@ function status() {
 }
 
 function stopNetwork() {
-  if (mobile) { showAnimePhone(null); showEggPhone(null); showWildPhone(null); }
   const old = session;
   session = null;
   phoneReady = pending = false;
@@ -100,7 +99,7 @@ function waitingForStart() {
   return buzzerState.isOpen && session?.unlockAt > performance.now();
 }
 function snapshot(idx,echo) {
-  publish(idx,{type:'state',echo,rev:++revision,hostNow:performance.now(),opensAt:session?.opensAt,wild:wildRound?.view(idx),eggs:eggDuel?.view(idx),anime:animeDuel?.view(idx),state:buzzerState,teams:getCompactRoster()});
+  publish(idx,{type:'state',echo,rev:++revision,hostNow:performance.now(),opensAt:session?.opensAt,state:buzzerState,teams:getCompactRoster()});
 }
 function syncTeamsRosterToPeers() {
   if (mobile) return;
@@ -144,7 +143,7 @@ function sendReaction(emoji, id = randomKey()) {
   if (phoneReady) publish(getCurrentMobileTeamIdx(),{type:'reaction',device,emoji,id});
 }
 function hello() {
-  publish(getCurrentMobileTeamIdx(),{type:'hello',wildBid:true,animeDuel:true,movies:true,device,seq:++session.seq,
+  publish(getCurrentMobileTeamIdx(),{type:'hello',device,seq:++session.seq,
     sent:performance.now(),rtt:session.rtt});
 }
 
@@ -174,9 +173,6 @@ function receive(idx,msg,direct) {
     buzzerState = msg.state;
     rosterCache = msg.teams;
     phoneReady = !!rosterCache[idx];
-    showWildPhone(msg.wild);
-    showEggPhone(msg.eggs, session.offset ?? performance.now()-msg.hostNow);
-    showAnimePhone(msg.anime, session.offset ?? performance.now()-msg.hostNow);
     if (!buzzerState.isOpen || buzzerState.round !== pendingPress?.round ||
         buzzerState.presses.some(p=>p.teamIdx===idx) || buzzerState.wrongTeams.includes(idx)) {
       pendingPress = null;
@@ -193,15 +189,9 @@ function receive(idx,msg,direct) {
     if (prev && (msg.seq ? msg.seq<=prev.seq : now-prev.seen<1000)) return;
     const recent = (prev?.recent || []).slice(-4);
     if (Number.isFinite(msg.rtt)) recent.push(msg.rtt);
-    links.set(id,{idx,wildBid:msg.wildBid===true,movies:msg.movies===true,animeDuel:msg.animeDuel===true,seen:now,seq:msg.seq||0,direct,recent,rtt:Number.isFinite(msg.rtt)?msg.rtt:null});
+    links.set(id,{idx,seen:now,seq:msg.seq||0,direct,recent,rtt:Number.isFinite(msg.rtt)?msg.rtt:null});
     snapshot(idx,{device:msg.device,sent:msg.sent});
     updateSyncStatusLabel();
-  } else if (prev && msg.type === 'wildBid') {
-    receiveWildBid(idx,msg);
-  } else if (prev && msg.type === 'eggVeto') {
-    eggDuel?.receive(idx,msg);
-  } else if (prev && msg.type === 'animeAnswer') {
-    animeDuel?.receive(idx,msg);
   } else if (prev && msg.type === 'reaction' && typeof msg.emoji === 'string') {
     handleIncomingReaction({teamIdx:idx,emoji:msg.emoji.slice(0,8),reactionId:msg.id});
   } else if (prev && msg.type === 'press' && buzzerState.isOpen &&
@@ -245,7 +235,7 @@ function connectBroker(s,url) {
 async function initRoomStream() {
   if (session) return;
   if (!mobile && !teamKeys) { newRoom(); return; }
-  if (mobile && (Number(getQueryParam('team')) >= MAX_TEAMS || !/^[a-f0-9]{32}$/.test(location.hash.slice(1)) || !/^[A-Z2-9]{6}$/.test(getQueryParam('room')))) {
+  if (mobile && (!/^[a-f0-9]{32}$/.test(location.hash.slice(1)) || !/^[A-Z2-9]{6}$/.test(getQueryParam('room')))) {
     lastLinkStatus = 'Ссылка неполная. Откройте свежий QR в Chrome или Safari.';
     return updateSyncStatusLabel();
   }
