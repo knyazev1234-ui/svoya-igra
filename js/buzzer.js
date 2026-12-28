@@ -12,7 +12,7 @@ function generatePressId() {
 }
 
 function getCompactRoster() {
-  return state.teams.slice(0, 12).map((t, idx) => ({
+  return state.teams.slice(0, MAX_TEAMS).map((t, idx) => ({
     idx,
     name: t.name || `Команда ${idx + 1}`,
     color: t.color || TEAM_PRESETS[idx % TEAM_PRESETS.length].color,
@@ -53,7 +53,8 @@ function applyPressEntry(rawEntry) {
   if (seenPressIds.size > 2000) seenPressIds.clear();
 
   const parsed = parseInt(rawEntry.teamIdx, 10);
-  const idx = isNaN(parsed) ? 0 : Math.max(0, Math.min(11, parsed));
+  if (!Number.isInteger(parsed) || parsed < 0 || parsed >= MAX_TEAMS) return false;
+  const idx = parsed;
   const team = ensureTeamSlotForIndex(idx);
   if (!team) return false;
 
@@ -94,7 +95,7 @@ function applyPressEntry(rawEntry) {
 }
 function ensureTeamSlotForIndex(idx) {
   if (!isBuzzerModeActive()) {
-    while (state.teams.length <= idx && state.teams.length < 12) {
+    while (state.teams.length <= idx && state.teams.length < MAX_TEAMS) {
       state.teams.push(makeTeamSlot(state.teams.length));
     }
     if (state.teams[idx]) return state.teams[idx];
@@ -128,10 +129,10 @@ function regenerateRoomCode() {
 }
 function simulateRandomBuzz() {
   const available = state.teams
-    .slice(0, 12)
+    .slice(0, MAX_TEAMS)
     .map((_, i) => i)
     .filter(i => !buzzerState.presses.some(p => p.teamIdx === i));
-  const pool = available.length ? available : state.teams.slice(0, 12).map((_, i) => i);
+  const pool = available.length ? available : state.teams.slice(0, MAX_TEAMS).map((_, i) => i);
   if (!pool.length) return;
   const pick = pool[Math.floor(Math.random() * pool.length)];
   recordTeamPress(pick, 'Тест');

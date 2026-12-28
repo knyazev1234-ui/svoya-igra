@@ -11,7 +11,7 @@ function randomKey() {
 
 function newRoom() {
   buzzerState.room = generateRoomCode();
-  teamKeys = Array.from({length:12}, randomKey);
+  teamKeys = Array.from({length:MAX_TEAMS}, randomKey);
 }
 
 function updateSyncStatusLabel() {
@@ -242,7 +242,7 @@ function connectBroker(s,url) {
 async function initRoomStream() {
   if (session) return;
   if (!mobile && !teamKeys) { newRoom(); return; }
-  if (mobile && (!/^[a-f0-9]{32}$/.test(location.hash.slice(1)) || !/^[A-Z2-9]{6}$/.test(getQueryParam('room')))) {
+  if (mobile && (Number(getQueryParam('team')) >= MAX_TEAMS || !/^[a-f0-9]{32}$/.test(location.hash.slice(1)) || !/^[A-Z2-9]{6}$/.test(getQueryParam('room')))) {
     lastLinkStatus = 'Ссылка неполная. Откройте свежий QR в Chrome или Safari.';
     return updateSyncStatusLabel();
   }

@@ -1,3 +1,4 @@
+const MAX_TEAMS = 10;
 const TEAM_PRESETS = [
   { name: 'Красная команда', colorClass: 'team-red', color: '#c1121f' },
   { name: 'Синяя команда', colorClass: 'team-blue', color: '#0077b6' },
@@ -1301,7 +1302,7 @@ function safeJsonParse(key, fallback) {
 
 const DEFAULT_GAME_META = {
   title: 'Своя Игра — С днем рождения меня!',
-  subtitle: 'Интерактивная викторина с подтемами на табло или внутри карточки • До 12 команд'
+  subtitle: 'Интерактивная викторина с подтемами на табло или внутри карточки • До 10 команд'
 };
 
 
