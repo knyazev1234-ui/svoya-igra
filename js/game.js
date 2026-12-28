@@ -1423,6 +1423,8 @@ function submitMatchingAnswer() {
 }
 
 function renderChallengeQuestion(card, container) {
+  if (card.miniGame === 'eggs') return renderEggDuel(card, container);
+  if (card.miniGame === 'anime') return renderAnimeQuiz(card, container);
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn-primary matching-check';
@@ -1441,6 +1443,8 @@ function renderChallengeQuestion(card, container) {
 // Stop and detach only media owned by the question modal.
 // Hiding a modal or removing a playing audio element alone does not stop playback.
 function stopQuestionMedia() {
+  stopEggDuel();
+  stopAnimeQuiz();
   const mediaEl = document.getElementById('mMedia');
   if (!mediaEl) return;
   mediaEl.querySelectorAll('audio, video').forEach(player => {
