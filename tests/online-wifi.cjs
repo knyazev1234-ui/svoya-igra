@@ -2,31 +2,29 @@
 const {EventEmitter}=require('events');
 const registry=new Map(), clients=new Set();
 let count=0, internet=true;
-class Peer extends EventEmitter {
-  constructor(id,options){
-    super();
-    assert.equal(options.config.iceServers.length,0);
-    this.id=id;this.conns=[];
-    registry.set(id,this);
-    setImmediate(()=>{if(!this.destroyed){this.open=true;this.emit('open')}});
-  }
-  connect(id,options){
-    const target=registry.get(id), a=new EventEmitter(), b=new EventEmitter();
-    a.peer=id;b.metadata=options.metadata;
-    for(const [x,y] of [[a,b],[b,a]]){
-      x.send=bytes=>{if(!x.blocked)setImmediate(()=>y.emit('data',bytes))};
-      x.close=()=>{if(x.open){x.open=y.open=false;x.emit('close');y.emit('close')}};
-      x.other=y;
-    }
-    this.conns.push(a);
-    if(target)setImmediate(()=>{
-      target.conns.push(b);
-      target.emit('connection',b);
-      a.open=b.open=true;b.emit('open');a.emit('open');
-    });
-    return a;
-  }
-  destroy(){this.destroyed=true;this.open=false;registry.delete(this.id);this.conns.forEach(a=>a.close())}
+class RTC {
+ constructor(){this.iceGatheringState='complete';this.key='a=candidate:'+registry.size;registry.set(this.key,this)}
+ createDataChannel(){
+   const c=this.channel={readyState:'connecting'};
+   c.send=data=>{if(!c.blocked)setImmediate(()=>c.other.onmessage({data}))};
+   c.close=()=>{
+     if(c.readyState==='closed')return;
+     c.readyState='closed';
+     c.onclose();
+     c.other?.close();
+   };
+   return c;
+ }
+ async createOffer(){return {type:'offer',sdp:this.key}}
+ async createAnswer(){return {type:'answer',sdp:this.key}}
+ async setLocalDescription(d){this.localDescription=d}
+ async setRemoteDescription(d){
+   if(d.type!=='answer')return;
+   const a=this.channel,b=registry.get(d.sdp).channel;
+   a.other=b;b.other=a;
+   setImmediate(()=>{a.readyState=b.readyState='open';b.onopen();a.onopen()});
+ }
+ close(){this.channel.close()}
 }
 const mqtt={connect(url){
  const c=new EventEmitter();c.connected=true;c.url=url;clients.add(c);
@@ -43,7 +41,7 @@ const vm=require('vm'), fs=require('fs'), assert=require('assert');
 function client(url){
  const location=new URL(url);
  const ctx=vm.createContext({location,URL,URLSearchParams,crypto,performance,TextEncoder,TextDecoder,console,setTimeout,clearTimeout,setInterval,
- Peer,mqtt,window:{Peer,mqtt,RTCPeerConnection:true,location},document:{nodes:{},getElementById(id){return this.nodes[id]??={addEventListener(){},value:""}},addEventListener(){}}});
+ mqtt,window:{mqtt,RTCPeerConnection:RTC,location},document:{nodes:{},getElementById(id){return this.nodes[id]??={addEventListener(){},value:""}},addEventListener(){}}});
  const run=source=>vm.runInContext(source,ctx);
  run(`const MAX_TEAMS=10,state={teams:Array.from({length:10},(_,i)=>({name:'Team'+i,color:'blue',cards:[{title:'Test'}]}))},eggDuel=null,animeDuel=null,currentCell=null;
  function isQuestionReadyForBuzz(){return true}
