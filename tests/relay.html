@@ -39,7 +39,19 @@ start.onclick=async()=>{
   const times=await Promise.all(teams.map(check));
   teams[0].close();await check(await connect(0),0);
   if(count!==11) throw Error('Ошибка количества пакетов');
-  return 'Ответы получены · 10 из 10\nДо ведущего и обратно · '+Math.min(...times)+'–'+Math.max(...times)+' мс\nПовторное подключение прошло успешно.';
+  out.textContent='Проверяю резервный канал HTTPS…';
+  const reg={role:'team',routes:{1:routes[1]},id:routes[1].slice(0,32)};
+  const post=async data=>{
+    const r=await fetch('https://svoya-igra-ws.knyazev1234.workers.dev/v1/'+room,{method:'POST',body:JSON.stringify(data)});
+    if (!r.ok) throw Error('Ошибка HTTPS '+r.status);
+    return r.text();
+  };
+  const packet=btoa(String.fromCharCode(1,...crypto.getRandomValues(new Uint8Array(48))));
+  const poll=post(reg);
+  await new Promise(resolve=>setTimeout(resolve,300));
+  await post({...reg,packet});
+  if (!JSON.parse(await poll).includes(packet)) throw Error('Нет подтверждения HTTPS');
+  return 'HTTPS ↔ WebSocket · успешно\nОтветы получены · 10 из 10\nДо ведущего и обратно · '+Math.min(...times)+'–'+Math.max(...times)+' мс\nПовторное подключение прошло успешно.';
  }
  try {out.textContent=await Promise.race([run(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Сервер не ответил за 20 секунд')),20000)})]);}
  catch(e){out.textContent=e.message}
