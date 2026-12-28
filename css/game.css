@@ -1344,19 +1344,11 @@
 .card-manager-help { color:var(--text-muted); font-size:.88rem; margin-bottom:10px; }
 .card-manager-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:8px; max-height:58vh; overflow:auto; padding:2px; }
 .card-manager-row { display:flex; align-items:flex-start; gap:10px; background:rgba(11,19,43,.75); border:1px solid rgba(91,192,190,.25); border-radius:9px; padding:10px; cursor:pointer; }
-.card-manager-row input[type=checkbox] { margin-top:4px; accent-color:var(--accent-cyan); width:18px; height:18px; flex:none; }
+.card-manager-row input { margin-top:4px; accent-color:var(--accent-cyan); width:18px; height:18px; flex:none; }
 .card-manager-info { display:flex; flex-direction:column; gap:4px; min-width:0; }
 .card-manager-info strong { color:var(--accent-gold); }
 .card-manager-info small { color:var(--text-muted); line-height:1.35; }
-.card-manager-row { display:grid; grid-template-columns:auto minmax(0,1fr); cursor:default; }
-.card-manager-info { cursor:pointer; }
-.card-quantity { grid-column:2; display:flex; align-items:center; gap:5px; align-self:end; }
-.card-quantity button { width:34px; height:32px; padding:0; font-size:1.15rem; }
-.card-quantity input { background:#0b132b; color:white; border:1px solid var(--accent-cyan); border-radius:7px; padding:4px; width:64px; height:32px; text-align:center; font-size:16px; appearance:textfield; }
-.card-quantity input::-webkit-inner-spin-button { appearance:none; }
-.card-quantity input[aria-invalid=true] { border-color:#ff7171; }
-.card-quantity :disabled { opacity:.45; cursor:default; }
-#cardManagerTotal { color:var(--accent-cyan); font-weight:700; }
+.card-manager-info em { color:var(--accent-cyan); font-size:.75rem; font-style:normal; }
 .team-inventory-head { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; font-size:.78rem; color:var(--text-muted); }
 .team-inventory-inspect { padding:4px 8px; font-size:.75rem; }
 .team-inventory-modal { max-width:720px; max-height:88vh; overflow:auto; }
@@ -1671,31 +1663,3 @@ body:not(.buzzer-only-mode) > :is(header, .scoreboard, .buzzer-live-bar) { flex-
 .egg-phone { overflow:auto; gap:12px; }
 .egg-pane { width:100%; min-height:0; flex:1; overflow:auto; touch-action:pan-x pan-y; }
 .egg-pane.egg-zoom img { width:max(200%,950px); max-width:none; height:auto; }
-
-.movie-stage { width:100%; }
-.movie-stage .anime-frame { grid-template-columns:minmax(0,1fr); }
-.movie-stage img.anime-portrait { width:100%; background:white; }
-.movie-phone { gap:2dvh; overflow:auto; }
-.movie-phone .anime-clock { font-size:clamp(20px,4.5dvh,34px); }
-.movie-phone .anime-actions button { min-height:clamp(60px,17dvh,145px); font-size:clamp(15px,4vw,22px); padding:10px 6px; overflow-wrap:anywhere; }
-.movie-phone .anime-actions button:disabled { opacity:.85; }
-.movie-phone .movie-picked { outline:3px solid #ffda76; }
-.movie-phone .movie-right { background:#087c64; }
-
-.wild-title { color:var(--accent-gold); font-size:1.15rem; text-align:center; }
-.wild-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 10px; border-radius:8px; background:#0b132b; overflow-wrap:anywhere; }
-.wild-row span { color:var(--accent-cyan); text-align:right; }
-#cmFooter button[hidden] { display:none; }
-#cmFooter button:disabled { opacity:.45; cursor:default; }
-.wild-phone { position:absolute; inset:0; z-index:100001; display:flex; background:#0b132bf7; overflow:auto; padding:16px; }
-.wild-form { display:grid; gap:16px; margin:auto; width:min(100%,440px); background:#1c2541; color:white; border:1px solid var(--accent-cyan); padding:22px; border-radius:16px; text-align:center; overflow-wrap:anywhere; }
-.wild-form input { width:100%; min-width:0; font-size:18px; text-align:center; padding:14px 6px; }
-.wild-form button { padding:15px; font-size:1.1rem; }
-.wild-form input:disabled { opacity:1; color:var(--accent-gold); }
-.wild-form div:last-child { color:#c8d6ea; font-size:.94rem; }
-
-.team-signal { position:absolute; top:12px; left:8px; width:12px; height:12px; border-radius:50%; background:#9ca7b7; border:2px solid #14213d; box-shadow:0 0 0 1px #ffffff90; cursor:help; }
-.team-signal[data-level="1"] { background:#ff4343; }
-.team-signal[data-level="2"] { background:#ffd341; }
-.team-signal[data-level="3"] { background:#36ee89; }
-.team-card .team-name { width:calc(100% - 24px); }

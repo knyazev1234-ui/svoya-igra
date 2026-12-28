@@ -21,11 +21,8 @@ function animeNode(tag, cls, label = '') {
 
 function renderAnimeQuiz(card, container) {
   stopAnimeQuiz();
-  const movies = card.miniGame==='movies';
-  const duration = movies ? 15000 : 10000;
   const make = animeNode;
   const box = make('div','anime-stage');
-  if (movies) box.classList.add('movie-stage');
   container.append(box);
   const roster = getCompactRoster();
   const teams = make('div','anime-actions');
@@ -59,7 +56,7 @@ function renderAnimeQuiz(card, container) {
   track.append(bar);
   const scores = make('div','anime-actions');
   const answer = make('div','anime-answer');
-  const ready = idx => [...links.values()].some(l => l.idx===idx && (movies ? l.movies : l.animeDuel) && Date.now()-l.seen<6500);
+  const ready = idx => [...links.values()].some(l => l.idx===idx && l.animeDuel && Date.now()-l.seen<6500);
   let players, deck, index, round, deadline, phase, tick, advance, current, closed = false;
   function validate() {
     const [a,b] = selectors.map(s=>s.value);
@@ -75,7 +72,7 @@ function renderAnimeQuiz(card, container) {
   }
   selectors.forEach(s=>s.onchange=validate);
   function setup() {
-    box.replaceChildren(make('div','anime-info',card.a),teams,...(movies?[]:[length]),hint,accept);
+    box.replaceChildren(make('div','anime-info',card.a),teams,length,hint,accept);
     validate();
     tick = setInterval(validate,500);
   }
@@ -84,7 +81,7 @@ function renderAnimeQuiz(card, container) {
     scores.replaceChildren(...players.map(p=>{
       const el = make('div','anime-score');
       el.style.borderColor = p.color;
-      const label = phase==='reveal' ? (movies ? deck[index].options[p.pick] ?? 'Нет ответа' : animeChoice(p.pick)) : p.pick!=null ? '✓ Ответ принят' : '…';
+      const label = phase==='reveal' ? animeChoice(p.pick) : p.pick!=null ? '✓ Ответ принят' : '…';
       el.append(make('strong','',p.name+' · '+p.score),make('div','',label));
       return el;
     }));
@@ -110,7 +107,7 @@ function renderAnimeQuiz(card, container) {
     draw();
     sync();
     const img = current = make('img','anime-portrait');
-    img.alt = (movies?'Ребус ':'Персонаж ')+(index+1);
+    img.alt = 'Персонаж '+(index+1);
     const wait = () => {
       if (closed || current!==img) return;
       const missing = players.filter(p=>!ready(p.idx));
@@ -121,13 +118,13 @@ function renderAnimeQuiz(card, container) {
         return;
       }
       frame.replaceChildren(img);
-      answer.textContent = movies?'Какой фильм зашифрован?':'Мальчик или девочка?';
+      answer.textContent = 'Мальчик или девочка?';
       phase = 'open';
-      deadline = performance.now()+duration;
+      deadline = performance.now()+10000;
       sync();
       function count() {
         const left = Math.max(0,deadline-performance.now());
-        bar.style.width = left*100/duration+'%';
+        bar.style.width = left/100+'%';
         status.textContent = 'Раунд '+(index+1)+' / '+deck.length+'  ·  '+Math.ceil(left/1000)+' с';
         if (!left) finish();
       }
@@ -144,40 +141,40 @@ function renderAnimeQuiz(card, container) {
       frame.replaceChildren(retry);
       answer.textContent = 'Портрет не загрузился. Время остановлено.';
     };
-    img.src = (movies?'media/images/emoji-movies/':'media/images/anime-quiz/')+deck[index].id+'.webp';
+    img.src = 'media/images/anime-quiz/'+deck[index].id+'.webp';
   }
   function finish() {
     if (phase!=='open') return;
     clearInterval(tick);
     phase = 'reveal';
     const person = deck[index];
-    players.forEach(p=>{ if (p.pick===person.correct) p.score++; });
-    answer.textContent = movies?person.name:person.name+' — '+animeChoice(person.correct);
+    players.forEach(p=>{ if (p.pick===person.female) p.score++; });
+    answer.textContent = person.name+' — '+animeChoice(person.female);
     draw();
     sync();
-    advance = setTimeout(()=>{index++; next();}, movies ? 3000 : 2000);
+    advance = setTimeout(()=>{index++; next();}, 2000);
   }
   accept.onclick = () => {
     if (!validate()) return;
     clearInterval(tick);
     players = selectors.map(s=>({...roster[Number(s.value)],score:0}));
-    deck = movies ? movieDeck() : animeNames.map((name,i)=>({name,id:i+1,correct:[3,6,11,14,16,20,25,27,29].includes(i+1)}));
+    deck = animeNames.map((name,i)=>({name,id:i+1,female:[3,6,11,14,16,20,25,27,29].includes(i+1)}));
     for (let i=deck.length-1;i>0;i--) {
       const j = Math.floor(Math.random()*(i+1));
       [deck[i],deck[j]] = [deck[j],deck[i]];
     }
-    if (!movies) deck.length = Number(length.value);
+    deck.length = Number(length.value);
     index = 0;
     animeDuel = {
       view(idx) {
         const p = players.find(p=>p.idx===idx);
         if (!p) return;
-        return {movies,options:movies && phase!=='waiting'?deck[index].options:undefined,round,phase,number:index+1,total:deck.length,deadline,pick:p.pick,score:p.score,
-          correct:phase==='reveal'?deck[index].correct:undefined};
+        return {round,phase,number:index+1,total:deck.length,deadline,pick:p.pick,score:p.score,
+          correct:phase==='reveal'?deck[index].female:undefined};
       },
       receive(idx,msg) {
         const p = players.find(p=>p.idx===idx);
-        if (!p || phase!=='open' || msg.round!==round || (movies ? ![0,1,2,3].includes(msg.pick) : typeof msg.pick!=='boolean')) return;
+        if (!p || phase!=='open' || msg.round!==round || typeof msg.pick!=='boolean') return;
         if (performance.now()>=deadline) return finish();
         if (p.pick!=null) return snapshot(idx);
         p.pick = msg.pick;
@@ -213,46 +210,29 @@ function showAnimePhone(data, offset) {
     }
     return;
   }
-  if (animePhone && animePhone.movies!==data.movies) showAnimePhone(null);
   if (!animePhone) {
     const box = animeNode('div','anime-phone');
     const header = animeNode('strong','');
     const clock = animeNode('div','anime-clock');
     const note = animeNode('div','anime-note');
     const actions = animeNode('div','anime-actions');
-    if (data.movies) box.classList.add('movie-phone');
-    const buttons = (data.movies?[0,1,2,3]:[false,true]).map(value=>{
-      const btn = data.movies
-        ? animeNode('button','btn-secondary')
-        : animeNode('button',value ? 'anime-woman' : 'anime-man',
-          value ? '♀ Девочка' : '♂ Мальчик');
-      btn.onclick=()=>choose(value);
-      actions.append(btn);
-      return btn;
-    });
+    const boy = animeNode('button','anime-man','♂ Мальчик');
+    const girl = animeNode('button','anime-woman','♀ Девочка');
+    actions.append(boy,girl);
     box.append(header,clock,actions,note);
     document.getElementById('mobileBuzzerScreen').append(box);
-    const ui = animePhone = {box,movies:data.movies};
+    const ui = animePhone = {box};
     function paint() {
       const d = ui.data;
       if (Date.now()-lastReply>9500) return showAnimePhone(null);
       const left = Math.max(0,d.deadline+ui.offset-performance.now());
       const shown = d.phase==='reveal';
       const open = d.phase==='open' && left>0 && phoneReady;
-      const label = v => d.movies ? d.options?.[v] : animeChoice(v);
-      buttons.forEach((btn,i)=>{
-        btn.disabled = !open || d.pick!=null || !!ui.request;
-        if (d.movies) {
-          const title = label(i) || '…';
-          if (btn.textContent!==title) btn.textContent=title;
-          btn.classList.toggle('movie-right',shown && i===d.correct);
-          btn.classList.toggle('movie-picked',i===d.pick);
-        }
-      });
+      boy.disabled = girl.disabled = !open || d.pick!=null || !!ui.request;
       header.textContent = rosterCache[getCurrentMobileTeamIdx()].name+' · '+d.number+' / '+d.total+' · Баллы '+d.score;
-      clock.textContent = shown ? label(d.correct) : d.phase==='waiting' ? 'Готовьтесь' : Math.ceil(left/1000)+' с';
+      clock.textContent = shown ? animeChoice(d.correct) : d.phase==='waiting' ? 'Готовьтесь' : Math.ceil(left/1000)+' с';
       note.textContent = shown ? d.pick==null?'Время вышло':d.pick===d.correct?'Верно! +1':'Ошибка' :
-        d.pick!=null?'Принято — '+label(d.pick):ui.request?'Отправляем…':open?'Смотрите на экран ведущего':'Ждём ведущего';
+        d.pick!=null?'Принято — '+animeChoice(d.pick):ui.request?'Отправляем…':open?'Смотрите на экран ведущего':'Ждём ведущего';
       if (open && ui.request && performance.now()-ui.sent>=300) send();
     }
     function send() {
@@ -261,11 +241,13 @@ function showAnimePhone(data, offset) {
     }
     function choose(pick) {
       paint();
-      if (animePhone!==ui || buttons[0].disabled) return;
+      if (animePhone!==ui || boy.disabled) return;
       ui.request = {type:'animeAnswer',device,round:ui.data.round,pick};
       send();
       paint();
     }
+    boy.onclick = ()=>choose(false);
+    girl.onclick = ()=>choose(true);
     ui.paint = paint;
     ui.timer = setInterval(paint,100);
   }

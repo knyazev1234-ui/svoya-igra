@@ -713,16 +713,10 @@ try {
 
 if (!Array.isArray(state.teams) || state.teams.length === 0) {
   state.teams = DEFAULT_TEAMS.map(t => ({ ...t }));
-} else if (state.teams.length > MAX_TEAMS) {
-  try {
-    localStorage.setItem('svoya_v4_teams_before_limit_10', JSON.stringify(state.teams));
-  } catch (error) { console.warn('Не удалось сохранить прежний состав команд', error); }
-  state.teams = state.teams.slice(0, MAX_TEAMS);
+} else if (state.teams.length > 12) {
+  state.teams = state.teams.slice(0, 12);
 }
 
-if (state.meta?.subtitle === 'Интерактивная викторина с подтемами на табло или внутри карточки • До 12 команд') {
-  state.meta.subtitle = DEFAULT_GAME_META.subtitle;
-}
 if (initializeChallenges()) {
   // Preserve older custom challenge cards in the new catalog, and save the original questions.
   try {
@@ -907,7 +901,7 @@ function makeTeamSlot(idx) {
 function setTeamCount(rawCount) {
   const parsed = parseInt(rawCount, 10);
   if (isNaN(parsed)) return;
-  const count = Math.min(MAX_TEAMS, Math.max(1, parsed));
+  const count = Math.min(12, Math.max(1, parsed));
 
   if (count > state.teams.length) {
     for (let i = state.teams.length; i < count; i++) {
@@ -926,7 +920,7 @@ function setTeamCount(rawCount) {
 }
 
 function addTeam() {
-  if (state.teams.length >= MAX_TEAMS) return;
+  if (state.teams.length >= 12) return;
   state.teams.push(makeTeamSlot(state.teams.length));
   saveState(true);
   syncTeamsRosterToPeers();
@@ -943,7 +937,7 @@ function renderTeamCountControls() {
   const currentCount = state.teams.length;
   const frag = document.createDocumentFragment();
 
-  for (let n = 1; n <= MAX_TEAMS; n++) {
+  for (let n = 1; n <= 12; n++) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `team-count-btn ${currentCount === n ? 'active' : ''}`;
@@ -959,7 +953,7 @@ function renderScoreboard() {
   const container = document.getElementById('scoreboard');
   const frag = document.createDocumentFragment();
 
-  state.teams.slice(0, MAX_TEAMS).forEach((team, idx) => {
+  state.teams.slice(0, 12).forEach((team, idx) => {
     const preset = TEAM_PRESETS[idx % TEAM_PRESETS.length];
     const currentColor = team.color || (preset ? preset.color : '#263359');
     const card = document.createElement('div');
@@ -1052,16 +1046,11 @@ function renderScoreboard() {
       invDiv.appendChild(cBtn);
     });
 
-    const signal=document.createElement('span');
-    signal.id='signal'+idx;
-    signal.className='team-signal';
-    signal.setAttribute('role','img');
-    card.append(signal, picker, nameInp, takeCardBtn, statusesDiv, scoreDiv, actionsDiv, invDiv);
+    card.append(picker, nameInp, takeCardBtn, statusesDiv, scoreDiv, actionsDiv, invDiv);
     frag.appendChild(card);
   });
 
   container.replaceChildren(frag);
-  state.teams.forEach((_,i)=>updateTeamSignal(i));
   highlightFirstTeamCard();
 }
 
@@ -1435,7 +1424,7 @@ function submitMatchingAnswer() {
 
 function renderChallengeQuestion(card, container) {
   if (card.miniGame === 'eggs') return renderEggDuel(card, container);
-  if (card.miniGame === 'movies' || card.miniGame === 'anime') return renderAnimeQuiz(card, container);
+  if (card.miniGame === 'anime') return renderAnimeQuiz(card, container);
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn-primary matching-check';
