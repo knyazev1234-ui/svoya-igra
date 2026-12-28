@@ -1681,3 +1681,15 @@ body:not(.buzzer-only-mode) > :is(header, .scoreboard, .buzzer-live-bar) { flex-
 .movie-phone .anime-actions button:disabled { opacity:.85; }
 .movie-phone .movie-picked { outline:3px solid #ffda76; }
 .movie-phone .movie-right { background:#087c64; }
+
+.wild-title { color:var(--accent-gold); font-size:1.15rem; text-align:center; }
+.wild-row { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 10px; border-radius:8px; background:#0b132b; overflow-wrap:anywhere; }
+.wild-row span { color:var(--accent-cyan); text-align:right; }
+#cmFooter button[hidden] { display:none; }
+#cmFooter button:disabled { opacity:.45; cursor:default; }
+.wild-phone { position:absolute; inset:0; z-index:100001; display:flex; background:#0b132bf7; overflow:auto; padding:16px; }
+.wild-form { display:grid; gap:16px; margin:auto; width:min(100%,440px); background:#1c2541; color:white; border:1px solid var(--accent-cyan); padding:22px; border-radius:16px; text-align:center; overflow-wrap:anywhere; }
+.wild-form input { width:100%; min-width:0; font-size:18px; text-align:center; padding:14px 6px; }
+.wild-form button { padding:15px; font-size:1.1rem; }
+.wild-form input:disabled { opacity:1; color:var(--accent-gold); }
+.wild-form div:last-child { color:#c8d6ea; font-size:.94rem; }

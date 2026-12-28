@@ -434,6 +434,7 @@ function closeTeamInventory() {
 }
 
 function resetCardSystemForNewGame() {
+  stopWildRound();
   immunityQueue.length = 0;
   pendingImmunityDecision = null;
   document.getElementById("immunityModal")?.classList.remove("active");
@@ -567,6 +568,7 @@ function drawWildlingOutcomeCard() {
 }
 
 function closeCardModal() {
+  stopWildRound();
   document.getElementById('cardModal').classList.remove('active');
   renderScoreboard();
 }
@@ -593,6 +595,7 @@ function drawCardForTeam(teamIdx, isFreeOverride = false) {
 }
 
 function presentDrawnCard(teamIdx, card) {
+  stopWildRound();
   const team = state.teams[teamIdx];
   if (!team || !card) return;
   ensureTeamCardFields(team);
@@ -772,25 +775,148 @@ function renderTargetTeamTransferUI(container, myIdx, promptText, onPick) {
   container.appendChild(grid);
 }
 
+let wildRound = null;
+let wildPhone = null;
+
+function wildNode(tag, text, cls = '') {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  el.className = cls;
+  if (tag === 'button') el.type = 'button';
+  return el;
+}
+
+function validWildBid(n) {
+  return Number.isSafeInteger(n) && n >= 0 && n <= Math.floor(Number.MAX_SAFE_INTEGER / MAX_TEAMS);
+}
+
+function stopWildRound() {
+  if (!wildRound) return;
+  const round = wildRound;
+  wildRound = null;
+  clearInterval(round.timer);
+  round.bids.forEach((_,idx)=>snapshot(idx));
+}
+
+function receiveWildBid(idx,msg) {
+  const round = wildRound;
+  if (!round || round.id !== msg.id || !state.teams[idx] ||
+      !Number.isInteger(idx) || idx < 0 || idx >= round.bids.length || !validWildBid(msg.amount)) return;
+  if (round.bids[idx] === null) {
+    round.bids[idx] = msg.amount;
+    round.paint();
+  }
+  snapshot(idx);
+}
+
+function showWildPhone(data) {
+  if (wildPhone && wildPhone.id !== data?.id) {
+    clearInterval(wildPhone.timer);
+    wildPhone.box.remove();
+    wildPhone = null;
+  }
+  if (!data) return;
+  if (!wildPhone) {
+    const box = wildNode('div','','wild-phone');
+    const form = wildNode('form','','wild-form');
+    const team = wildNode('strong','');
+    const input = wildNode('input','','form-control');
+    input.type = 'number';
+    input.inputMode = 'numeric';
+    input.min = '0';
+    input.step = '1';
+    input.required = true;
+    input.placeholder = 'Сколько очков внести?';
+    input.setAttribute('aria-label','Взнос команды в очках');
+    const send = wildNode('button','Внести очки','btn-primary');
+    send.type = 'submit';
+    const note = wildNode('div','Можно внести 0. Изменить ставку после отправки нельзя.');
+    note.setAttribute('aria-live','polite');
+    form.append(wildNode('strong','🐺 Нашествие одичалых','wild-title'),
+      wildNode('div','Всем командам нужно собрать '+data.power+' очков'),team,input,send,note);
+    box.append(form);
+    document.getElementById('mobileBuzzerScreen').append(box);
+    const ui = wildPhone = {box,id:data.id,team,input,send,note};
+    function transmit() {
+      if (ui.pending && phoneReady) publish(getCurrentMobileTeamIdx(),ui.pending);
+    }
+    form.onsubmit = e => {
+      e.preventDefault();
+      if (wildPhone !== ui || input.disabled) return;
+      const amount = input.valueAsNumber;
+      if (!validWildBid(amount)) {
+        note.textContent = 'Введите целое число от нуля.';
+        return;
+      }
+      ui.pending = {type:'wildBid',device,id:ui.id,amount};
+      input.disabled = send.disabled = true;
+      note.textContent = 'Отправляем ставку…';
+      transmit();
+    };
+    ui.timer = setInterval(()=>{
+      if (Date.now()-lastReply>9500) return showWildPhone(null);
+      transmit();
+    },600);
+  }
+  const ui = wildPhone;
+  ui.team.textContent = data.name+' · Счёт '+data.score;
+  if (data.bid != null) {
+    ui.pending = null;
+    ui.input.disabled = ui.send.disabled = true;
+    ui.input.value = String(data.bid);
+    ui.send.textContent = '✓ Ставка принята';
+    ui.note.textContent = 'Ждём розыгрыша. Очки спишутся при подведении итогов.';
+  }
+}
+
 function renderWildlingsUI(area, footer, power) {
-  const info = document.createElement('div');
-  info.style.cssText = 'text-align:center; font-weight:700; color:var(--accent-gold);';
-  info.textContent = `Введите ставки команд (нужно суммарно ≥ ${power} очков):`;
-  area.appendChild(info);
-
-  state.teams.forEach((t, idx) => {
-    const row = document.createElement('div');
-    row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px;';
-    row.innerHTML = `<span><strong>${t.name}</strong> (${t.score})</span>
-      <input type="number" min="0" value="0" id="wildBid_${idx}" class="form-control" style="width:120px; padding:4px 8px;" />`;
-    area.appendChild(row);
+  stopWildRound();
+  const bids = state.teams.map(()=>null);
+  const info = wildNode('strong','','wild-title');
+  const rows = state.teams.map(t=>{
+    const row = wildNode('div','','wild-row');
+    const status = wildNode('span','');
+    row.append(wildNode('strong',t.name),status);
+    return {row,status};
   });
-
-  const resolveBtn = document.createElement('button');
-  resolveBtn.className = 'btn-danger';
-  resolveBtn.textContent = '⚔️ Разыграть нашествие';
+  area.append(info,...rows.map(r=>r.row));
+  const resolveBtn = wildNode('button','⚔️ Разыграть нашествие','btn-danger');
+  const skip = wildNode('button','Завершить без остальных','btn-secondary');
+  const confirmZero = wildNode('button','Засчитать 0 не ответившим','btn-danger');
+  const cancel = wildNode('button','Подождать','btn-secondary');
+  let confirming = false;
+  const round = wildRound = {
+    id:randomKey(), bids,
+    view(idx) {
+      const t=state.teams[idx];
+      if (t && idx < bids.length) return {id:this.id,power,bid:bids[idx],name:t.name,score:t.score};
+    },
+    paint() {
+      const missing = bids.filter(v=>v===null).length;
+      info.textContent = 'Ставки с телефонов · '+(bids.length-missing)+' из '+bids.length;
+      rows.forEach(({status},idx)=>{
+        const online = [...links.values()].some(l=>l.idx===idx && l.wildBid && Date.now()-l.seen<7000);
+        status.textContent = bids[idx]!=null ? '✓ Принято' : online ? 'Ждём ставку' : 'Подключите или обновите пульт';
+      });
+      resolveBtn.disabled = missing>0;
+      skip.hidden = !missing || confirming;
+      confirmZero.hidden = cancel.hidden = !missing || !confirming;
+    }
+  };
+  skip.onclick = ()=>{confirming=true;round.paint();};
+  cancel.onclick = ()=>{confirming=false;round.paint();};
+  confirmZero.onclick = ()=>{
+    if (wildRound!==round || !confirming) return;
+    bids.forEach((v,i)=>{if (v===null) bids[i]=0;});
+    round.paint();
+    bids.forEach((_,i)=>snapshot(i));
+  };
+  round.paint();
+  round.timer=setInterval(round.paint,1000);
+  bids.forEach((_,idx)=>snapshot(idx));
   resolveBtn.onclick = () => {
-    const bids = state.teams.map((_, idx) => Math.max(0, Number(document.getElementById(`wildBid_${idx}`).value) || 0));
+    if (wildRound!==round || bids.includes(null)) return;
+    stopWildRound();
     const total = bids.reduce((a, b) => a + b, 0);
     const defended = total >= power;
     const outcome = drawWildlingOutcomeCard();
@@ -835,6 +961,10 @@ function renderWildlingsUI(area, footer, power) {
     saveState(true);
     renderScoreboard();
     area.innerHTML = resultHtml;
+    rows.forEach(({row,status},i)=>{
+      status.textContent = String(bids[i])+' очк.';
+      area.append(row);
+    });
 
     if (defended && outcome.id === 'jail_other_vs_self') {
       const grid = document.createElement('div');
@@ -857,7 +987,7 @@ function renderWildlingsUI(area, footer, power) {
   };
 
   footer.innerHTML = '';
-  footer.appendChild(resolveBtn);
+  footer.append(skip, cancel, confirmZero, resolveBtn);
 }
 
 function useInventoryCard(teamIdx, cardIdx) {
