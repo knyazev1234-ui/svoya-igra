@@ -14,16 +14,20 @@ function newRoom() {
   teamKeys = Array.from({length:MAX_TEAMS}, randomKey);
 }
 
+const DIRECT = '🟢 Напрямую';
+const BACKUP = '🟡 Интернет';
+const LOST = '🔴 Связь потеряна';
+const alive = info => Date.now()-info.seen < 6500;
 function updateSyncStatusLabel() {
   if (mobile) return updateMobileBuzzerUI();
-  document.getElementById('qrSyncStatus').textContent = lastLinkStatus + ' · Телефонов: ' + links.size;
+  const active = [...links.values()].filter(alive);
+  document.getElementById('qrSyncStatus').textContent = lastLinkStatus + ' · Телефонов: ' + active.length;
   state.teams.forEach((team,i) => {
     const el = document.getElementById('presence'+i);
     if (!el) return;
-    const count = [...links.values()].filter(info => info.idx === i).length;
-    const stats = [...links.values()].filter(info=>info.idx===i).map(info=>
-      (info.direct ? 'WebRTC' : 'сервер') + (info.rtt == null ? '' : ' · ' + info.rtt + ' мс'));
-    el.textContent = count ? '🟢 '+count+' на связи · '+stats.join(', ') : 'Ждём подключения';
+    const stats = active.filter(info=>info.idx===i).map(info=>
+      (info.direct ? DIRECT : BACKUP) + (info.rtt == null ? '' : ' · ' + info.rtt + ' мс'));
+    el.textContent = stats.length ? stats.join(' / ') : session?.seenTeams.has(i) ? LOST : 'Ждём подключения';
   });
 }
 
@@ -48,12 +52,12 @@ function loadMqtt() {
 function status() {
   if (!session) return;
   const online = session.ready.size > 0 || session.channels.size > 0 || (!mobile && session.peer?.open);
-  const route = Date.now()-session.directAt < 7000 ? 'WebRTC' : 'сервер';
+  const route = session.directAt ? DIRECT : BACKUP;
   const timing = session.rtt == null ? '' : ' · ' + session.rtt + ' мс туда и обратно';
-  if (!online) phoneReady = false;
-  lastLinkStatus = !online ? (Date.now()-session.start < 8500 ? 'Соединяемся…' :
+  if (!online || (mobile && Date.now()-lastReply>6500)) phoneReady = false;
+  lastLinkStatus = mobile && !phoneReady && lastReply ? LOST+' · Переподключение…' : !online ? (Date.now()-session.start < 8500 ? 'Соединяемся…' :
     'Сеть не отвечает. Попробуйте другую сеть или отключите VPN.') :
-    !mobile ? '🟢 Комната готова · QR v3' : phoneReady ? '🟢 На связи · QR v3 · ' + route + timing :
+    !mobile ? 'Комната готова · Автовыбор связи' : phoneReady ? route + timing :
     'Сеть доступна. Ждём ведущего. Проверьте код комнаты.';
   updateSyncStatusLabel();
   if (mobile && !phoneReady) document.getElementById('mbPressBtn').textContent =
@@ -76,7 +80,7 @@ function stopNetwork() {
   old?.clients.forEach(c => c.end(true));
 }
 
-async function publish(idx, body) {
+async function publish(idx, body, fallback=false) {
   const s = session;
   if (!s || !s.keys[idx]) return;
   const topic = s.base + idx + (mobile ? '/up' : '/down');
@@ -87,20 +91,25 @@ async function publish(idx, body) {
   packet.set(iv);
   packet.set(new Uint8Array(ciphertext),12);
   if (session !== s) return;
-  for (const [channel,team] of s.channels) {
+  if (mobile && body.type!=='hello' && !s.directAt && s.ready.size) fallback=true;
+  const sent = new Set();
+  if (!fallback) for (const [channel,team] of s.channels) {
     if (team===idx && channel.open) {
-      try { channel.send(packet.buffer); } catch { channel.close(); }
+      try { channel.send(packet.buffer); sent.add(channel); } catch { channel.close(); }
     }
   }
-  for (const c of s.ready) if (c.connected) c.publish(topic,packet);
+  // Each phone in a team may have a different route.
+  const needBroker = mobile ? !sent.size :
+    !sent.size || [...links.values()].some(l=>l.idx===idx && alive(l) && !sent.has(l.channel));
+  if (needBroker) for (const c of s.ready) if (c.connected) c.publish(topic,packet);
 }
 
 // Монотонные часы ведущего. Телефоны оценивают смещение по короткому обмену с ним.
 function waitingForStart() {
   return buzzerState.isOpen && session?.unlockAt > performance.now();
 }
-function snapshot(idx,echo) {
-  publish(idx,{type:'state',echo,rev:++revision,hostNow:performance.now(),opensAt:session?.opensAt,eggs:eggDuel?.view(idx),anime:animeDuel?.view(idx),state:buzzerState,teams:getCompactRoster()});
+function snapshot(idx,echo,fallback=false) {
+  publish(idx,{type:'state',echo,rev:++revision,hostNow:performance.now(),opensAt:session?.opensAt,eggs:eggDuel?.view(idx),anime:animeDuel?.view(idx),state:buzzerState,teams:getCompactRoster()},fallback);
 }
 function syncTeamsRosterToPeers() {
   if (mobile) return;
@@ -133,26 +142,38 @@ function sendPress(name) {
   pending = true;
   pendingPress = {type:'press',device,round:buzzerState.round,name,started:Date.now()};
   const request = pendingPress;
-  const transmit = () => {
-    if (pendingPress===request && phoneReady) publish(getCurrentMobileTeamIdx(),request);
+  const transmit = (retry=false) => {
+    if (pendingPress===request && phoneReady) publish(getCurrentMobileTeamIdx(),request,retry && !!session.ready.size);
   };
   transmit();
-  for (const delay of [220,650,1500]) setTimeout(transmit,delay);
+  for (const delay of [220,650,1500]) setTimeout(()=>transmit(true),delay);
   updateMobileBuzzerUI();
 }
 function sendReaction(emoji, id = randomKey()) {
   if (phoneReady) publish(getCurrentMobileTeamIdx(),{type:'reaction',device,emoji,id});
 }
 function hello() {
-  publish(getCurrentMobileTeamIdx(),{type:'hello',animeDuel:true,movies:true,device,seq:++session.seq,
-    sent:performance.now(),rtt:session.rtt});
+  const s = session;
+  const seq = ++s.seq;
+  const idx = getCurrentMobileTeamIdx();
+  const ping = {type:'hello',animeDuel:true,movies:true,device,seq,sent:performance.now(),rtt:s.rtt};
+  publish(idx,ping);
+  // An open data channel can silently stop delivering after a Wi-Fi change.
+  if (s.channels.size) setTimeout(()=>{
+    if (session!==s || s.ack>=seq || !s.ready.size) return;
+    s.directAt=0;
+    publish(idx,{...ping,sent:performance.now()},true);
+  },650);
 }
 
-function receive(idx,msg,direct) {
+function receive(idx,msg,channel) {
+  const direct = !!channel;
   if (mobile) {
     if (msg.type !== 'state' || msg.state?.room !== buzzerState.room || msg.rev <= revision) return;
-    if (direct) session.directAt = Date.now();
+
     if (msg.echo?.device===device && Number.isFinite(msg.echo.sent)) {
+      session.ack = Math.max(session.ack,msg.echo.seq || 0);
+      session.directAt = direct ? Date.now() : 0;
       const now = performance.now();
       session.rtt = Math.max(0,Math.round(now-msg.echo.sent));
       const samples = session.samples;
@@ -189,11 +210,21 @@ function receive(idx,msg,direct) {
   const prev = links.get(id);
   const now = Date.now();
   if (msg.type === 'hello') {
-    if (prev && (msg.seq ? msg.seq<=prev.seq : now-prev.seen<1000)) return;
+    if (prev && msg.seq<=prev.seq) {
+      if (!direct && prev.direct && msg.seq===prev.seq) {
+        // The uplink worked but the phone missed the direct reply.
+        prev.direct=false;
+        prev.channel=null;
+        updateSyncStatusLabel();
+        snapshot(idx,{device:msg.device,sent:msg.sent,seq:msg.seq},true);
+      }
+      return;
+    }
+    session.seenTeams.add(idx);
     const recent = (prev?.recent || []).slice(-4);
     if (Number.isFinite(msg.rtt)) recent.push(msg.rtt);
-    links.set(id,{idx,movies:msg.movies===true,animeDuel:msg.animeDuel===true,seen:now,seq:msg.seq||0,direct,recent,rtt:Number.isFinite(msg.rtt)?msg.rtt:null});
-    snapshot(idx,{device:msg.device,sent:msg.sent});
+    links.set(id,{idx,movies:msg.movies===true,animeDuel:msg.animeDuel===true,seen:now,seq:msg.seq||0,direct,channel,recent,rtt:Number.isFinite(msg.rtt)?msg.rtt:null});
+    snapshot(idx,{device:msg.device,sent:msg.sent,seq:msg.seq},!direct);
     updateSyncStatusLabel();
   } else if (prev && msg.type === 'eggVeto') {
     eggDuel?.receive(idx,msg);
@@ -246,7 +277,7 @@ async function initRoomStream() {
     lastLinkStatus = 'Ссылка неполная. Откройте свежий QR в Chrome или Safari.';
     return updateSyncStatusLabel();
   }
-  const s = session = {samples:[],channels:new Map(),seq:0,directAt:0,clients:[],ready:new Set(),keys:[],queue:Promise.resolve(),
+  const s = session = {seenTeams:new Set(),ack:0,samples:[],channels:new Map(),seq:0,directAt:0,clients:[],ready:new Set(),keys:[],queue:Promise.resolve(),
     base:'si-v2/'+buzzerState.room+'/',start:Date.now()};
   status();
   try {
@@ -273,50 +304,73 @@ setInterval(()=>{
   const now = Date.now();
   startDirect(session);
   if (mobile) {
-    if (now-lastReply>9500) phoneReady=false;
+    if (now-lastReply>6500) phoneReady=false;
     hello();
     if (pending && (!phoneReady || now-pendingPress.started>4500)) {pending=false;pendingPress=null;}
   } else {
-    for (const [id,info] of links) if (now-info.seen>12000) links.delete(id);
+    for (const [id,info] of links) if (now-info.seen>6500) links.delete(id);
   }
   status();
 },2000);
 document.addEventListener('visibilitychange',()=>{
   if (!document.hidden && session && !mobile) syncTeamsRosterToPeers();
   if (mobile && !document.hidden && session) {
-    if (Date.now()-lastReply>9500) phoneReady=false;
+    if (Date.now()-lastReply>6500) {
+      phoneReady=false;
+      session.nextTry=0;
+      startDirect(session);
+    }
     hello();
     status();
   }
 });
 
-// WebRTC работает параллельно с MQTT. Ключ команды не передаётся серверу сигнализации.
+// Only host ICE candidates. No STUN or TURN. MQTT remains subscribed for failover.
 function startDirect(s) {
   if (!window.Peer || !window.RTCPeerConnection || s.nextTry>Date.now()) return;
-  if (s.channels.size && mobile && Date.now()-lastReply<9500) return;
+  if (mobile && s.channels.size && Date.now()-Math.max(s.openedAt,s.directAt)<5500) return;
+  if (!mobile && s.peer && !s.peer.destroyed && s.channels.size) {
+    if (s.peer.disconnected) {
+      s.nextTry=Date.now()+4000;
+      try { s.peer.reconnect(); } catch {}
+    }
+    return;
+  }
   if (s.peer?.open && !mobile) return;
-  s.nextTry = Date.now()+15000;
+  s.nextTry = Date.now()+8000;
   const old = s.peer;
   s.peer = null;
+  s.directAt=0;
+  s.channels.clear();
   old?.destroy();
-  const id = 'quiz3-'+buzzerState.room;
+  const id = 'quiz-wifi-'+buzzerState.room;
   let peer;
-  try { peer = s.peer = new Peer(mobile ? 'p'+randomKey() : id,{secure:true,debug:0}); }
+  try { peer = s.peer = new Peer(mobile ? 'p'+randomKey() : id,{secure:true,debug:0,config:{iceServers:[]}}); }
   catch { return; }
   const current = ()=>session===s && peer===s.peer;
   function bind(channel,idx) {
     if (!current() || !Number.isInteger(idx) || !s.keys[idx]) {channel.close();return;}
     const remove = ()=>{
-      s.channels.delete(channel);
+      if (!s.channels.delete(channel)) return;
+      if (current() && !mobile) {
+        for (const l of links.values()) if (l.channel===channel) {
+          l.channel=null;
+          l.direct=false;
+        }
+      }
       if (current() && mobile) {
         s.directAt=0;
-        s.nextTry=Date.now()+2500;
+        s.nextTry=Date.now()+800;
+        if (!s.ready.size) phoneReady=false;
+        status();
+        setTimeout(()=>{if(current()) startDirect(s);},850);
         hello();
       }
     };
     channel.on('open',()=>{
       if (!current()) return channel.close();
       s.channels.set(channel,idx);
+      s.openedAt=Date.now();
       if (mobile) hello();
       status();
     });
@@ -324,7 +378,7 @@ function startDirect(s) {
       if (!current() || !s.channels.has(channel)) return;
       const topic = s.base+idx+(mobile?'/down':'/up');
       const bytes = new Uint8Array(data);
-      s.queue = s.queue.then(()=>decodePacket(s,topic,bytes,true)).catch(()=>{});
+      s.queue = s.queue.then(()=>decodePacket(s,topic,bytes,channel)).catch(()=>{});
     });
     channel.on('close',remove);
     channel.on('error',remove);
@@ -346,7 +400,7 @@ function startDirect(s) {
   });
   peer.on('disconnected',()=>{
     if (current() && !mobile && !peer.destroyed) {
-      setTimeout(()=>{if (current() && peer.disconnected && !peer.destroyed) peer.reconnect();},2500);
+      setTimeout(()=>{if (current() && peer.disconnected && !peer.destroyed) { try { peer.reconnect(); } catch {} }},2500);
     }
   });
 }
