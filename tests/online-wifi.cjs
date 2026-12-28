@@ -106,5 +106,18 @@ async function wait(f){for(let i=0;i<100;i++){if(f())return;await sleep(50)}thro
  p('hello()');
  await wait(()=>p('phoneReady'));
  console.log('Loss indication and direct operation without MQTT passed');
+ internet=true;
+ const dropSignals=`const realPublish=publish;publish=(i,msg,backup)=>msg.type==='rtc'?undefined:realPublish(i,msg,backup)`;
+ h(dropSignals);
+ const retry=client(h('buildTeamBuzzerUrl(1)'));
+ retry(dropSignals);
+ await wait(()=>retry('phoneReady && session.directAt>0'));
+ console.log('Lost setup packets recovered through heartbeats');
+ retry('stopNetwork()');
+ h('window.RTCPeerConnection=undefined');
+ const unsupported=client(h('buildTeamBuzzerUrl(2)'));
+ await wait(()=>unsupported('phoneReady && lastLinkStatus.includes(rtcFailure.unsupported)'));
+ assert(unsupported('lastLinkStatus.includes(BACKUP)'));
+ console.log('Host failure reported to phone, fallback stayed available');
  process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -113,6 +113,10 @@ function waitingForStart() {
   return buzzerState.isOpen && session?.unlockAt > performance.now();
 }
 function snapshot(idx,echo,fallback=false) {
+  if (echo && fallback) {
+    const reply=session.replies.get(idx+'-'+echo.device);
+    if (reply) echo.rtc=reply;
+  }
   publish(idx,{type:'state',echo,rev:++revision,hostNow:performance.now(),opensAt:session?.opensAt,eggs:eggDuel?.view(idx),anime:animeDuel?.view(idx),state:buzzerState,teams:getCompactRoster()},fallback);
 }
 function syncTeamsRosterToPeers() {
@@ -161,6 +165,8 @@ function hello() {
   const seq = ++s.seq;
   const idx = getCurrentMobileTeamIdx();
   const ping = {type:'hello',animeDuel:true,movies:true,device,seq,sent:performance.now(),rtt:s.rtt};
+  const call=s.calls.get(idx+'-'+device);
+  if (call?.signal && !call.answered && !call.opened) ping.rtc=call.signal;
   publish(idx,ping);
   // An open data channel can silently stop delivering after a Wi-Fi change.
   if (s.channels.size) setTimeout(()=>{
@@ -180,6 +186,7 @@ function receive(idx,msg,channel) {
     if (msg.type !== 'state' || msg.state?.room !== buzzerState.room || msg.rev <= revision) return;
 
     if (msg.echo?.device===device && Number.isFinite(msg.echo.sent)) {
+      if (!direct && msg.echo.rtc) handleSignal(session,idx,msg.echo.rtc);
       session.ack = Math.max(session.ack,msg.echo.seq || 0);
       session.directAt = direct ? Date.now() : 0;
       const now = performance.now();
@@ -229,6 +236,8 @@ function receive(idx,msg,channel) {
       }
       return;
     }
+    if (!direct && msg.rtc?.device===msg.device) handleSignal(session,idx,msg.rtc);
+    if (direct) session.replies.delete(id);
     session.seenTeams.add(idx);
     const recent = (prev?.recent || []).slice(-4);
     if (Number.isFinite(msg.rtt)) recent.push(msg.rtt);
@@ -289,7 +298,7 @@ async function initRoomStream() {
     lastLinkStatus = 'Ссылка неполная. Откройте свежий QR в Chrome или Safari.';
     return updateSyncStatusLabel();
   }
-  const s = session = {calls:new Map(),hint:'Проверяем прямую связь…',seenTeams:new Set(),ack:0,samples:[],channels:new Map(),seq:0,directAt:0,clients:[],ready:new Set(),keys:[],queue:Promise.resolve(),
+  const s = session = {replies:new Map(),calls:new Map(),hint:'Проверяем прямую связь…',seenTeams:new Set(),ack:0,samples:[],channels:new Map(),seq:0,directAt:0,clients:[],ready:new Set(),keys:[],queue:Promise.resolve(),
     base:'si-v2/'+buzzerState.room+'/',start:Date.now()};
   status();
   try {
@@ -336,7 +345,7 @@ setInterval(()=>{
     hello();
     if (pending && (!phoneReady || now-pendingPress.started>4500)) {pending=false;pendingPress=null;}
   } else {
-    for (const [id,info] of links) if (now-info.seen>6500) links.delete(id);
+    for (const [id,info] of links) if (now-info.seen>6500) { links.delete(id); session.replies.delete(id); }
   }
   status();
 },2000);
@@ -374,26 +383,62 @@ function startDirect(s) {
   beginCall(s,idx,device,++s.seq);
 }
 
+// Repeat setup messages in the normal encrypted heartbeat until the phone
+// confirms the route. Duplicate or delayed broker messages must not restart ICE.
+const rtcFailure = {
+  unsupported:'На ПК недоступен WebRTC. Проверьте настройки браузера.',
+  address:'Браузер ПК не нашёл сетевой адрес для WebRTC.',
+  offer:'ПК не смог принять параметры пульта.',
+  answer:'ПК не смог создать ответ WebRTC.',
+  init:'На ПК не удалось запустить WebRTC.',
+  failed:'Прямой маршрут не найден. Проверьте общую сеть и VPN.'
+};
+
+function signalReply(s,idx,phone,attempt,kind,extra={}) {
+  if (s!==session) return;
+  const id=idx+'-'+phone;
+  const packet={type:'rtc',device:phone,attempt,kind,...extra};
+  if (s.replies.size>=100 && !s.replies.has(id)) s.replies.delete(s.replies.keys().next().value);
+  s.replies.set(id,packet);
+  if (kind!=='received') publish(idx,packet,true);
+}
+
 function handleSignal(s,idx,msg) {
-  if (!/^[a-f0-9]{32}$/.test(msg.device) || !Number.isSafeInteger(msg.attempt) ||
-      typeof msg.sdp!=='string' || msg.sdp.length>32000 || !window.RTCPeerConnection) return;
+  if (!/^[a-f0-9]{32}$/.test(msg.device) || !Number.isSafeInteger(msg.attempt)) return;
   const id=idx+'-'+msg.device;
   const call=s.calls.get(id);
   if (mobile) {
-    if (msg.device!==device || msg.kind!=='answer' || call?.attempt!==msg.attempt || call.answered) return;
+    if (msg.device!==device || call?.attempt!==msg.attempt || call.answered || call.opened) return;
+    if (msg.kind==='error') {
+      call.fail(Object.hasOwn(rtcFailure,msg.code) ? rtcFailure[msg.code] : rtcFailure.failed);
+      return;
+    }
+    if (msg.kind==='received') {
+      call.received=true;
+      s.hint='ПК получил запрос. Ждём адрес ПК…';
+      return;
+    }
+  }
+  if (typeof msg.sdp!=='string' || msg.sdp.length>32000) return;
+  if (mobile && msg.kind==='answer') {
     call.answered=true;
     s.hint='Ведущий ответил. Проверяем маршрут…';
     call.pc.setRemoteDescription({type:'answer',sdp:msg.sdp}).catch(()=>call.fail('Браузер не принял ответ ведущего.'));
-  } else if (msg.kind==='offer' && (!call || call.attempt<msg.attempt)) {
-    if (!call && s.calls.size>=60) return;
+  } else if (!mobile && msg.kind==='offer') {
+    if (call?.attempt>=msg.attempt || s.replies.get(id)?.attempt>=msg.attempt) return;
+    if (!window.RTCPeerConnection || (!call && s.calls.size>=60)) {
+      signalReply(s,idx,msg.device,msg.attempt,'error',{code:'unsupported'});
+      return;
+    }
     call?.stop();
+    signalReply(s,idx,msg.device,msg.attempt,'received');
     beginCall(s,idx,msg.device,msg.attempt,msg.sdp);
   }
 }
 
 async function beginCall(s,idx,phone,attempt,offer) {
   const id=idx+'-'+phone;
-  let pc,call;
+  let pc,call,stage='init';
   try {
     // Host candidates first. STUN provides additional candidates, never relays game data.
     pc=new window.RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
@@ -412,8 +457,9 @@ async function beginCall(s,idx,phone,attempt,offer) {
       pc.close();
       if (mobile) s.directAt=0;
     }
-    function fail(reason) {
+    function fail(reason,code="failed") {
       if (!current()) return;
+      if (!mobile && !call.opened) signalReply(s,idx,phone,attempt,'error',{code});
       stop();
       if (mobile) {
         s.hint=reason;
@@ -428,7 +474,7 @@ async function beginCall(s,idx,phone,attempt,offer) {
     call={pc,channel,attempt,created:Date.now(),stop,fail};
     s.calls.set(id,call);
     const blocked='Прямой канал не открылся. Проверьте общую сеть и VPN.';
-    call.timeout=setTimeout(()=>fail(call.answered || !mobile ? blocked : 'Ведущий не ответил на запрос WebRTC.'),13000);
+    call.timeout=setTimeout(()=>fail(call.answered || !mobile ? blocked : call.received ? 'ПК получил запрос, но ответ не дошёл.' : 'Нет подтверждения запроса от ПК.'),17000);
     pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==='failed') fail(blocked);};
     channel.onclose=channel.onerror=()=>fail('Прямой канал прервался. Подключаемся снова…');
     channel.onopen=()=>{
@@ -448,25 +494,37 @@ async function beginCall(s,idx,phone,attempt,offer) {
       const data=new Uint8Array(event.data);
       s.queue=s.queue.then(()=>current() && decodePacket(s,topic,data,channel)).catch(()=>{});
     };
+    stage='offer';
     if (!mobile) await pc.setRemoteDescription({type:'offer',sdp:offer});
+    stage='answer';
     const description=mobile ? await pc.createOffer() : await pc.createAnswer();
     await pc.setLocalDescription(description);
     // Gather candidates once so brokers cannot reorder candidates and SDP.
     if (pc.iceGatheringState!=='complete') await new Promise(resolve=>{
-      const timer=setTimeout(resolve,2200);
+      const timer=setTimeout(resolve,5000);
+      const early=setTimeout(()=>{
+        if (current() && pc.localDescription?.sdp.includes('a=candidate:')) {
+          clearTimeout(timer);
+          resolve();
+        }
+      },1800);
       pc.onicegatheringstatechange=()=>{
-        if (pc.iceGatheringState==='complete') {clearTimeout(timer);resolve();}
+        if (pc.iceGatheringState==='complete') {clearTimeout(timer);clearTimeout(early);resolve();}
       };
     });
     if (!current()) return;
     const sdp=pc.localDescription.sdp;
-    if (!sdp.includes('a=candidate:')) return fail('Браузер не нашёл сетевой адрес для WebRTC.');
-    await publish(idx,{type:'rtc',device:phone,attempt,kind:description.type,sdp},true);
+    if (!sdp.includes('a=candidate:')) return fail('Браузер телефона не нашёл сетевой адрес для WebRTC.','address');
+    if (mobile) {
+      call.signal={type:'rtc',device:phone,attempt,kind:'offer',sdp};
+      await publish(idx,call.signal,true);
+    } else signalReply(s,idx,phone,attempt,'answer',{sdp});
   } catch {
-    if (call) call.fail('Не удалось согласовать прямую связь.');
+    if (call) call.fail('Не удалось согласовать прямую связь.',stage);
     else {
       pc?.close();
       if (mobile) s.hint='Не удалось запустить WebRTC в этом браузере.';
+      else signalReply(s,idx,phone,attempt,'error',{code:'init'});
     }
   }
 }
