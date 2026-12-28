@@ -66,6 +66,8 @@ function status() {
     'Сеть не отвечает. Попробуйте другую сеть или отключите VPN.') :
     !mobile ? 'Комната готова · Автовыбор связи' : phoneReady ? route + timing + (directFresh(session) ? '' : '\n'+(session.channels.size ? 'Проверяем прямую связь…' : session.hint)+phase) :
     'Сеть доступна. Ждём ведущего. Проверьте код комнаты.';
+  const healthy=session.clients.filter(c=>c.verified && Date.now()-c.verified<11000).length;
+  lastLinkStatus+=' · Серверы '+healthy+'/2';
   updateSyncStatusLabel();
   if (mobile && !phoneReady) document.getElementById('mbPressBtn').textContent =
     online ? 'ЖДЁМ ВЕДУЩЕГО' : 'ПОДКЛЮЧЕНИЕ…';
@@ -110,8 +112,8 @@ async function publish(idx, body, fallback=false) {
     }
   }
   // Each phone in a team may have a different route.
-  const needBroker = mobile ? !sent.size :
-    !sent.size || [...links.values()].some(l=>l.idx===idx && alive(l) && !sent.has(l.channel));
+  const needBroker = mobile ? (!sent.size || body.type==='press' || (body.type==='hello' && body.seq%3===0)) :
+    !sent.size || (body.type==='state' && !body.echo) || [...links.values()].some(l=>l.idx===idx && alive(l) && !sent.has(l.channel));
   if (needBroker) for (const c of s.ready) if (c.connected) c.publish(topic,packet);
 }
 
@@ -311,23 +313,53 @@ function connectBroker(s,url) {
   const c = mqtt.connect(url,{connectTimeout:8000,reconnectPeriod:3500,keepalive:15,
     resubscribe:false,queueQoSZero:false,clientId:'si'+randomKey().slice(0,20)});
   s.clients.push(c);
+  const probe=s.base+'check/'+randomKey();
+  const live=()=>s===session && s.clients.includes(c);
+  let pendingCheck, since=Date.now(), checked=0;
+  c.checkLink=(now)=>{
+    if(!live()) return;
+    if(s.ready.has(c) && c.connected && !pendingCheck && now-checked>=4000){
+      checked=now;
+      pendingCheck=randomKey();
+      c.publish(probe,pendingCheck);
+    }
+    const expired=s.ready.has(c) ? pendingCheck && now-checked>6000 : now-since>15000;
+    if(expired && now-(s.lastRepair||0)>2500){
+      s.lastRepair=now;
+      s.ready.delete(c);
+      s.clients.splice(s.clients.indexOf(c),1);
+      c.end(true);
+      connectBroker(s,url);
+      status();
+    }
+  };
   c.on('connect',()=>{
     // Subscribe to explicit team topics. Some public brokers filter wildcards.
     const topics=mobile ? s.base+getCurrentMobileTeamIdx()+'/down' : s.keys.map((_,i)=>s.base+i+'/up');
-    c.subscribe(topics,(err,grants)=>{
-      if (s!==session || err || !c.connected || grants?.some(g=>g.qos===128)) return;
+    if(!live()) return;
+    c.subscribe([].concat(topics,probe),(err,grants)=>{
+      if (!live() || err || !c.connected || grants?.some(g=>g.qos===128)) return;
+      pendingCheck=null; checked=0;
       s.ready.add(c);
+      c.checkLink(Date.now());
       if (mobile) { hello(); startDirect(s); }
       status();
     });
   });
   c.on('message',(topic,data,packet)=>{
-    if (packet.retain) return;
+    if (!live() || packet.retain) return;
+    if(topic===probe){
+      if(pendingCheck && data.toString()===pendingCheck){
+        pendingCheck=null;
+        c.verified=Date.now();
+      }
+      return;
+    }
     // Расшифровываем в порядке доставки, даже при одновременных нажатиях.
     s.queue = s.queue.then(()=>decodePacket(s,topic,data)).catch(()=>{});
   });
   c.on('error',e=>console.warn('QR',e.message));
-  c.on('close',()=>{s.ready.delete(c);if (session===s) status();});
+  c.on('close',()=>{if(s.ready.delete(c)) since=Date.now(); c.verified=0; if(live()) status();});
 }
 
 async function initRoomStream() {
@@ -337,6 +369,7 @@ async function initRoomStream() {
     lastLinkStatus = 'Ссылка неполная. Откройте свежий QR в Chrome или Safari.';
     return updateSyncStatusLabel();
   }
+  lastReply=0; revision=0;
   const s = session = {replies:new Map(),calls:new Map(),hint:'Проверяем прямую связь…',seenTeams:new Set(),ack:0,samples:[],channels:new Map(),seq:0,directAt:0,clients:[],ready:new Set(),keys:[],queue:Promise.resolve(),
     base:'si-v2/'+buzzerState.room+'/',start:Date.now()};
   status();
@@ -371,15 +404,9 @@ async function initRoomStream() {
 setInterval(()=>{
   if (!session) return;
   const now = Date.now();
+  for(const c of [...session.clients]) c.checkLink(now);
   startDirect(session);
   if (mobile) {
-    // Reopen one stale subscription at a time, keeping the other route alive.
-    if (now-Math.max(session.lastRefresh || session.start,lastReply)>12000 && session.ready.size && !session.channels.size) {
-      const c=[...session.ready][0];
-      session.lastRefresh=now;
-      session.ready.delete(c);
-      c.reconnect();
-    }
     if (now-lastReply>6500) phoneReady=false;
     hello();
     if (pending && (!phoneReady || now-pendingPress.started>4500)) {pending=false;pendingPress=null;}
@@ -388,7 +415,8 @@ setInterval(()=>{
   }
   status();
 },2000);
-document.addEventListener('visibilitychange',()=>{
+function resumeNetwork(){
+  if(session && !document.hidden) for(const c of [...session.clients]) c.checkLink(Date.now());
   if (!document.hidden && session && !mobile) syncTeamsRosterToPeers();
   if (mobile && !document.hidden && session) {
     if (Date.now()-lastReply>6500) {
@@ -400,7 +428,10 @@ document.addEventListener('visibilitychange',()=>{
     hello();
     status();
   }
-});
+}
+document.addEventListener('visibilitychange',resumeNetwork);
+window.addEventListener('online',resumeNetwork);
+window.addEventListener('pageshow',resumeNetwork);
 
 // The phone offers a negotiated data channel. SDP travels in the same encrypted
 // per-team packets as the game. A second broker may deliver the same offer.
