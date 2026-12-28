@@ -28,7 +28,7 @@ function updateTeamSignal(i) {
   const level = Math.max(0,...phones.map(quality));
   const stats = phones.map(p=>{
     const q = quality(p);
-    return colors[q]+' '+levels[q]+' · '+(p.cloud?'Cloudflare':p.direct?'WebRTC':'сервер')+
+    return colors[q]+' '+levels[q]+' · '+(p.http?'HTTPS':p.cloud?'Cloudflare':p.direct?'WebRTC':'сервер')+
       (p.rtt==null?'':' · '+p.rtt+' мс');
   }).join(' / ') || 'Нет подключённых телефонов';
   const el=document.getElementById('presence'+i);
@@ -51,6 +51,9 @@ function updateSyncStatusLabel() {
 // Два независимых канала. Код комнаты виден брокеру, ключ команды остаётся в QR.
 const brokers = ['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 const device = randomKey();
+// Sequence belongs to the device, including manual reconnects in this tab.
+let helloSequence = 0;
+const httpsOnly = mobile && getQueryParam('transport')==='https';
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 let loadingMqtt;
@@ -68,21 +71,31 @@ function loadMqtt() {
 
 function status() {
   if (!session) return;
-  const online = session.cloudReady || session.ready.size > 0 || session.channels.size > 0 || (!mobile && session.peer?.open);
-  const route = Date.now()-session.cloudAt < 6500 ? 'Cloudflare' : Date.now()-session.directAt < 7000 ? 'WebRTC' : 'сервер';
+  const online = Date.now()-lastReply<3500 || Date.now()-session.httpAt<9000 || session.cloudReady || session.ready.size > 0 || session.channels.size > 0 || (!mobile && session.peer?.open);
+  const route = Date.now()-session.cloudAt < 4500 ? 'Cloudflare' : Date.now()-session.httpAt<6500 ? 'HTTPS' : Date.now()-session.directAt < 7000 ? 'WebRTC' : 'сервер';
   const timing = session.rtt == null ? '' : ' · ' + session.rtt + ' мс туда и обратно';
   if (!online) phoneReady = false;
   lastLinkStatus = !online ? (Date.now()-session.start < 8500 ? 'Соединяемся…' :
     'Сеть не отвечает. Попробуйте другую сеть или отключите VPN.') :
-    !mobile ? '🟢 Комната готова · QR v3'+(session.cloudReady?' · Cloudflare':'') : phoneReady ? '🟢 На связи · QR v3 · ' + route + timing :
-    'Сеть доступна. Ждём ведущего. Проверьте код комнаты.';
+    !mobile ? '🟢 Комната готова · QR v6'+(session.cloudReady?' · Cloudflare':'') : phoneReady ? '🟢 На связи · QR v6 · ' + route + timing :
+    Date.now()-(lastReply || session.start)>8000 ?
+      'Нет ответа от ведущего. Сверьте код комнаты и QR своей команды. Переподключаемся…' :
+      'Ждём ответа ведущего…';
   updateSyncStatusLabel();
+  const reconnect=document.getElementById('mbReconnect');
+  if (mobile && reconnect) reconnect.hidden=phoneReady || Date.now()-session.start<4500;
   if (mobile && !phoneReady) document.getElementById('mbPressBtn').textContent =
     online ? 'ЖДЁМ ВЕДУЩЕГО' : 'ПОДКЛЮЧЕНИЕ…';
   if (mobile && phoneReady && waitingForStart()) {
     document.getElementById('mbPressBtn').textContent = 'ПРИГОТОВЬТЕСЬ';
     document.getElementById('mbStatusBox').textContent = lastLinkStatus;
   }
+}
+
+function reconnectPhone() {
+  if (!mobile || phoneReady) return;
+  stopNetwork();
+  initRoomStream();
 }
 
 function stopNetwork() {
@@ -97,6 +110,7 @@ function stopNetwork() {
   clearTimeout(old?.probeTimer);
   clearInterval(old?.cloudWatch);
   clearTimeout(old?.cloudRetry);
+  old?.stopHttp?.();
   old?.cloud?.close();
   old?.peer?.destroy();
   old?.clients.forEach(c => c.end(true));
@@ -114,16 +128,14 @@ async function publish(idx, body) {
   packet.set(new Uint8Array(ciphertext),12);
   if (session !== s) return;
   if (body.type==='press' && (body!==pendingPress || Date.now()-body.started>=4500)) return;
+  s.sendHttp?.(idx,packet);
   if (s.cloudReady && s.cloud?.readyState===1 && s.cloud.bufferedAmount<131072) {
     const frame=new Uint8Array(packet.length+1);
     frame[0]=idx;
     frame.set(packet,1);
     try {
       s.cloud.send(frame.buffer);
-      // First try the ordered path only when the host recently responded on it.
-      // An unconfirmed press automatically fans out on the 220 ms retry.
-      if (mobile && body.type==='press' && Date.now()-body.started<180 &&
-          Date.now()-s.cloudAt<4500) return;
+      // Send via every live route immediately. The host accepts each team once per round.
     } catch { s.cloud.close(); }
   }
   for (const [channel,team] of s.channels) {
@@ -215,11 +227,11 @@ function sendReaction(emoji, id = randomKey()) {
   if (phoneReady) publish(getCurrentMobileTeamIdx(),{type:'reaction',device,emoji,id});
 }
 function hello() {
-  publish(getCurrentMobileTeamIdx(),{type:'hello',wildBid:true,animeDuel:true,movies:true,device,seq:++session.seq,
+  publish(getCurrentMobileTeamIdx(),{type:'hello',wildBid:true,animeDuel:true,movies:true,device,seq:++helloSequence,
     sent:performance.now(),rtt:session.rtt});
 }
 
-function receive(idx,msg,direct,cloud) {
+function receive(idx,msg,direct,cloud,http) {
   if (mobile) {
     if (msg.type !== 'state' || msg.state?.room !== buzzerState.room) return;
     // A slower copy on WebRTC proves the channel is alive but must never rewind state.
@@ -268,7 +280,7 @@ function receive(idx,msg,direct,cloud) {
     if (prev && (msg.seq ? msg.seq<=prev.seq : now-prev.seen<1000)) return;
     const recent = (prev?.recent || []).slice(-4);
     if (Number.isFinite(msg.rtt)) recent.push(msg.rtt);
-    links.set(id,{idx,wildBid:msg.wildBid===true,movies:msg.movies===true,animeDuel:msg.animeDuel===true,seen:now,seq:msg.seq||0,direct,cloud,recent,rtt:Number.isFinite(msg.rtt)?msg.rtt:null});
+    links.set(id,{idx,wildBid:msg.wildBid===true,movies:msg.movies===true,animeDuel:msg.animeDuel===true,seen:now,seq:msg.seq||0,direct,cloud,http,recent,rtt:Number.isFinite(msg.rtt)?msg.rtt:null});
     snapshot(idx,{device:msg.device,sent:msg.sent});
     updateSyncStatusLabel();
   } else if (prev && msg.type === 'wildBid') {
@@ -293,7 +305,7 @@ function receive(idx,msg,direct,cloud) {
   }
 }
 
-async function decodePacket(s,topic,bytes,direct=false,cloud=false) {
+async function decodePacket(s,topic,bytes,direct=false,cloud=false,http=false) {
   if (session !== s || bytes.length < 29 || bytes.length > 65536) return;
   const idx = Number(topic.slice(s.base.length).split('/')[0]);
   if (!s.keys[idx] || topic !== s.base+idx+(mobile?'/down':'/up')) return;
@@ -301,6 +313,10 @@ async function decodePacket(s,topic,bytes,direct=false,cloud=false) {
     additionalData:encoder.encode(topic)},s.keys[idx],bytes.subarray(12));
   if (session !== s) return;
   const msg=JSON.parse(decoder.decode(data));
+  if (http && msg.type==='state' && mobile && msg.rev>(s.httpRev||0)) {
+    s.httpRev=msg.rev;
+    s.httpAt=Date.now();
+  }
   if (cloud && mobile && msg.type==='state' && msg.rev>(s.cloudRev||0)) {
     s.cloudRev=msg.rev;
     s.cloudAt=Date.now();
@@ -313,10 +329,70 @@ async function decodePacket(s,topic,bytes,direct=false,cloud=false) {
     seen.add(id);
     if (seen.size>512) seen.delete(seen.values().next().value);
   }
-  receive(idx,msg,direct,cloud);
+  receive(idx,msg,direct,cloud,http);
 }
 
 // One encrypted multiplexed socket per browser. Never queue stale actions offline.
+// Some mobile networks accept HTTPS but never complete a WebSocket handshake.
+// Keep one long poll only while the normal room transport is unavailable.
+function setupHttp(s, reg) {
+  const url='https://svoya-igra-ws.knyazev1234.workers.dev/v1/'+buzzerState.room;
+  const auth={...reg,id:randomKey()};
+  const active=new Set();
+  async function post(data,timeout) {
+    const ctrl=new AbortController();
+    const timer=setTimeout(()=>ctrl.abort(),timeout);
+    active.add(ctrl);
+    try {
+      const res=await fetch(url,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
+        body:JSON.stringify(data),signal:ctrl.signal});
+      if (!res.ok) throw Error('HTTP '+res.status);
+      return await res.text();
+    } finally { clearTimeout(timer);active.delete(ctrl); }
+  }
+  let polling=false, failures=0, next=0;
+  const needed=()=>!s.cloudReady || (mobile && Date.now()-(s.cloudAt||0)>3500);
+  s.sendHttp=(idx,packet)=>{
+    if (!s.http || !needed() || active.size>=24) return;
+    let str=String.fromCharCode(idx);
+    for(let i=0;i<packet.length;i+=8192) str+=String.fromCharCode(...packet.subarray(i,i+8192));
+    post({...auth,packet:btoa(str)},3500).catch(()=>{});
+  };
+  async function poll(){
+    if (session!==s || polling || Date.now()<next) return;
+    if (!needed()) { s.http=false;return; }
+    polling=true;
+    s.http=true;
+    try {
+      const batch=JSON.parse(await post(auth,15000));
+      if (session!==s) return;
+      failures=0;
+      for (const encoded of batch) {
+        const frame=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+        const topic=s.base+frame[0]+(mobile?'/down':'/up');
+        s.queue=s.queue.then(()=>decodePacket(s,topic,frame.subarray(1),false,false,true)).catch(()=>{});
+      }
+    } catch {
+      s.http=false;
+      next=Date.now()+Math.min(12000,500*2**Math.min(5,failures++));
+    } finally {
+      polling=false;
+      if (session===s) s.httpTimer=setTimeout(poll,Math.max(20,next-Date.now()));
+    }
+  }
+  s.probeHttp=()=>{
+    if ((!httpsOnly && Date.now()-s.start<1800) || session!==s || !needed() || polling || Date.now()<next) return;
+    clearTimeout(s.httpTimer);
+    poll();
+    if (mobile) hello();
+    else syncTeamsRosterToPeers();
+  };
+  s.stopHttp=()=>{
+    clearTimeout(s.httpTimer);
+    for (const c of active) c.abort();
+  };
+}
+
 function startCloud(s, keys) {
   async function register() {
     const routes = {};
@@ -325,6 +401,9 @@ function startCloud(s, keys) {
       routes[i] = Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
     }
     const registration = JSON.stringify({role:mobile?'team':'host',routes});
+    if (session!==s) return;
+    if (typeof fetch==='function') setupHttp(s,JSON.parse(registration));
+    if (httpsOnly) { s.probeHttp?.(); return; }
     let failures = 0;
     function open() {
       if (session!==s) return;
@@ -370,6 +449,7 @@ function startCloud(s, keys) {
         s.cloud=null;
         s.cloudReady=false;
         s.cloudAt=0;
+        s.probeHttp?.();
         retry();
         status();
       };
@@ -416,11 +496,11 @@ async function initRoomStream() {
     lastLinkStatus = 'Ссылка неполная. Откройте свежий QR в Chrome или Safari.';
     return updateSyncStatusLabel();
   }
-  const s = session = {samples:[],channels:new Map(),seq:0,directAt:0,brokers:new Map(),clients:[],ready:new Set(),keys:[],queue:Promise.resolve(),
+  const s = session = {samples:[],channels:new Map(),directAt:0,brokers:new Map(),clients:[],ready:new Set(),keys:[],queue:Promise.resolve(),
     base:'si-v2/'+buzzerState.room+'/',start:Date.now()};
   status();
   try {
-    const mqttReady = loadMqtt().then(()=>true,()=>false);
+    const mqttReady = !httpsOnly && loadMqtt().then(()=>true,()=>false);
     const keys = mobile ? {[getCurrentMobileTeamIdx()]:location.hash.slice(1)} : teamKeys;
     for (const [i,key] of Object.entries(keys)) {
       const raw = Uint8Array.from(key.match(/../g),pair=>parseInt(pair,16));
@@ -435,7 +515,7 @@ async function initRoomStream() {
     if (session!==s) return;
     stopNetwork();
     loadingMqtt = null;
-    lastLinkStatus='Ошибка загрузки QR v3. Откройте HTTPS-сайт и обновите страницу.';
+    lastLinkStatus='Ошибка загрузки QR v6. Откройте HTTPS-сайт и обновите страницу.';
     updateSyncStatusLabel();
   }
 }
@@ -443,7 +523,7 @@ async function initRoomStream() {
 // Rotate one broker at a time. Keep the existing room, keys, sequence and press.
 function refreshBroker(s,url) {
   const c=s.brokers.get(url);
-  if (!c || session!==s) return;
+  if (!c || session!==s || (c.connected && s.ready.has(c) && (!mobile || Date.now()-lastReply<4500))) return;
   s.brokers.delete(url);
   s.ready.delete(c);
   s.clients=s.clients.filter(client=>client!==c);
@@ -454,6 +534,7 @@ function recoverRoutes(s) {
   const now=Date.now();
   if (s!==session || !s.initialized || now<(s.recoverAt||0)) return;
   s.recoverAt=now+10000;
+  s.checkCloud?.();
   if (mobile) {
     s.samples.length=0;
     s.rtt=s.offset=null;
@@ -478,11 +559,12 @@ function probeRoutes(changed=false) {
   status();
   if (changed) {
     s.checkCloud?.();
+    s.probeHttp?.();
     const since=Date.now();
     clearTimeout(s.probeTimer);
     s.probeTimer=setTimeout(()=>{
       if (session!==s) return;
-      if (mobile && lastReply>since) return;
+      if (mobile && (lastReply>since || (!lastReply && Date.now()-s.start<4500))) return;
       if (!mobile && links.size && [...links.values()].every(p=>p.seen>since)) return;
       recoverRoutes(s);
     },650);
@@ -493,9 +575,10 @@ setInterval(()=>{
   if (!s?.initialized) return;
   const now = Date.now();
   startDirect(s);
+  s.probeHttp?.();
   if (mobile) {
     if (now-lastReply>9500) phoneReady=false;
-    if (lastReply && now-lastReply>4800) recoverRoutes(s);
+    if (now-(lastReply || s.start)>4800) recoverRoutes(s);
     hello();
     if (pending && now-pendingPress.started>=4500) clearPendingPress();
   } else {
@@ -516,6 +599,7 @@ navigator.connection?.addEventListener?.('change',()=>probeRoutes(true));
 
 // WebRTC работает параллельно с MQTT. Ключ команды не передаётся серверу сигнализации.
 function startDirect(s) {
+  if (httpsOnly) return;
   if (!window.Peer || !window.RTCPeerConnection) return;
   if (s.channels.size && mobile) {
     if (Date.now()-Math.max(s.directAt,s.channelOpenedAt||0)<9500) return;
