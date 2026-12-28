@@ -1,4 +1,5 @@
 function getDefaultBaseUrl() {
+  if (window.quizLAN) return window.quizLAN;
   const loc = window.location;
   if (loc && (loc.protocol === 'http:' || loc.protocol === 'https:')) {
     return `${loc.origin}${loc.pathname}`;
@@ -12,7 +13,7 @@ function autoFillBaseUrl() {
     ? `${loc.origin}${loc.pathname}`
     : '';
   const inp = document.getElementById('qrBaseUrlInput');
-  if (inp) inp.value = url;
+  if (inp) inp.value = window.quizLAN || url;
   renderQrCards();
 }
 

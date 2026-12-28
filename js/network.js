@@ -22,7 +22,7 @@ function updateSyncStatusLabel() {
     if (!el) return;
     const count = [...links.values()].filter(info => info.idx === i).length;
     const stats = [...links.values()].filter(info=>info.idx===i).map(info=>
-      (info.direct ? 'WebRTC' : 'сервер') + (info.rtt == null ? '' : ' · ' + info.rtt + ' мс'));
+      (window.quizLAN ? 'Wi-Fi' : info.direct ? 'WebRTC' : 'сервер') + (info.rtt == null ? '' : ' · ' + info.rtt + ' мс'));
     el.textContent = count ? '🟢 '+count+' на связи · '+stats.join(', ') : 'Ждём подключения';
   });
 }
@@ -48,12 +48,12 @@ function loadMqtt() {
 function status() {
   if (!session) return;
   const online = session.ready.size > 0 || session.channels.size > 0 || (!mobile && session.peer?.open);
-  const route = Date.now()-session.directAt < 7000 ? 'WebRTC' : 'сервер';
+  const route = window.quizLAN ? "Wi-Fi" : Date.now()-session.directAt < 7000 ? 'WebRTC' : 'сервер';
   const timing = session.rtt == null ? '' : ' · ' + session.rtt + ' мс туда и обратно';
   if (!online) phoneReady = false;
-  lastLinkStatus = !online ? (Date.now()-session.start < 8500 ? 'Соединяемся…' :
+  lastLinkStatus = !online ? (window.quizLAN ? 'Подключение по Wi-Fi… Проверьте сеть и QR-код.' : Date.now()-session.start < 8500 ? 'Соединяемся…' :
     'Сеть не отвечает. Попробуйте другую сеть или отключите VPN.') :
-    !mobile ? '🟢 Комната готова · QR v3' : phoneReady ? '🟢 На связи · QR v3 · ' + route + timing :
+    !mobile ? (window.quizLAN ? '🟢 Комната готова · Wi-Fi' : '🟢 Комната готова · QR v3') : phoneReady ? '🟢 На связи · QR v3 · ' + route + timing :
     'Сеть доступна. Ждём ведущего. Проверьте код комнаты.';
   updateSyncStatusLabel();
   if (mobile && !phoneReady) document.getElementById('mbPressBtn').textContent =
@@ -72,12 +72,20 @@ function stopNetwork() {
   pendingPress = null;
   links.clear();
   clearTimeout(old?.timer);
+  clearTimeout(old?.retry);
+  clearTimeout(old?.watch);
+  old?.socket?.close();
   old?.peer?.destroy();
   old?.clients.forEach(c => c.end(true));
 }
 
 async function publish(idx, body) {
   const s = session;
+  if (window.quizLAN) {
+    if (s?.socket?.readyState === WebSocket.OPEN && s.ready.has(s.socket))
+      s.socket.send(JSON.stringify(mobile ? body : {idx,body}));
+    return;
+  }
   if (!s || !s.keys[idx]) return;
   const topic = s.base + idx + (mobile ? '/up' : '/down');
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -250,6 +258,7 @@ async function initRoomStream() {
     base:'si-v2/'+buzzerState.room+'/',start:Date.now()};
   status();
   try {
+    if (window.quizLAN) return connectLAN(s);
     const mqttReady = loadMqtt().then(()=>true,()=>false);
     const keys = mobile ? {[getCurrentMobileTeamIdx()]:location.hash.slice(1)} : teamKeys;
     for (const [i,key] of Object.entries(keys)) {
@@ -271,7 +280,8 @@ async function initRoomStream() {
 setInterval(()=>{
   if (!session) return;
   const now = Date.now();
-  startDirect(session);
+  if (window.quizLAN) checkLAN(session);
+  else startDirect(session);
   if (mobile) {
     if (now-lastReply>9500) phoneReady=false;
     hello();
@@ -282,6 +292,7 @@ setInterval(()=>{
   status();
 },2000);
 document.addEventListener('visibilitychange',()=>{
+  if (!document.hidden && session && window.quizLAN) checkLAN(session);
   if (!document.hidden && session && !mobile) syncTeamsRosterToPeers();
   if (mobile && !document.hidden && session) {
     if (Date.now()-lastReply>9500) phoneReady=false;
