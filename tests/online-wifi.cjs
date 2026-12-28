@@ -31,7 +31,7 @@ const mqtt={connect(url){
  c.subscribe=(t,cb)=>{c.t=t;cb(null,[{qos:0}])};
  c.publish=(t,bytes)=>{
    count++;
-   if(internet) for(const x of clients)if(x.url===url&&x.t&&(t===x.t||x.t===t.replace(/\/\d+\/up$/,'/+/up')))setImmediate(()=>x.emit('message',t,bytes,{}));
+   if(internet) for(const x of clients)if(x.url===url&&x.t&&(t===x.t||(Array.isArray(x.t)&&x.t.includes(t))))setImmediate(()=>x.emit('message',t,bytes,{}));
  };
  c.end=()=>{c.connected=false;clients.delete(c)};
  setImmediate(()=>c.emit('connect'));

@@ -76,6 +76,7 @@ function stopNetwork() {
   pendingPress = null;
   links.clear();
   clearTimeout(old?.timer);
+  old?.signals?.close();
   old?.calls.forEach(call=>call.stop());
   old?.clients.forEach(c => c.end(true));
 }
@@ -91,6 +92,9 @@ async function publish(idx, body, fallback=false) {
   packet.set(iv);
   packet.set(new Uint8Array(ciphertext),12);
   if (session !== s) return;
+  // Local tabs can negotiate RTC even if external signaling is unavailable.
+  // Never send game data on the tab bus.
+  if (body.type==='rtc') s.signals?.postMessage({topic,packet});
   if (mobile && body.type!=='hello' && !s.directAt && s.ready.size) fallback=true;
   const sent = new Set();
   if (!fallback) for (const [channel,team] of s.channels) {
@@ -245,13 +249,14 @@ function receive(idx,msg,channel) {
   }
 }
 
-async function decodePacket(s,topic,bytes,direct=false) {
+async function decodePacket(s,topic,bytes,direct=false,signalOnly=false) {
   if (session !== s || bytes.length < 29 || bytes.length > 65536) return;
   const idx = Number(topic.slice(s.base.length).split('/')[0]);
   if (!s.keys[idx] || topic !== s.base+idx+(mobile?'/down':'/up')) return;
   const data = await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.subarray(0,12),
     additionalData:encoder.encode(topic)},s.keys[idx],bytes.subarray(12));
-  if (session === s) receive(idx,JSON.parse(decoder.decode(data)),direct);
+  const msg=JSON.parse(decoder.decode(data));
+  if (session===s && (!signalOnly || msg.type==='rtc')) receive(idx,msg,direct);
 }
 
 function connectBroker(s,url) {
@@ -259,8 +264,10 @@ function connectBroker(s,url) {
     resubscribe:false,queueQoSZero:false,clientId:'si'+randomKey().slice(0,20)});
   s.clients.push(c);
   c.on('connect',()=>{
-    c.subscribe(s.base+(mobile?getCurrentMobileTeamIdx()+'/down':'+/up'),(err,grants)=>{
-      if (s!==session || err || !c.connected || grants?.[0]?.qos===128) return;
+    // Subscribe to explicit team topics. Some public brokers filter wildcards.
+    const topics=mobile ? s.base+getCurrentMobileTeamIdx()+'/down' : s.keys.map((_,i)=>s.base+i+'/up');
+    c.subscribe(topics,(err,grants)=>{
+      if (s!==session || err || !c.connected || grants?.some(g=>g.qos===128)) return;
       s.ready.add(c);
       if (mobile) { hello(); startDirect(s); }
       status();
@@ -293,6 +300,15 @@ async function initRoomStream() {
       s.keys[i] = await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
     }
     if (s!==session) return;
+    if (window.BroadcastChannel) {
+      try {
+        s.signals=new window.BroadcastChannel(s.base+'signaling');
+        s.signals.onmessage=({data})=>{
+          if (data?.packet instanceof Uint8Array && typeof data.topic==='string')
+            decodePacket(s,data.topic,data.packet,false,true).catch(()=>{});
+        };
+      } catch {}
+    }
     startDirect(s);
     if (await mqttReady && s===session) brokers.forEach(url=>connectBroker(s,url));
   } catch {
@@ -309,6 +325,13 @@ setInterval(()=>{
   const now = Date.now();
   startDirect(session);
   if (mobile) {
+    // Reopen one stale subscription at a time, keeping the other route alive.
+    if (now-Math.max(session.lastRefresh || session.start,lastReply)>12000 && session.ready.size && !session.channels.size) {
+      const c=[...session.ready][0];
+      session.lastRefresh=now;
+      session.ready.delete(c);
+      c.reconnect();
+    }
     if (now-lastReply>6500) phoneReady=false;
     hello();
     if (pending && (!phoneReady || now-pendingPress.started>4500)) {pending=false;pendingPress=null;}
@@ -342,7 +365,7 @@ function startDirect(s) {
     s.hint='WebRTC недоступен. Откройте пульт в Chrome или Safari.';
     return;
   }
-  if (!phoneReady || !s.ready.size || s.nextTry>now) return;
+  if ((!s.ready.size && (!s.signals || now-s.start<4500)) || s.nextTry>now) return;
   const idx=getCurrentMobileTeamIdx();
   const old=s.calls.get(idx+'-'+device);
   if (old && old.channel.readyState==='open' && now-Math.max(s.directAt,old.opened)<6000) return;
