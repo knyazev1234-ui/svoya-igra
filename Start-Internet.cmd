@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-echo Интернет v16.1. Готовый клиент Pinggy для Windows.
+echo Интернет v16.2. Готовый клиент Pinggy для Windows.
 where node.exe >nul 2>&1
 if errorlevel 1 goto node
 node -e "process.exit(Number(process.versions.node.split('.')[0]) >= 18 ? 0 : 1)"
@@ -19,7 +19,7 @@ if errorlevel 1 goto end
 node wifi.cjs --internet
 goto end
 :unpack
-echo Распакуйте весь архив v16.1 в новую папку.
+echo Распакуйте весь архив v16.2 в новую папку.
 goto end
 :node
 echo Установите Node.js версии 18 или новее с https://nodejs.org/
