@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Своя игра · Вход</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091327;color:#f5f8ff;font:17px/1.45 system-ui}main{max-width:440px;margin:12vh auto;padding:24px}b{color:#65e3d6}h1{font-size:30px}
+button,input{width:100%;margin-top:14px;border:1px solid #647896;border-radius:14px;padding:14px;background:#172744;color:white;font:inherit}
+button{color:#05272e;background:#65ebcf;font-weight:700}input{text-transform:uppercase;letter-spacing:.25em;text-align:center;font-size:24px}p{color:#c5d3eb}
+</style>
+<main><b>● Есть связь с компьютером</b><h1>Вход в игру</h1>
+<form method="post" action="/join"><label>Код комнаты под QR на экране ведущего
+<input name="code" maxlength="6" minlength="6" autocapitalize="characters" autocomplete="off" spellcheck="false" required></label>
+<button>Выбрать команду</button></form><p role="status">Введите шесть символов латиницей.</p></main>
+</html>
