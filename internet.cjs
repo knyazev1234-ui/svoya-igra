@@ -24,13 +24,54 @@ function phonePage(){
     ...['lan','buzzer','mobile','reactions','network'].map(f=>read('js/'+f+'.js')),
     'if(joining)openGate();else checkAndInitMobileBuzzerView();'
   ];
-  return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пульт · Интернет v16.2</title><style>'+
-    read('css/game.css')+'</style>'+styles+'</style></head><body>'+screen+
-    pieces.map(js=>'<script>'+js+'</script>').join('')+'</body></html>';
+  const shell=`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пульт · v16.3</title>
+<style>#joiningNow{position:fixed;inset:0;z-index:110000;background:#091327;color:white;padding:16vh 8vw;font:18px/1.5 system-ui;display:block!important}#joiningNow button{padding:14px 20px;border-radius:12px;border:0;background:#65ebcf;color:#05272e;font:inherit}</style></head>
+<body><section id="joiningNow"><strong>Своя игра · Пульт</strong><p id="loadNote">Страница открыта. Получаем команды…</p><button onclick="location.reload()">Повторить</button></section>
+<script>
+(function(){
+ const query=new URLSearchParams(location.search);
+ const room=encodeURIComponent(query.get('room'));
+ const note=document.getElementById('loadNote');
+ const signal=stage=>fetch('/opened?room='+room+'&stage='+stage,{cache:'no-store'}).catch(()=>{});
+ if(!/^[a-f0-9]{32}$/.test(location.hash.slice(1))){
+   signal('key');
+   note.textContent='В ссылке нет ключа. Откройте QR ещё раз в Chrome или попросите полную ссылку у ведущего.';
+   return;
+ }
+ signal('browser');
+ let failed=false;
+ function fail(){if(!note.isConnected||failed)return;failed=true;signal('error');note.textContent='Пульт не загрузился. Повторите попытку в Chrome или Safari.';}
+ window.addEventListener('error',fail);
+ const js=document.createElement('script');
+ js.src='/remote.js?room='+room;
+ js.onerror=fail;
+ document.body.append(js);
+ setTimeout(fail,15000);
+})();
+</script></body></html>`;
+  const init=pieces.pop();
+  const script=[
+    'document.head.insertAdjacentHTML("beforeend",'+JSON.stringify('<style>'+read('css/game.css')+'</style>'+styles+'</style>')+');',
+    'document.body.insertAdjacentHTML("afterbegin",'+JSON.stringify(screen)+');',
+    ...pieces, init,
+    'document.getElementById("joiningNow").remove();'
+  ].join('\n;\n');
+  return {shell,script};
+}
+function asset(text,type){
+  const raw=Buffer.from(text),gz=require('node:zlib').gzipSync(raw);
+  return (req,res)=>{
+    const zip=/\bgzip\b/i.test(req.headers['accept-encoding']||'')&&!/gzip\s*;\s*q=0(?:\.0*)?(?:,|$)/i.test(req.headers['accept-encoding']);
+    const data=zip?gz:raw;
+    if(zip)res.setHeader('Content-Encoding','gzip');
+    res.writeHead(200,{'Content-Type':type+'; charset=utf-8','Content-Length':data.length,'Vary':'Accept-Encoding'});
+    res.end(data);
+  };
 }
 
 function gateway(game){
-  const page=phonePage();
+  const {shell,script}=phonePage();
+  const entry=asset(shell,'text/html'),bundle=asset(script,'text/javascript');
   const marker=require('node:crypto').randomBytes(16).toString('hex');
   const clients=new Map();
   let origin='';
@@ -66,11 +107,18 @@ function gateway(game){
         res.setHeader('Content-Type','image/webp');
         return fs.createReadStream(file).on('error',()=>res.destroy()).pipe(res);
       }
+      if(pathname==='/opened' && game.active(q.get('room'))){
+        const stage=q.get('stage');
+        if(!['browser','key','error'].includes(stage))return fail(400);
+        game.visit(stage);
+        return res.writeHead(204).end();
+      }
+      if(pathname==='/remote.js' && game.active(q.get('room')))return bundle(req,res);
       if(pathname!=='/')return fail(404);
       if(q.get('buzzer')!=='1'||!game.active(q.get('room')))
         return res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'}).end('Откройте свежий QR ведущего или полную ссылку на пульт.');
-      game.visit();
-      return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(page);
+      game.visit('request');
+      return entry(req,res);
     }
     if(req.method!=='POST'||req.headers.origin!==origin||req.headers['content-type']!=='application/json'||
        !['/poll','/send'].includes(pathname))return fail();
@@ -87,6 +135,7 @@ function gateway(game){
       if(clients.size>=128)return fail(429);
       p={id,idx,queue:[{ready:true}],seen:Date.now(),count:0,since:Date.now()};
       clients.set(id,p);
+      game.visit(idx===10?'lobby':'team');
     }
     if(Date.now()-p.since>=1000){p.since=Date.now();p.count=0;}
     if(++p.count>60)return fail(429);
