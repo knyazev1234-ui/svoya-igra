@@ -33,6 +33,8 @@ function addresses(){
   return [...new Set(candidates.sort((a,b)=>rank(b)-rank(a)).map(a=>a.ip))];
 }
 const internet=process.argv.includes('--internet');
+const mode=process.argv.includes('--localhost-run')?'lhr':'pinggy';
+const service=mode==='pinggy'?'Pinggy':'localhost.run';
 let gate,publicUrl='',tunnelStatus='Запрашиваем адрес для пультов…';
 const ips=[];
 const failures=new Map();
@@ -95,9 +97,9 @@ async function route(req,res) {
         .replace('Отсканируйте код и выберите команду','Сканируйте QR или введите в браузере телефона<br><strong id="manualURL" style="font-size:19px;color:white"></strong><br>Код комнаты <b id="manualRoom"></b><br><span id="lanVisit">Ждём открытия страницы на телефоне</span><br>Адрес ПК <select id="wifiIP"></select>')
         .replace(/<label style="[^"]*">IP компьютера[\s\S]*?Базовый адрес[^<]*<\/label>/,'<label>Адрес компьютера для телефонов</label>')
         .replace(' · 🟡 Через интернет','');
-      const view=internet?html.replace('Кабель и Wi-Fi · v12','Интернет · v14.1')
+      const view=internet?html.replace('Кабель и Wi-Fi · v12','Интернет · v15')
         .replace('Сканируйте QR или введите в браузере телефона','Сканируйте QR или скопируйте полную ссылку для игроков')
-        .replace('Адрес ПК <select id="wifiIP"></select>','<select id="wifiIP" hidden></select>Через localhost.run · 4G / 5G')
+        .replace('Адрес ПК <select id="wifiIP"></select>','<select id="wifiIP" hidden></select>Через '+service+' · 4G / 5G')
         .replace('Адрес компьютера для телефонов','Временный адрес туннеля')
         .replace('Подключите устройства к одной сети и покажите командам их QR-коды. 🟢 Напрямую','Покажите QR участникам. 🟢 Интернет'):html;
       return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(view);
@@ -193,8 +195,16 @@ async function start(){
       tunnelStatus=message || (url?'Адрес пульта получен. Покажите QR из игры.':'Ждём адрес для пультов…');
       console.log(tunnelStatus);
       send(host,{tick:true,publicUrl,tunnelStatus});
+      if(url && gate.check){
+        gate.check(url).then(ok=>{
+          if(publicUrl!==url)return;
+          tunnelStatus=ok?'Подключение через интернет проверено с ПК.':'ПК не подтвердил доступ через интернет. Проверьте QR с телефона.';
+          console.log(tunnelStatus);
+          send(host,{tick:true,publicUrl,tunnelStatus});
+        });
+      }
     };
-    api.tunnel(gate,update).then(url=>update(url)).catch(err=>update('',err.message));
+    api.tunnel(gate,update,mode).then(url=>update(url)).catch(err=>update('',err.message));
     return;
   }
   const found=addresses();
