@@ -24,7 +24,7 @@ function phonePage(){
     ...['lan','buzzer','mobile','reactions','network'].map(f=>read('js/'+f+'.js')),
     'if(joining)openGate();else checkAndInitMobileBuzzerView();'
   ];
-  return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пульт · Интернет v16.1</title><style>'+
+  return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пульт · Интернет v16.2</title><style>'+
     read('css/game.css')+'</style>'+styles+'</style></head><body>'+screen+
     pieces.map(js=>'<script>'+js+'</script>').join('')+'</body></html>';
 }
