@@ -15,7 +15,7 @@ function newRoom() {
   teamKeys = Array.from({length:MAX_TEAMS+1}, randomKey);
 }
 
-const DIRECT = '🟢 Напрямую';
+const DIRECT = window.lan ? "🟢 Напрямую по Wi-Fi" : '🟢 Напрямую';
 const BACKUP = '🟡 Интернет';
 const LOST = '🔴 Связь потеряна';
 // A retry is not proof of failure. Allow two missed checks before changing
@@ -68,18 +68,19 @@ function status() {
   if(joining)return;
   if (!session) return;
   const online = session.ready.size > 0 || session.channels.size > 0;
-  const route = directFresh(session) ? DIRECT : BACKUP;
+  const route = window.lan || directFresh(session) ? DIRECT : BACKUP;
   const activeCall=mobile && session.calls.get(getCurrentMobileTeamIdx()+'-'+device);
   const phase=activeCall ? ' · ICE '+activeCall.pc.iceConnectionState : '';
   const timing = session.rtt == null ? '' : ' · ' + session.rtt + ' мс туда и обратно';
   if (!online || (mobile && Date.now()-lastReply>6500)) phoneReady = false;
   lastLinkStatus = mobile && !phoneReady && lastReply ? LOST+' · Переподключение…' : !online ? (Date.now()-session.start < 8500 ? 'Соединяемся…' :
-    'Сеть не отвечает. Попробуйте другую сеть или отключите VPN.') :
+    window.lan ? 'Проверьте Wi-Fi и откройте свежий QR.' : 'Сеть не отвечает. Попробуйте другую сеть или отключите VPN.') :
+    window.lan ? (!mobile ? 'Локальная комната готова' : phoneReady ? route + timing : 'Ждём ведущего…') :
     !mobile ? 'Комната готова · Автовыбор связи' : phoneReady ? route + timing + (directFresh(session) ? '' : '\n'+(session.channels.size ? 'Проверяем прямую связь…' : session.hint)+phase) :
     'Сеть доступна. Ждём ведущего. Проверьте код комнаты.';
   const healthy=session.clients.filter(c=>c.verified && Date.now()-c.verified<11000).length;
   if(mobile && directFresh(session) && activeCall?.stage) lastLinkStatus+=' · '+activeCall.stage;
-  else if (!mobile) lastLinkStatus+=' · Серверы '+(session.clients.filter(c=>c.verified&&Date.now()-c.verified<11000).map(c=>c.serverCode).join('')||'—');
+  else if (!mobile && !window.lan) lastLinkStatus+=' · Серверы '+(session.clients.filter(c=>c.verified&&Date.now()-c.verified<11000).map(c=>c.serverCode).join('')||'—');
   updateSyncStatusLabel();
   if (mobile && !phoneReady) document.getElementById('mbPressBtn').textContent =
     online ? 'ЖДЁМ ВЕДУЩЕГО' : 'ПОДКЛЮЧЕНИЕ…';
@@ -104,6 +105,7 @@ function stopNetwork() {
 
 async function publish(idx, body, fallback=false) {
   const s = session;
+  if (s?.lan) return s.lan.send(idx,body);
   if (!s || !s.keys[idx]) return;
   const topic = s.base + idx + (mobile ? '/up' : '/down');
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -269,7 +271,7 @@ function receive(idx,msg,channel) {
   const prev = links.get(id);
   const now = Date.now();
   if (msg.type === 'hello') {
-    if(session.remote && ['new','checking','connected','completed','failed','disconnected','closed','idle'].includes(msg.ice) && /^[EH]{0,2}$/.test(msg.brokers))
+    if(!window.lan && session.remote && ['new','checking','connected','completed','failed','disconnected','closed','idle'].includes(msg.ice) && /^[EH]{0,2}$/.test(msg.brokers))
       session.remote[idx]=' · Тел. '+msg.ice+' ('+(msg.brokers||'—')+')';
     if (prev && msg.seq<=prev.seq) {
       if (direct && msg.seq===prev.seq && prev.probeSeq!==msg.seq) {
@@ -394,6 +396,7 @@ async function initRoomStream() {
     base:'si-v2/'+buzzerState.room+'/',start:Date.now()};
   status();
   try {
+    if(window.lan) return connectLan(s,teamKeys);
     const mqttReady = loadMqtt().then(()=>true,()=>false);
     const keys = mobile ? {[joining?MAX_TEAMS:getCurrentMobileTeamIdx()]:location.hash.slice(1)} : teamKeys;
     for (const [i,key] of Object.entries(keys)) {
@@ -461,6 +464,7 @@ window.addEventListener('pageshow',resumeNetwork);
 // The phone offers a negotiated data channel. SDP travels in the same encrypted
 // per-team packets as the game. A second broker may deliver the same offer.
 function startDirect(s) {
+  if(window.lan)return;
   if(joining)return;
   const now=Date.now();
   if (!mobile) {
@@ -754,7 +758,7 @@ function openGate(){
   hallEl('gateRoom').textContent='КОМНАТА  '+buzzerState.room;
   try{hallEl('gateName').value=localStorage.getItem('svoya_v4_buzzer_player_name')||'';}catch{}
   const info=hallEl('gateInfo');
-  if(!crypto.subtle || !/^[a-f0-9]{32}$/.test(location.hash.slice(1)) || !/^[A-Z2-9]{6}$/.test(buzzerState.room)){
+  if((!window.lan && !crypto.subtle) || !/^[a-f0-9]{32}$/.test(location.hash.slice(1)) || !/^[A-Z2-9]{6}$/.test(buzzerState.room)){
     info.textContent='Откройте полный QR в браузере по HTTPS.';return;
   }
   g.querySelector('form').onsubmit=async ev=>{
@@ -763,15 +767,18 @@ function openGate(){
     saveBuzzerPlayerName(hallEl('gateName').value.trim());
     hallEl('goPlay').disabled=true;info.textContent='Подключаем пульт…';
     try{
+      let pub;
+      if(!window.lan){
       pair=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},false,['encrypt','decrypt']);
-      const pub=await crypto.subtle.exportKey('jwk',pair.publicKey);
+      pub=await crypto.subtle.exportKey('jwk',pair.publicKey);
+      }
       pendingJoin={type:'enter',device,idx:selected,pub,nonce:randomKey()};
       askHall();
       setTimeout(()=>{if(!leaving){pendingJoin=null;hallEl('goPlay').disabled=selected<0;info.textContent='Нет ответа. Проверьте комнату и повторите вход.';}},14000);
     }catch{hallEl('goPlay').disabled=false;info.textContent='Не удалось войти. Попробуйте снова.';}
   };
   initRoomStream();
-  setTimeout(()=>{if(!gateSignature)info.textContent='Нет ответа от ведущего. Проверьте интернет и код комнаты.';},8500);
+  setTimeout(()=>{if(!gateSignature)info.textContent=window.lan?'Проверьте Wi-Fi и отсканируйте новый QR ведущего.':'Нет ответа от ведущего. Проверьте интернет и код комнаты.';},8500);
 }
 function askHall(){
   if(!leaving && session?.ready.size)publish(MAX_TEAMS,pendingJoin||{type:'list',device},true);
@@ -786,6 +793,7 @@ async function hallMessage(s,m){
       s.hallSent=Date.now();
       return publish(MAX_TEAMS,{type:'roster',device,teams},true);
     }
+    if(window.lan) return publish(MAX_TEAMS,{type:'admit',idx:m.idx,nonce:m.nonce,device:m.device,secret:teamKeys[m.idx]});
     if(!/^[a-f0-9]{32}$/.test(m.nonce)||m.pub?.kty!=='RSA'||m.pub.n?.length!==342||m.pub.e!=='AQAB'||m.pub.d)return;
     if(s.joinCache?.nonce===m.nonce && s.joinCache.device===m.device) return publish(MAX_TEAMS,s.joinCache,true);
     const key=await crypto.subtle.importKey('jwk',m.pub,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
@@ -815,8 +823,8 @@ async function hallMessage(s,m){
     hallEl('goPlay').disabled=selected<0;
     hallEl('gateInfo').textContent='Если ваша команда уже в игре, можно присоединиться к ней.';
   }else if(m.type==='admit' && pendingJoin && m.device===device && m.nonce===pendingJoin.nonce && m.idx===pendingJoin.idx){
-    const raw=await crypto.subtle.decrypt({name:'RSA-OAEP'},pair.privateKey,new Uint8Array(m.wrapped));
-    const secret=decoder.decode(raw);
+    const raw=window.lan ? null : await crypto.subtle.decrypt({name:'RSA-OAEP'},pair.privateKey,new Uint8Array(m.wrapped));
+    const secret=window.lan ? m.secret : decoder.decode(raw);
     if(leaving||!/^[a-f0-9]{32}$/.test(secret))return;
     leaving=true;
     const dst=new URL(location.href);dst.searchParams.delete('join');dst.searchParams.set('team',m.idx);dst.hash=secret;
