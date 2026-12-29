@@ -4,7 +4,7 @@ function connectLan(s, keys) {
   if(!mobile){
     const picker=document.getElementById('wifiIP');
     const input=document.getElementById('qrBaseUrlInput');
-    const addr=()=> lan.publicUrl ? lan.publicUrl+'/' : 'http://'+picker.value+':'+lan.port+'/';
+    const addr=()=> lan.internet ? (lan.publicUrl ? lan.publicUrl+'/' : '') : 'http://'+picker.value+':'+lan.port+'/';
     if(!lan.secret) {
       lastLinkStatus='Откройте ведущего на компьютере через 127.0.0.1';
       updateSyncStatusLabel();
@@ -12,6 +12,18 @@ function connectLan(s, keys) {
     }
     if(!picker.options.length) for(const ip of lan.ips)picker.add(new Option(ip,ip));
     function showAddress(){
+      if(lan.internet){
+        const offline=!lan.publicUrl;
+        for(const id of ['hallQR','hallActions','qrTeamsGrid']){
+          const el=document.getElementById(id);
+          if(el)el.style.display=offline?'none':'';
+        }
+        if(offline){
+          document.getElementById('manualURL').textContent='Восстанавливаем интернет-соединение…';
+          document.getElementById('lanVisit').textContent='Дождитесь нового QR';
+          return;
+        }
+      }
       document.getElementById('manualURL').textContent=lan.internet?'Можно подключаться по 4G или 5G':addr();
       document.getElementById('manualRoom').textContent=buzzerState.room;
       document.getElementById('lanVisit').textContent='Ждём открытия страницы на телефоне';
@@ -83,7 +95,13 @@ function connectLan(s, keys) {
         const lines=buf.split('\n');
         buf=lines.pop();
         for(const line of lines){
-          const {ready,body,team,lastVisit}=JSON.parse(line);
+          const {ready,body,team,lastVisit,publicUrl}=JSON.parse(line);
+          if(!mobile && lan.internet && typeof publicUrl==='string' && publicUrl!==lan.publicUrl){
+            lan.publicUrl=publicUrl;
+            document.getElementById('openHall').removeAttribute('href');
+            autoFillBaseUrl();
+            if(publicUrl)document.getElementById('manualURL').textContent='Адрес изменился. Отсканируйте новый QR';
+          }
           if(!mobile && lastVisit){
             document.getElementById('lanVisit').textContent='Запрос страницы пульта получен в '+new Date(lastVisit).toLocaleTimeString('ru-RU');
           }
