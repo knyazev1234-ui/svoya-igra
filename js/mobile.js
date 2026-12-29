@@ -108,7 +108,8 @@ function updateMobileBuzzerUI() {
   statusEl.textContent = lastLinkStatus + (phoneReady ? '\n'+message : '');
 }
 function checkAndInitMobileBuzzerView() {
-  const savedName = localStorage.getItem('svoya_v4_buzzer_player_name') || '';
+  let savedName='';
+  try {savedName=localStorage.getItem('svoya_v4_buzzer_player_name')||'';}catch{}
   const nameInput = document.getElementById('mbPlayerName');
   if (nameInput && savedName) nameInput.value = savedName;
 
