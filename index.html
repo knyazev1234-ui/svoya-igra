@@ -6,7 +6,35 @@
   <title>Своя Игра — С днем рождения меня! (Викторина + Подтемы + Редактор)</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="css/game.css?v=movies1">
-</head>
+<style>
+#hall,#gate{color:#f5f8ff;font-family:system-ui,sans-serif}
+#hall{display:grid;grid-template-columns:minmax(290px,1fr) 1fr;gap:28px;padding:16px 8px;align-items:center}
+#hall h2,#gate h2{font-size:clamp(24px,3vw,34px);margin:4px 0 14px;line-height:1.15}
+#hallQR{margin:0 auto;background:white;border-radius:18px;padding:20px;max-width:344px;width:100%;box-sizing:border-box}
+#hallQR img,#hallQR canvas{width:100%!important;height:auto!important;image-rendering:pixelated}
+.hall-note{font-size:14px;color:#c5d3eb;line-height:1.5;margin:10px 0}
+.hall-tag{font-size:13px;color:#65e3d6;font-weight:800;letter-spacing:.12em}
+#hallList,#teamOptions{display:grid;gap:8px;margin:15px 0}
+.hall-row,#teamOptions button{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:13px;text-align:left;background:#172744;color:white;border:1px solid #384963;font-size:16px;font-weight:700;overflow-wrap:anywhere}
+.hall-row i,#teamOptions i{width:13px;height:13px;border-radius:50%;flex-shrink:0}
+.hall-row small,#teamOptions small{margin-left:auto;color:#bfcee6;font-size:13px;font-weight:500}
+.hall-row.live,#teamOptions button[aria-pressed=true]{border-color:#62e9cb;background:#103b42}
+#hallActions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center}
+#hallActions a{font-size:14px;color:#98eaff}
+#qrBuzzerModal summary{padding:14px 4px;color:#acd3ee;cursor:pointer}
+#gate{position:fixed;inset:0;overflow:auto;z-index:99999;background:radial-gradient(ellipse at top,#1c3659,#091327 65%);padding:36px 20px;box-sizing:border-box}
+#gate form{max-width:420px;margin:auto}
+#gate input,#gate button{box-sizing:border-box;width:100%;min-height:52px;font:inherit;border-radius:14px}
+#gate input{background:#101e36;border:1px solid #647896;color:white;margin:8px 0 18px;padding:12px}
+#gate #goPlay{background:#65ebcf;color:#05272e;font-weight:900;font-size:19px;border:0}
+#gate #goPlay:disabled{opacity:.5}
+#mobileBuzzerScreen #mbPressBtn{border-radius:50%;aspect-ratio:1;width:min(74vw,37dvh,335px);height:auto;min-height:0;flex:none;padding:20px;line-height:1.12;font-size:clamp(18px,5.5vw,30px);touch-action:manipulation;background:#213452;color:#d7e5ff;border:6px solid #425b80;opacity:1;box-shadow:0 8px 0 #0b172b}
+#mobileBuzzerScreen #mbPressBtn:enabled{background:radial-gradient(circle at 35% 22%,#ff9871,#f53348 64%);border-color:#ffb199;box-shadow:0 9px 0 #9d2137,0 0 38px #ff465843;color:white}
+#mobileBuzzerScreen #mbPressBtn.accepted{background:#13604d;color:#a4ffe2;border-color:#40d9a9}
+#mobileBuzzerScreen #mbPressBtn:active:enabled{transform:translateY(6px)}
+#mobileBuzzerScreen.active{overflow-y:auto;justify-content:safe center}
+@media(max-width:690px){#hall{grid-template-columns:1fr;gap:12px}#hallQR{max-width:280px}}
+</style></head>
 <body>
 
   <header>
@@ -461,10 +489,17 @@
   <div class="modal-backdrop" id="qrBuzzerModal">
     <div class="modal-box" style="max-width: 980px;">
       <div class="modal-header">
-        <strong style="font-size: 1.2rem; color: var(--accent-gold);">📱 QR-кнопки команд (до 10 команд · Приоритет Wi-Fi · v9)</strong>
+        <strong style="font-size: 1.2rem; color: var(--accent-gold);">📱 QR-кнопки команд (до 10 команд · Приоритет Wi-Fi · v10)</strong>
         <button class="btn-secondary" onclick="closeModal('qrBuzzerModal')">✕</button>
       </div>
 
+<section id="hall">
+<div style="text-align:center"><div id="hallQR"></div><p class="hall-note">Отсканируйте код и выберите команду</p>
+<div id="hallActions"><button type="button" class="btn-secondary" id="copyHall">Скопировать ссылку</button><a id="openHall" target="_blank" rel="noopener">Открыть пульт ↗</a></div></div>
+<div><div class="hall-tag" id="hallRoom"></div><h2>Подключение команд</h2>
+<div id="hallCount" aria-live="polite"></div><div id="hallList"></div>
+<button type="button" class="btn-primary" onclick="closeModal('qrBuzzerModal')">Вернуться к игре</button></div>
+</section><details><summary>Отдельные QR-коды, настройки сети и проверка кнопок</summary>
       <div style="background: rgba(11, 19, 43, 0.7); border: 1px solid rgba(91, 192, 190, 0.3); border-radius: 12px; padding: 12px; display:flex; flex-direction:column; gap:10px;">
         <div class="form-group">
           <label style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">IP компьютера в домашней сети
@@ -496,7 +531,7 @@
         <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;" id="qrQuickTestButtons"></div>
       </div>
 
-      <div class="qr-grid" id="qrTeamsGrid"></div>
+      <div class="qr-grid" id="qrTeamsGrid"></div></details>
     </div>
   </div>
 
@@ -577,8 +612,21 @@
   <script src="js/mobile.js?v=teams10"></script>
   <script src="js/cards.js?v=score-cards-20261227-1"></script>
   <script src="js/reactions.js?v=3c"></script>
-  <script src="js/network.js?v=online-wifi9"></script>
-  <script src="js/start.js"></script>
+  <script src="js/network.js?v=online-wifi10"></script>
+  <script>const initialMarkup = document.documentElement.cloneNode(true);
+if(joining) openGate(); else if (isBuzzerModeActive()) {
+  document.body.classList.add('buzzer-only-mode');
+  const screen = document.getElementById('mobileBuzzerScreen');
+  if (screen) screen.classList.add('active');
+  checkAndInitMobileBuzzerView();
+} else {
+  initGameHeaderMeta();
+  renderScoreboard();
+  renderBoard();
+  checkAndInitMobileBuzzerView();
+}
+
+</script>
 </body>
 </html>
 
