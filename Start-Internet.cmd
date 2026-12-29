@@ -1,32 +1,28 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-echo Интернет v16. Подключение через Pinggy SDK.
+echo Интернет v16.1. Готовый клиент Pinggy для Windows.
 where node.exe >nul 2>&1
 if errorlevel 1 goto node
 node -e "process.exit(Number(process.versions.node.split('.')[0]) >= 18 ? 0 : 1)"
 if errorlevel 1 goto node
-if not exist "pinggy\package.json" goto unpack
-if exist "pinggy\node_modules\@pinggy\pinggy\package.json" goto start
-where npm.cmd >nul 2>&1
-if errorlevel 1 goto node
-echo Для пульта нужен официальный пакет @pinggy/pinggy в папке игры.
-choice /C YN /M "Установить через npm? Y - да, N - отмена"
+if not exist "cli-tunnel.cjs" goto unpack
+if not exist "pinggy\download.cjs" goto unpack
+node pinggy\download.cjs --check
+if not errorlevel 1 goto start
+echo Требуется загрузить Pinggy CLI 0.7.3 в папку игры с GitHub.
+choice /C YN /M "Скачать и запустить клиент для пультов? Y - да, N - отмена"
 if errorlevel 2 exit /b 1
-call npm.cmd --prefix "%CD%\pinggy" install --no-fund --no-audit --fetch-retries=1
-if errorlevel 1 goto installerror
+node pinggy\download.cjs
+if errorlevel 1 goto end
 :start
 node wifi.cjs --internet
-pause
-exit /b
+goto end
 :unpack
-echo Распакуйте весь архив v16 в новую папку.
+echo Распакуйте весь архив v16.1 в новую папку.
 goto end
 :node
-echo Установите Node.js LTS с npm с сайта https://nodejs.org/
-goto end
-:installerror
-echo Ошибка установки пакета. Проверьте строки npm выше и доступ к npm и GitHub.
+echo Установите Node.js версии 18 или новее с https://nodejs.org/
 :end
 pause
-exit /b 1
+exit /b
