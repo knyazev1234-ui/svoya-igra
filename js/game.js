@@ -593,6 +593,30 @@ try {
 
 
 
+// Fix the Fish image extension in existing Memology saves, without resetting
+// question content, scores, cards or a user-supplied different image.
+try {
+  const card = state.topics?.find(t => t?.title === 'Мемология')?.questions
+    ?.find(q => Number(q?.points) === 300)?.subtopics?.find(s => s?.name === 'Старые мемы');
+  const value = typeof card?.image === 'string' ? card.image.trim() : '';
+  let obsolete = /^(?:\.\/)?media\/images\/memology\/fish\.jpg(?:[?#].*)?$/i.test(value);
+  if (!obsolete && value) {
+    try {
+      const url = new URL(value);
+      const path = decodeURIComponent(url.pathname);
+      if (['github.com', 'www.github.com', 'raw.githubusercontent.com'].includes(url.hostname)) {
+        obsolete = /^\/knyazev1234-ui\/svoya-igra\/(?:blob\/|raw\/)?main\/(?:network-test\/)?media\/images\/memology\/fish\.jpg$/i.test(path);
+      } else if (url.hostname === 'knyazev1234-ui.github.io') {
+        obsolete = /^\/svoya-igra\/(?:network-test\/)?media\/images\/memology\/fish\.jpg$/i.test(path);
+      }
+    } catch {}
+  }
+  if (card && obsolete) {
+    card.image = 'media/images/memology/fish.png';
+    if (localStorage.getItem('svoya_v4_topics')) localStorage.setItem('svoya_v4_topics', JSON.stringify(state.topics));
+  }
+} catch (error) { console.warn('Мемология: не удалось исправить ссылку Fish', error); }
+
 // Remove retired categories from saved games and keep rent attached to its original topic.
 function migrateRetiredTopic(title, migrationKey) {
   try {

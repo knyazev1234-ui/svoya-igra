@@ -1037,7 +1037,7 @@ const FULL_TOPICS_DATA = [
             ],
             "correctIdx": 2,
             "a": "Язя. Рыбак Виктор Гончаренко стал знаменит благодаря ролику 2011 года.",
-            "image": "media/images/memology/fish.jpg",
+            "image": "media/images/memology/fish.png",
             "audio": "",
             "played": false
           },
