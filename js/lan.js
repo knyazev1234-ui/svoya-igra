@@ -4,7 +4,7 @@ function connectLan(s, keys) {
   if(!mobile){
     const picker=document.getElementById('wifiIP');
     const input=document.getElementById('qrBaseUrlInput');
-    const addr=()=> 'http://'+picker.value+':'+lan.port+'/';
+    const addr=()=> lan.publicUrl ? lan.publicUrl+'/' : 'http://'+picker.value+':'+lan.port+'/';
     if(!lan.secret) {
       lastLinkStatus='Откройте ведущего на компьютере через 127.0.0.1';
       updateSyncStatusLabel();
@@ -12,7 +12,7 @@ function connectLan(s, keys) {
     }
     if(!picker.options.length) for(const ip of lan.ips)picker.add(new Option(ip,ip));
     function showAddress(){
-      document.getElementById('manualURL').textContent=addr();
+      document.getElementById('manualURL').textContent=lan.internet?'Можно подключаться по 4G или 5G':addr();
       document.getElementById('manualRoom').textContent=buzzerState.room;
       document.getElementById('lanVisit').textContent='Ждём открытия страницы на телефоне';
     }
@@ -54,6 +54,23 @@ function connectLan(s, keys) {
     current=new AbortController();
     last=Date.now();
     try{
+      if(mobile && lan.internet){
+        // Short, complete JSON responses work even with a buffering HTTP proxy.
+        while(session===s && !current.signal.aborted){
+          const response=await post('/poll',{},current.signal);
+          const messages=await response.json();
+          if(session!==s || current.signal.aborted)return;
+          last=Date.now();
+          if(!s.ready.has(link)){
+            s.ready.add(link);
+            s.channels.set(link,true);
+            hello();
+            status();
+          }
+          for(const {team,body} of messages)if(body)receive(team,body,team===MAX_TEAMS?false:link);
+        }
+        return;
+      }
       const res=await post('/stream',mobile?{}:{credentials:keys},current.signal);
       const reader=res.body.getReader();
       const utf8=new TextDecoder();
