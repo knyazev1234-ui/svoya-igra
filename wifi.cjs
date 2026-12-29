@@ -47,10 +47,10 @@ function send(p, data) {
   if (p.res.writableLength > 512000) return p.res.destroy();
   p.res.write(JSON.stringify(data)+'\n');
 }
-setInterval(()=>{for(const p of peers.values()) send(p,p===host?{tick:true,lastVisit}:{tick:true});},1500).unref();
+setInterval(()=>{for(const p of peers.values()) send(p,p===host?{tick:true,lastVisit,publicUrl}:{tick:true});},1500).unref();
 
 async function route(req,res) {
-  if(internet&&!publicUrl)return res.writeHead(503).end('Starting tunnel...');
+  if(internet&&publicUrl===undefined)return res.writeHead(503).end('Starting tunnel...');
   const ip = req.socket.localAddress;
   const origin = 'http://' + ip + ':' + port;
   const pc = ip===local && req.socket.remoteAddress===local;
@@ -96,9 +96,9 @@ async function route(req,res) {
         .replace('Отсканируйте код и выберите команду','Сканируйте QR или введите в браузере телефона<br><strong id="manualURL" style="font-size:19px;color:white"></strong><br>Код комнаты <b id="manualRoom"></b><br><span id="lanVisit">Ждём открытия страницы на телефоне</span><br>Адрес ПК <select id="wifiIP"></select>')
         .replace(/<label style="[^"]*">IP компьютера[\s\S]*?Базовый адрес[^<]*<\/label>/,'<label>Адрес компьютера для телефонов</label>')
         .replace(' · 🟡 Через интернет','');
-      const view=internet?html.replace('Кабель и Wi-Fi · v12','Интернет · v13')
+      const view=internet?html.replace('Кабель и Wi-Fi · v12','Интернет · v14')
         .replace('Сканируйте QR или введите в браузере телефона','Сканируйте QR или скопируйте полную ссылку для игроков')
-        .replace('Адрес ПК <select id="wifiIP"></select>','<select id="wifiIP" hidden></select>Через Cloudflare · 4G / 5G')
+        .replace('Адрес ПК <select id="wifiIP"></select>','<select id="wifiIP" hidden></select>Через localhost.run · 4G / 5G')
         .replace('Адрес компьютера для телефонов','Временный адрес туннеля')
         .replace('Подключите устройства к одной сети и покажите командам их QR-коды. 🟢 Напрямую','Покажите QR участникам. 🟢 Интернет'):html;
       return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(view);
@@ -185,7 +185,7 @@ async function start(){
       visit:()=>{lastVisit=Date.now();console.log('Открыт интернет-пульт');},
       receive:(team,body)=>send(host,{team,body})
     });
-    publicUrl=await api.tunnel(gate);
+    publicUrl=await api.tunnel(gate,url=>{publicUrl=url;lastVisit=0;});
     console.log('Ведущий '+root+'/');
     console.log('Покажите QR из игры. Оставьте это окно открытым.');
     if(process.platform==='win32')execFile('explorer.exe',[root],()=>{});
