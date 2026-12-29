@@ -15,7 +15,7 @@ function newRoom() {
   teamKeys = Array.from({length:MAX_TEAMS+1}, randomKey);
 }
 
-const DIRECT = window.lan ? "🟢 Напрямую по Wi-Fi" : '🟢 Напрямую';
+const DIRECT = window.lan?.internet ? '🟢 Интернет' : window.lan ? "🟢 Напрямую по Wi-Fi" : '🟢 Напрямую';
 const BACKUP = '🟡 Интернет';
 const LOST = '🔴 Связь потеряна';
 // A retry is not proof of failure. Allow two missed checks before changing
@@ -74,8 +74,8 @@ function status() {
   const timing = session.rtt == null ? '' : ' · ' + session.rtt + ' мс туда и обратно';
   if (!online || (mobile && Date.now()-lastReply>6500)) phoneReady = false;
   lastLinkStatus = mobile && !phoneReady && lastReply ? LOST+' · Переподключение…' : !online ? (Date.now()-session.start < 8500 ? 'Соединяемся…' :
-    window.lan ? 'Проверьте Wi-Fi и откройте свежий QR.' : 'Сеть не отвечает. Попробуйте другую сеть или отключите VPN.') :
-    window.lan ? (!mobile ? 'Локальная комната готова' : phoneReady ? route + timing : 'Ждём ведущего…') :
+    window.lan?.internet ? 'Проверьте интернет и новый QR ведущего.' : window.lan ? 'Проверьте Wi-Fi и откройте свежий QR.' : 'Сеть не отвечает. Попробуйте другую сеть или отключите VPN.') :
+    window.lan ? (!mobile ? (window.lan.internet?'Интернет-комната готова':'Локальная комната готова') : phoneReady ? route + timing : 'Ждём ведущего…') :
     !mobile ? 'Комната готова · Автовыбор связи' : phoneReady ? route + timing + (directFresh(session) ? '' : '\n'+(session.channels.size ? 'Проверяем прямую связь…' : session.hint)+phase) :
     'Сеть доступна. Ждём ведущего. Проверьте код комнаты.';
   const healthy=session.clients.filter(c=>c.verified && Date.now()-c.verified<11000).length;
@@ -746,7 +746,7 @@ function renderHall(active){
   hallEl('hallList').replaceChildren(...teams.map((t,i)=>{
     const players=active.filter(p=>p.idx===i);
     const names=players.map(p=>p.nickname).filter(Boolean).join(', ');
-    const row=hallRow('div',{...t,name:t.name+(names?' · '+names:'')},!players.length?'Ждём':players.every(p=>p.direct)?'Напрямую':players.some(p=>p.direct)?'Смешанно':'Интернет');
+    const row=hallRow('div',{...t,name:t.name+(names?' · '+names:'')},!players.length?'Ждём':window.lan?.internet?'Интернет':players.every(p=>p.direct)?'Напрямую':players.some(p=>p.direct)?'Смешанно':'Интернет');
     row.className='hall-row'+(players.length?' live':'');return row;
   }));
 }
@@ -778,7 +778,7 @@ function openGate(){
     }catch{hallEl('goPlay').disabled=false;info.textContent='Не удалось войти. Попробуйте снова.';}
   };
   initRoomStream();
-  setTimeout(()=>{if(!gateSignature)info.textContent=window.lan?'Проверьте Wi-Fi и отсканируйте новый QR ведущего.':'Нет ответа от ведущего. Проверьте интернет и код комнаты.';},8500);
+  setTimeout(()=>{if(!gateSignature)info.textContent=window.lan?.internet?'Проверьте интернет и попросите свежий QR.':window.lan?'Проверьте Wi-Fi и отсканируйте новый QR ведущего.':'Нет ответа от ведущего. Проверьте интернет и код комнаты.';},8500);
 }
 function askHall(){
   if(!leaving && session?.ready.size)publish(MAX_TEAMS,pendingJoin||{type:'list',device},true);
