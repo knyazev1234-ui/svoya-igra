@@ -33,7 +33,7 @@ function addresses(){
   return [...new Set(candidates.sort((a,b)=>rank(b)-rank(a)).map(a=>a.ip))];
 }
 const internet=process.argv.includes('--internet');
-let gate,publicUrl;
+let gate,publicUrl='',tunnelStatus='Запрашиваем адрес для пультов…';
 const ips=[];
 const failures=new Map();
 let lastVisit=0;
@@ -47,10 +47,9 @@ function send(p, data) {
   if (p.res.writableLength > 512000) return p.res.destroy();
   p.res.write(JSON.stringify(data)+'\n');
 }
-setInterval(()=>{for(const p of peers.values()) send(p,p===host?{tick:true,lastVisit,publicUrl}:{tick:true});},1500).unref();
+setInterval(()=>{for(const p of peers.values()) send(p,p===host?{tick:true,lastVisit,publicUrl,tunnelStatus}:{tick:true});},1500).unref();
 
 async function route(req,res) {
-  if(internet&&publicUrl===undefined)return res.writeHead(503).end('Starting tunnel...');
   const ip = req.socket.localAddress;
   const origin = 'http://' + ip + ':' + port;
   const pc = ip===local && req.socket.remoteAddress===local;
@@ -96,7 +95,7 @@ async function route(req,res) {
         .replace('Отсканируйте код и выберите команду','Сканируйте QR или введите в браузере телефона<br><strong id="manualURL" style="font-size:19px;color:white"></strong><br>Код комнаты <b id="manualRoom"></b><br><span id="lanVisit">Ждём открытия страницы на телефоне</span><br>Адрес ПК <select id="wifiIP"></select>')
         .replace(/<label style="[^"]*">IP компьютера[\s\S]*?Базовый адрес[^<]*<\/label>/,'<label>Адрес компьютера для телефонов</label>')
         .replace(' · 🟡 Через интернет','');
-      const view=internet?html.replace('Кабель и Wi-Fi · v12','Интернет · v14')
+      const view=internet?html.replace('Кабель и Wi-Fi · v12','Интернет · v14.1')
         .replace('Сканируйте QR или введите в браузере телефона','Сканируйте QR или скопируйте полную ссылку для игроков')
         .replace('Адрес ПК <select id="wifiIP"></select>','<select id="wifiIP" hidden></select>Через localhost.run · 4G / 5G')
         .replace('Адрес компьютера для телефонов','Временный адрес туннеля')
@@ -185,10 +184,17 @@ async function start(){
       visit:()=>{lastVisit=Date.now();console.log('Открыт интернет-пульт');},
       receive:(team,body)=>send(host,{team,body})
     });
-    publicUrl=await api.tunnel(gate,url=>{publicUrl=url;lastVisit=0;});
     console.log('Ведущий '+root+'/');
-    console.log('Покажите QR из игры. Оставьте это окно открытым.');
+    console.log('Если браузер не открылся, введите адрес ведущего на ПК вручную.');
     if(process.platform==='win32')execFile('explorer.exe',[root],()=>{});
+    const update=(url,message)=>{
+      publicUrl=url;
+      lastVisit=0;
+      tunnelStatus=message || (url?'Адрес пульта получен. Покажите QR из игры.':'Ждём адрес для пультов…');
+      console.log(tunnelStatus);
+      send(host,{tick:true,publicUrl,tunnelStatus});
+    };
+    api.tunnel(gate,update).then(url=>update(url)).catch(err=>update('',err.message));
     return;
   }
   const found=addresses();
