@@ -97,7 +97,7 @@ async function route(req,res) {
         .replace('Отсканируйте код и выберите команду','Сканируйте QR или введите в браузере телефона<br><strong id="manualURL" style="font-size:19px;color:white"></strong><br>Код комнаты <b id="manualRoom"></b><br><span id="lanVisit">Ждём открытия страницы на телефоне</span><br>Адрес ПК <select id="wifiIP"></select>')
         .replace(/<label style="[^"]*">IP компьютера[\s\S]*?Базовый адрес[^<]*<\/label>/,'<label>Адрес компьютера для телефонов</label>')
         .replace(' · 🟡 Через интернет','');
-      const view=internet?html.replace('Кабель и Wi-Fi · v12','Интернет · v16.1')
+      const view=internet?html.replace('Кабель и Wi-Fi · v12','Интернет · v16.2')
         .replace('Сканируйте QR или введите в браузере телефона','Сканируйте QR или скопируйте полную ссылку для игроков')
         .replace('Адрес ПК <select id="wifiIP"></select>','<select id="wifiIP" hidden></select>Через '+service+' · 4G / 5G')
         .replace('Адрес компьютера для телефонов','Временный адрес туннеля')
