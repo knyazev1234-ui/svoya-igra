@@ -19,7 +19,7 @@ function connectLan(s, keys) {
           if(el)el.style.display=offline?'none':'';
         }
         if(offline){
-          document.getElementById('manualURL').textContent='Восстанавливаем интернет-соединение…';
+          document.getElementById('manualURL').textContent='Ждём адрес для пультов…';
           document.getElementById('lanVisit').textContent='Дождитесь нового QR';
           return;
         }
@@ -95,12 +95,16 @@ function connectLan(s, keys) {
         const lines=buf.split('\n');
         buf=lines.pop();
         for(const line of lines){
-          const {ready,body,team,lastVisit,publicUrl}=JSON.parse(line);
+          const {ready,body,team,lastVisit,publicUrl,tunnelStatus}=JSON.parse(line);
           if(!mobile && lan.internet && typeof publicUrl==='string' && publicUrl!==lan.publicUrl){
             lan.publicUrl=publicUrl;
             document.getElementById('openHall').removeAttribute('href');
             autoFillBaseUrl();
             if(publicUrl)document.getElementById('manualURL').textContent='Адрес изменился. Отсканируйте новый QR';
+          }
+          if(!mobile && lan.internet && !publicUrl && tunnelStatus){
+            document.getElementById('manualURL').textContent=tunnelStatus;
+            document.getElementById('lanVisit').textContent='QR появится после подключения';
           }
           if(!mobile && lastVisit){
             document.getElementById('lanVisit').textContent='Запрос страницы пульта получен в '+new Date(lastVisit).toLocaleTimeString('ru-RU');
