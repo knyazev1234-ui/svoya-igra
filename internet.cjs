@@ -24,7 +24,7 @@ function phonePage(){
     ...['lan','buzzer','mobile','reactions','network'].map(f=>read('js/'+f+'.js')),
     'if(joining)openGate();else checkAndInitMobileBuzzerView();'
   ];
-  return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пульт · Интернет v13</title><style>'+
+  return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пульт · Интернет v14</title><style>'+
     read('css/game.css')+'</style>'+styles+'</style></head><body>'+screen+
     pieces.map(js=>'<script>'+js+'</script>').join('')+'</body></html>';
 }
@@ -116,34 +116,88 @@ function gateway(game){
     }};
 }
 
-async function tunnel(gate){
-  await new Promise((ok,fail)=>gate.server.once('error',fail).listen(0,'127.0.0.1',ok));
-  const target='http://127.0.0.1:'+gate.server.address().port;
-  const child=spawn('cloudflared',['tunnel','--url',target],{windowsHide:true,stdio:['ignore','pipe','pipe']});
-  process.on('exit',()=>child.kill());
+function command(name){
+  return process.platform==='win32'?path.join(process.env.SystemRoot,'System32','OpenSSH',name+'.exe'):name;
+}
+// https://localhost.run/docs/security — verify before opening a forward.
+function verifiedKey(output){
+  const expected='pG6qrBxubYfWa1Zadu/V0NUgjEDiBds/7e2xzte/QNM';
+  for(const line of output.split(/\r?\n/)){
+    const match=line.match(/^localhost\.run ssh-ed25519 ([a-z0-9+/=]+)\s*$/i);
+    if(!match)continue;
+    const hash=require('node:crypto').createHash('sha256').update(Buffer.from(match[1],'base64')).digest('base64').replace(/=+$/,'');
+    if(hash===expected)return 'localhost.run ssh-ed25519 '+match[1]+'\n';
+  }
+  throw Error('Ключ localhost.run не подтверждён. Соединение остановлено.');
+}
+
+function publishedUrls(text){
+  const clean=require('node:util').stripVTControlCharacters(text);
+  return [...clean.matchAll(/https:\/\/([a-z0-9-]+\.(?:lhr\.life|localhost\.run|lhr\.rocks))(?=[\s/]|$)/gi)]
+    .filter(m=>!(/^(admin|www|blog|docs)\./i.test(m[1])))
+    .map(m=>'https://'+m[1].toLowerCase());
+}
+
+async function tunnel(gate,notify=()=>{}){
+  let scan;
+  try{
+    scan=require('node:child_process').execFileSync(command('ssh-keyscan'),
+      ['-T','10','-t','ed25519','localhost.run'],{encoding:'utf8',timeout:14000,windowsHide:true,stdio:['ignore','pipe','pipe']});
+  }catch{
+    throw Error('Не удалось проверить localhost.run. Проверьте клиент OpenSSH и доступ к TCP 22 с компьютера.');
+  }
+  const key=verifiedKey(scan);
+  const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'quiz-'));
+  fs.writeFileSync(path.join(dir,'known_hosts'),key,{mode:0o600});
+  fs.writeFileSync(path.join(dir,'config'),'');
+  let child;
+  process.on('exit',()=>{
+    child?.kill();
+    try{fs.rmSync(dir,{recursive:true,force:true});}catch{}
+  });
   process.on('SIGINT',()=>process.exit(0));
+  await new Promise((ok,fail)=>gate.server.once('error',fail).listen(0,'127.0.0.1',ok));
+  const args=['-F','config','-T','-o','UserKnownHostsFile=known_hosts','-o','GlobalKnownHostsFile=known_hosts',
+    '-o','HostKeyAlgorithms=ssh-ed25519','-o','StrictHostKeyChecking=yes','-o','UpdateHostKeys=no',
+    '-o','BatchMode=yes','-o','PubkeyAuthentication=no','-o','ForwardAgent=no','-o','ExitOnForwardFailure=yes',
+    '-o','ConnectTimeout=12','-o','ServerAliveInterval=15','-o','ServerAliveCountMax=3',
+    '-R','80:127.0.0.1:'+gate.server.address().port,'nokey@localhost.run'];
   return new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>reject(Error('Туннель не открылся за минуту. Проверьте подключение к Cloudflare.')),60000);
-    let output='',opened=false;
-    function parse(chunk){
-      output=(output+chunk.toString()).slice(-8192);
-      const url=output.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com\b/i)?.[0];
-      if(url&&!opened){
-        opened=true;
+    let online=false, url='', failures=0;
+    function connect(){
+      let buffer='';
+      const proc=child=spawn(command('ssh'),args,{cwd:dir,windowsHide:true,stdio:['ignore','pipe','pipe']});
+      const timer=setTimeout(()=>proc.kill(),35000);
+      proc.stdout.on('data',chunk=>{
+        buffer=(buffer+chunk.toString()).slice(-8192);
+        const lines=buffer.split(/[\r\n]/);
+        buffer=lines.pop();
+        for(const candidate of publishedUrls(lines.join('\n'))){
+          if(candidate===url)continue;
+          clearTimeout(timer);
+          failures=0;
+          url=candidate;
+          gate.setOrigin(url);
+          if(!online){online=true;resolve(url);}
+          else {notify(url);console.log('Новый адрес. Покажите игрокам свежий QR.');}
+        }
+      });
+      proc.stderr.on('data',chunk=>{
+        const msg=chunk.toString();
+        if(/denied|timed out|failed|refused|closed|changed|resolve/i.test(msg))console.error(msg.trim());
+      });
+      proc.once('error',err=>console.error(err.message));
+      proc.once('close',()=>{
         clearTimeout(timer);
-        gate.setOrigin(url);
-        resolve(url);
-      }
-      if(/ERR |error=/i.test(chunk.toString()))console.error(chunk.toString().trim());
+        gate.setOrigin('');
+        if(!online)return reject(Error('Нет адреса от localhost.run. Проверьте интернет на ПК и доступ к SSH.'));
+        url='';
+        notify('');
+        console.log('Связь прервалась. Восстанавливаем туннель…');
+        setTimeout(connect,Math.min(30000,3000*++failures));
+      });
     }
-    child.stdout.on('data',parse);
-    child.stderr.on('data',parse);
-    child.once('error',reject);
-    child.once('exit',()=>{
-      if(!opened)return reject(Error('Не удалось запустить Cloudflare Tunnel.'));
-      console.error('Туннель закрыт. Сохраните игру и повторно запустите Start-Internet.cmd.');
-      gate.server.close();
-    });
+    connect();
   });
 }
-module.exports={gateway,tunnel};
+module.exports={gateway,tunnel,publishedUrls};
