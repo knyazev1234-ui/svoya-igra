@@ -22,10 +22,41 @@ async function open(gate,notify){
   return new Promise((resolve,reject)=>{
     let initial=true,failures=0;
     function start(){
-      let last='',ended=false,timer,detail='',missing=0;
+      let last='',ended=false,timer,detail='',missing=0,fromOutput=false;
       notify('','Запуск Pinggy CLI. Ждём ссылку на пульт…');
-      const child=proc=spawn(file,['-p','443','-R0:127.0.0.1:'+port],{stdio:'inherit'});
+      const child=proc=spawn(file,['-p','443','-R0:127.0.0.1:'+port],{stdio:['ignore','pipe','inherit'],windowsHide:true});
       const deadline=setTimeout(()=>finish(detail||'За минуту Pinggy не выдал адрес пульта.'),60000);
+      // Pinggy 0.7.3 offers a user-wide installation only on an interactive
+      // terminal. Plain output also supplies the URL for this exact tunnel.
+      function accept(url){
+        if(!url||ended)return;
+        missing=0;
+        if(url===last)return;
+        clearTimeout(deadline);
+        last=url;
+        failures=0;
+        gate.setOrigin(url);
+        if(initial){initial=false;resolve(url);}
+        else notify(url,'Адрес изменился. Отсканируйте новый QR.');
+      }
+      let pending='',readingUrls=false;
+      child.stdout.setEncoding('utf8');
+      child.stdout.on('data',chunk=>{
+        const lines=(pending+chunk).split(/[\r\n]/);
+        pending=lines.pop().slice(-4096);
+        for(const raw of lines){
+          const line=stripVTControlCharacters(raw).trim();
+          if(/Remote URLs:|Reconnected:/i.test(line))readingUrls=true;
+          if(/─{3}|Press Ctrl\+C/i.test(line))readingUrls=false;
+          if(/error|failed|denied/i.test(line))detail=line.slice(0,200);
+          if(!readingUrls)continue;
+          const found=line.match(/https:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)*\.pinggy\.[a-z]+)(?=[\s/,]|$)/i);
+          if(found&&!/^(?:admin|www|dashboard|docs|free|pro)\./i.test(found[1])){
+            fromOutput=true;
+            accept('https://'+found[1].toLowerCase());
+          }
+        }
+      });
       function finish(reason){
         if(ended||stopping)return;
         ended=true;
@@ -48,20 +79,11 @@ async function open(gate,notify){
           const {stdout}=await promisify(execFile)(file,['ps'],{windowsHide:true,timeout:8000});
           if(ended)return;
           const url=addressFor(stdout,port);
-          if(url){
-            missing=0;
-            if(url!==last){
-              clearTimeout(deadline);
-              last=url;
-              failures=0;
-              gate.setOrigin(url);
-              if(initial){initial=false;resolve(url);}
-              else notify(url,'Адрес изменился. Отсканируйте новый QR.');
-            }
-          }else if(last&&++missing>=3)return finish('Адрес пульта пропал из списка Pinggy.');
+          if(url)accept(url);
+          else if(last&&!fromOutput&&++missing>=3)return finish('Адрес пульта пропал из списка Pinggy.');
         }catch(e){
           detail='Не удалось получить список подключений Pinggy ('+e.code+').';
-          if(last&&++missing>=3)return finish(detail);
+          if(last&&!fromOutput&&++missing>=3)return finish(detail);
         }
         if(!ended)timer=setTimeout(poll,last?6000:1600);
       }
