@@ -32,7 +32,8 @@ function updateSyncStatusLabel() {
     if (!el) return;
     const stats = active.filter(info=>info.idx===i).map(info=>
       (info.direct ? DIRECT : BACKUP) + (info.rtt == null ? '' : ' · ' + info.rtt + ' мс'));
-    el.textContent = stats.length ? stats.join(' / ') : session?.seenTeams.has(i) ? LOST : 'Ждём подключения';
+    el.textContent = (stats.length ? stats.join(' / ') : session?.seenTeams.has(i) ? LOST : 'Ждём подключения')+
+      (session?.diag[i] ? ' · '+session.diag[i] : '');
   });
 }
 
@@ -67,7 +68,8 @@ function status() {
     !mobile ? 'Комната готова · Автовыбор связи' : phoneReady ? route + timing + (directFresh(session) ? '' : '\n'+(session.channels.size ? 'Проверяем прямую связь…' : session.hint)+phase) :
     'Сеть доступна. Ждём ведущего. Проверьте код комнаты.';
   const healthy=session.clients.filter(c=>c.verified && Date.now()-c.verified<11000).length;
-  lastLinkStatus+=' · Серверы '+healthy+'/2';
+  if(mobile && directFresh(session) && activeCall?.stage) lastLinkStatus+=' · '+activeCall.stage;
+  else if (!mobile) lastLinkStatus+=' · Серверы '+healthy+'/2';
   updateSyncStatusLabel();
   if (mobile && !phoneReady) document.getElementById('mbPressBtn').textContent =
     online ? 'ЖДЁМ ВЕДУЩЕГО' : 'ПОДКЛЮЧЕНИЕ…';
@@ -112,8 +114,8 @@ async function publish(idx, body, fallback=false) {
     }
   }
   // Each phone in a team may have a different route.
-  const needBroker = mobile ? (!sent.size || body.type==='press' || (body.type==='hello' && body.seq%3===0)) :
-    !sent.size || (body.type==='state' && !body.echo) || [...links.values()].some(l=>l.idx===idx && alive(l) && !sent.has(l.channel));
+  const needBroker = mobile ? !sent.size :
+    !sent.size || [...links.values()].some(l=>l.idx===idx && alive(l) && !sent.has(l.channel));
   if (needBroker) for (const c of s.ready) if (c.connected) c.publish(topic,packet);
 }
 
@@ -160,7 +162,7 @@ function sendPress(name) {
   pendingPress = {type:'press',device,round:buzzerState.round,name,started:Date.now()};
   const request = pendingPress;
   const transmit = (retry=false) => {
-    if (pendingPress===request && phoneReady) publish(getCurrentMobileTeamIdx(),request,retry && !!session.ready.size);
+    if (pendingPress===request && phoneReady) publish(getCurrentMobileTeamIdx(),request,retry && !directFresh(session) && !!session.ready.size);
   };
   transmit();
   for (const delay of [220,650,1500]) setTimeout(()=>transmit(true),delay);
@@ -370,7 +372,7 @@ async function initRoomStream() {
     return updateSyncStatusLabel();
   }
   lastReply=0; revision=0;
-  const s = session = {replies:new Map(),calls:new Map(),hint:'Проверяем прямую связь…',seenTeams:new Set(),ack:0,samples:[],channels:new Map(),seq:0,directAt:0,clients:[],ready:new Set(),keys:[],queue:Promise.resolve(),
+  const s = session = {diag:{},replies:new Map(),calls:new Map(),hint:'Проверяем прямую связь…',seenTeams:new Set(),ack:0,samples:[],channels:new Map(),seq:0,directAt:0,clients:[],ready:new Set(),keys:[],queue:Promise.resolve(),
     base:'si-v2/'+buzzerState.room+'/',start:Date.now()};
   status();
   try {
@@ -450,10 +452,12 @@ function startDirect(s) {
   const old=s.calls.get(idx+'-'+device);
   if (old && !old.opened) return; // the negotiation has its own timeout
   if (old && old.channel.readyState==='open' &&
-      now-Math.max(s.directAt,old.opened,s.resumedAt || 0)<REBUILD_AFTER) return;
+      now-Math.max(s.directAt,old.opened,s.resumedAt || 0)<REBUILD_AFTER ||
+      old?.healthyAt && old.channel.readyState==='open' && now-old.healthyAt<4000 && now-lastReply<6500) return;
   old?.stop();
   s.nextTry=now+15000;
-  beginCall(s,idx,device,++s.seq);
+  s.tries=(s.tries||0)+1;
+  beginCall(s,idx,device,++s.seq,null,s.tries%2===1);
 }
 
 // Repeat setup messages in the normal encrypted heartbeat until the phone
@@ -505,16 +509,16 @@ function handleSignal(s,idx,msg) {
     }
     call?.stop();
     signalReply(s,idx,msg.device,msg.attempt,'received');
-    beginCall(s,idx,msg.device,msg.attempt,msg.sdp);
+    beginCall(s,idx,msg.device,msg.attempt,msg.sdp,msg.lan===true);
   }
 }
 
-async function beginCall(s,idx,phone,attempt,offer) {
+async function beginCall(s,idx,phone,attempt,offer,lan) {
   const id=idx+'-'+phone;
   let pc,call,stage='init';
   try {
     // Host candidates first. STUN provides additional candidates, never relays game data.
-    pc=new window.RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+    pc=new window.RTCPeerConnection({iceServers:lan?[]:[{urls:'stun:stun.l.google.com:19302'}]});
     const channel=pc.createDataChannel('quiz',{negotiated:true,id:0,ordered:true});
     channel.binaryType='arraybuffer';
     const current=()=>session===s && s.calls.get(id)===call;
@@ -522,6 +526,7 @@ async function beginCall(s,idx,phone,attempt,offer) {
       if (s.calls.get(id)!==call) return;
       s.calls.delete(id);
       clearTimeout(call.timeout);
+      clearInterval(call.probes);
       s.channels.delete(channel);
       for (const l of links.values()) if (l.channel===channel) {
         l.channel=null;
@@ -532,11 +537,12 @@ async function beginCall(s,idx,phone,attempt,offer) {
     }
     function fail(reason,code="failed") {
       if (!current()) return;
+      if(!mobile) s.diag[idx]=(lan?'LAN':'ICE')+' · '+(call.opened?'канал закрылся':code==='failed'?'нет связи · '+pc.iceConnectionState:rtcFailure[code]||code);
       if (!mobile && !call.opened) signalReply(s,idx,phone,attempt,'error',{code});
       stop();
       if (mobile) {
         s.hint=reason;
-        s.nextTry=Date.now()+(call.opened ? 800 : 4000);
+        s.nextTry=Date.now()+(call.opened ? 800 : 1500);
         if (call.opened) {
           hello();
           setTimeout(()=>{if(session===s) startDirect(s);},850);
@@ -546,25 +552,58 @@ async function beginCall(s,idx,phone,attempt,offer) {
     }
     call={pc,channel,attempt,created:Date.now(),stop,fail};
     s.calls.set(id,call);
+    const mode=lan?'LAN':'ICE';
+    function report(stage){
+      if(!current())return;
+      call.stage=mode+' · '+stage;
+      if(!mobile) s.diag[idx]=call.stage;
+      status();
+    }
+    report('обмен адресами');
     if (mobile) s.hint='Собираем адреса телефона…';
     const blocked='Прямой канал не открылся. Проверьте общую сеть и VPN.';
-    call.timeout=setTimeout(()=>fail(call.answered || !mobile ? blocked : call.received ? 'ПК получил запрос, но ответ не дошёл.' : 'Нет подтверждения запроса от ПК.'),17000);
-    pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==='failed') fail(blocked);};
+    call.timeout=setTimeout(()=>fail(call.answered || !mobile ? blocked : call.received ? 'ПК получил запрос, но ответ не дошёл.' : 'Нет подтверждения запроса от ПК.'),lan?9500:18000);
+    pc.oniceconnectionstatechange=()=>{if(pc.iceConnectionState==='failed') fail(blocked); else if(!call.opened) report(pc.iceConnectionState);};
     channel.onclose=channel.onerror=()=>fail('Прямой канал прервался. Подключаемся снова…');
     channel.onopen=()=>{
       if (!current()) return;
       clearTimeout(call.timeout);
       call.opened=Date.now();
-      if (mobile) s.nextTry=0;
+      if (mobile) {s.nextTry=0;s.tries=0;}
       s.channels.set(channel,idx);
+      report('канал открыт');
+      pc.getStats().then(stats=>{
+        let pair;
+        stats.forEach(r=>{if(r.type==='transport' && r.selectedCandidatePairId) pair=stats.get(r.selectedCandidatePairId);});
+        if(!pair)return;
+        const a=stats.get(pair.localCandidateId),b=stats.get(pair.remoteCandidateId);
+        if(a && b) report(a.candidateType+' ↔ '+b.candidateType+' · '+a.protocol);
+      }).catch(()=>{});
       if (mobile) {
         s.hint='Проверяем обмен с ведущим…';
+        // Independent data-channel round trip, unaffected by game state scheduling.
+        call.probes=setInterval(()=>{
+          if(!current() || channel.readyState!=='open' || channel.bufferedAmount>16384)return;
+          try {channel.send('?'+Math.floor(performance.now()));}catch{}
+        },1000);
         hello();
       }
       status();
     };
     channel.onmessage=event=>{
       if (!current()) return;
+      if(typeof event.data==='string'){
+        const v=event.data;
+        if(!mobile && /^\?\d{1,13}$/.test(v) && channel.readyState==='open'){
+          try{channel.send('!'+v.slice(1));}catch{}
+        }else if(mobile && /^!\d{1,13}$/.test(v)){
+          const sent=Number(v.slice(1)),ms=performance.now()-sent;
+          if(ms>=0 && ms<4000 && sent>(call.lastProbe||0)){
+            call.lastProbe=sent;call.healthyAt=Date.now();
+          }
+        }
+        return;
+      }
       const topic=s.base+idx+(mobile?'/down':'/up');
       const data=new Uint8Array(event.data);
       s.queue=s.queue.then(()=>current() && decodePacket(s,topic,data,channel)).catch(()=>{});
@@ -586,7 +625,7 @@ async function beginCall(s,idx,phone,attempt,offer) {
     const sdp=pc.localDescription.sdp;
     if (!sdp.includes('a=candidate:')) return fail('Браузер телефона не нашёл сетевой адрес для WebRTC.','address');
     if (mobile) {
-      call.signal={type:'rtc',device:phone,attempt,kind:'offer',sdp};
+      call.signal={type:'rtc',device:phone,attempt,kind:'offer',lan,sdp};
       s.hint='Запрос отправлен. Ждём ПК…';
       await publish(idx,call.signal,true);
     } else signalReply(s,idx,phone,attempt,'answer',{sdp});
