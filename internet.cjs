@@ -24,13 +24,14 @@ function phonePage(){
     ...['lan','buzzer','mobile','reactions','network'].map(f=>read('js/'+f+'.js')),
     'if(joining)openGate();else checkAndInitMobileBuzzerView();'
   ];
-  return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пульт · Интернет v14.1</title><style>'+
+  return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пульт · Интернет v15</title><style>'+
     read('css/game.css')+'</style>'+styles+'</style></head><body>'+screen+
     pieces.map(js=>'<script>'+js+'</script>').join('')+'</body></html>';
 }
 
 function gateway(game){
   const page=phonePage();
+  const marker=require('node:crypto').randomBytes(16).toString('hex');
   const clients=new Map();
   let origin='';
   function close(p){
@@ -58,6 +59,7 @@ function gateway(game){
     if(!origin)return fail(503);
     const {pathname,searchParams:q}=new URL(req.url,origin);
     if(req.method==='GET'){
+      if(pathname==='/quiz-check')return res.writeHead(200,{'Content-Type':'text/plain'}).end(marker);
       if(/^\/media\/images\/eggs\/[012]\.webp$/.test(pathname)){
         const file=path.join(__dirname,pathname);
         if(!fs.existsSync(file))return fail(404);
@@ -105,7 +107,14 @@ function gateway(game){
     res.writeHead(204).end();
   }
   const server=http.createServer((req,res)=>route(req,res).catch(()=>res.headersSent?res.destroy():res.writeHead(400).end()));
-  return {server,setOrigin(url){origin=url;},reset(){for(const p of clients.values())close(p);},
+  return {server,setOrigin(url){origin=url;},
+    async check(url){
+      try{
+        const response=await fetch(url+'/quiz-check',{signal:AbortSignal.timeout(6000),redirect:'error'});
+        return response.ok && (await response.text())===marker;
+      }catch{return false;}
+    },
+    reset(){for(const p of clients.values())close(p);},
     deliver(team,body){
       for(const p of clients.values()){
         if(p.idx!==team || (body.type==='admit'&&body.device!==p.id))continue;
@@ -119,34 +128,48 @@ function gateway(game){
 function command(name){
   return process.platform==='win32'?path.join(process.env.SystemRoot,'System32','OpenSSH',name+'.exe'):name;
 }
-// https://localhost.run/docs/security — verify before opening a forward.
-function verifiedKey(output){
-  const expected='pG6qrBxubYfWa1Zadu/V0NUgjEDiBds/7e2xzte/QNM';
+// Fingerprints published at https://pinggy.io/help/ and https://localhost.run/docs/security
+const providers={
+  pinggy:{host:'free.pinggy.io',port:443,scan:'rsa',key:'ssh-rsa',alg:'rsa-sha2-512,rsa-sha2-256',
+    user:'http',forward:0,pin:'nFd5rfJMGuZXvfeRzJ/BtT3TfksAxTWMajcrHRcI7AM'},
+  lhr:{host:'localhost.run',port:22,scan:'ed25519',key:'ssh-ed25519',alg:'ssh-ed25519',
+    user:'nokey',forward:80,pin:'pG6qrBxubYfWa1Zadu/V0NUgjEDiBds/7e2xzte/QNM'}
+};
+function verifiedKey(output,provider){
+  const {host,port,key,pin}=provider;
   for(const line of output.split(/\r?\n/)){
-    const match=line.match(/^localhost\.run ssh-ed25519 ([a-z0-9+/=]+)\s*$/i);
-    if(!match)continue;
-    const hash=require('node:crypto').createHash('sha256').update(Buffer.from(match[1],'base64')).digest('base64').replace(/=+$/,'');
-    if(hash===expected)return 'localhost.run ssh-ed25519 '+match[1]+'\n';
+    const [,type,value]=line.trim().split(/\s+/);
+    if(type!==key||!value)continue;
+    const hash=require('node:crypto').createHash('sha256').update(Buffer.from(value,'base64')).digest('base64').replace(/=+$/,'');
+    if(hash===pin)return (port===22?host:'['+host+']:'+port)+' '+key+' '+value+'\n';
   }
-  throw Error('Ключ localhost.run не подтверждён. Соединение остановлено.');
+  throw Error('Ключ '+host+' не подтверждён. Соединение остановлено.');
 }
 
-function publishedUrls(text){
+function publishedUrls(text,provider='pinggy'){
   const clean=require('node:util').stripVTControlCharacters(text).replaceAll('\\/','/');
-  return [...clean.matchAll(/https:\/\/([a-z0-9-]+\.(?:lhr\.life|localhost\.run|lhr\.rocks))(?=[\s/",'}]|$)/gi)]
-    .filter(m=>!(/^(admin|www|blog|docs)\./i.test(m[1])))
-    .map(m=>'https://'+m[1].toLowerCase());
+  const matches=[...clean.matchAll(/https:\/\/([a-z0-9.-]+)(?=[\s/",'}]|$)/gi)];
+  return matches.map(m=>m[1].toLowerCase()).filter(host=>{
+    if(/^(admin|www|blog|docs|dashboard|free|pro)\./i.test(host))return false;
+    return provider==='pinggy'?
+      /^(?:[a-z0-9-]+\.)+pinggy\.(?:link|online|live|website|site|global|fun|xyz|io)$/.test(host):
+      /^[a-z0-9-]+\.(?:lhr\.life|localhost\.run|lhr\.rocks)$/.test(host);
+  }).map(host=>'https://'+host);
 }
 
-async function tunnel(gate,notify=()=>{}){
+async function tunnel(gate,notify=()=>{},mode='pinggy'){
+  const provider=providers[mode];
+  const {host,port,scan:kind,alg,user,forward}=provider;
+  notify('','Проверяем соединение с '+host+' на порту '+port+'…');
   let scan;
   try{
     scan=(await require('node:util').promisify(require('node:child_process').execFile)(command('ssh-keyscan'),
-      ['-T','10','-t','ed25519','localhost.run'],{encoding:'utf8',timeout:14000,windowsHide:true})).stdout;
+      ['-T','10','-p',String(port),'-t',kind,host],{encoding:'utf8',timeout:14000,windowsHide:true})).stdout;
   }catch{
-    throw Error('Не удалось проверить localhost.run. Проверьте клиент OpenSSH и доступ к TCP 22 с компьютера.');
+    throw Error('Нет ответа от '+host+' на порту '+port+'. Проверьте подключение на ПК.');
   }
-  const key=verifiedKey(scan);
+  const key=verifiedKey(scan,provider);
+  notify('','Ключ '+host+' проверен. Получаем ссылку…');
   const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'quiz-'));
   fs.writeFileSync(path.join(dir,'known_hosts'),key,{mode:0o600});
   fs.writeFileSync(path.join(dir,'config'),'');
@@ -158,26 +181,32 @@ async function tunnel(gate,notify=()=>{}){
   process.on('SIGINT',()=>process.exit(0));
   await new Promise((ok,fail)=>gate.server.once('error',fail).listen(0,'127.0.0.1',ok));
   const args=['-F','config','-T','-o','UserKnownHostsFile=known_hosts','-o','GlobalKnownHostsFile=known_hosts',
-    '-o','HostKeyAlgorithms=ssh-ed25519','-o','StrictHostKeyChecking=yes','-o','UpdateHostKeys=no',
+    '-o','HostKeyAlgorithms='+alg,'-o','StrictHostKeyChecking=yes','-o','UpdateHostKeys=no',
     '-o','BatchMode=yes','-o','PubkeyAuthentication=no','-o','ForwardAgent=no','-o','ExitOnForwardFailure=yes',
     '-o','ConnectTimeout=12','-o','ServerAliveInterval=15','-o','ServerAliveCountMax=3',
-    '-R','80:127.0.0.1:'+gate.server.address().port,'nokey@localhost.run'];
+    '-R',forward+':127.0.0.1:'+gate.server.address().port,'-p',String(port),user+'@'+host];
   return new Promise(resolve=>{
     let online=false, failures=0;
     function connect(){
       let url='',finished=false,diagnostic='',welcomed=false;
-      const json=failures%2===1;
-      const proc=child=spawn(command('ssh'),json?[...args,'--','--output','json']:args,
+      const json=mode==='lhr' && failures%2===1;
+      const sessionArgs=args.slice();
+      if(failures%2===1)sessionArgs[2]='-tt';
+      const proc=child=spawn(command('ssh'),json?[...sessionArgs,'--','--output','json']:sessionArgs,
         {cwd:dir,windowsHide:true,stdio:['pipe','pipe','pipe']});
       const timer=setTimeout(()=>finish(diagnostic || (welcomed?
-        'Сервис ответил, но не выдал адрес пульта.':'Нет ответа от localhost.run.')),25000);
+        'Нет ссылки в ответе '+host+'.':'Нет ответа от '+host+'.')),25000);
       function finish(reason){
         if(finished)return;
         finished=true;
         clearTimeout(timer);
         proc.kill();
         gate.setOrigin('');
-        const seconds=Math.min(30,3*++failures);
+        if(++failures>=3){
+          notify('',reason+' Три попытки не удались. Закройте окно сервера и повторите запуск.');
+          return;
+        }
+        const seconds=3*failures;
         notify('',reason+' Повтор через '+seconds+' с.');
         setTimeout(connect,seconds*1000);
       }
@@ -190,7 +219,12 @@ async function tunnel(gate,notify=()=>{}){
         }
         if(/^(?:ssh: |nokey@|error:|remote port forwarding failed|host key verification failed|connection (closed|refused|timed out))/i.test(clean))
           diagnostic=clean.slice(0,200);
-        for(const candidate of publishedUrls(clean)){
+        if(!url && /https:\/\/[^ ]*pinggy/i.test(clean) && !publishedUrls(clean,mode).length)
+          diagnostic='Получен ответ Pinggy без распознанной ссылки на пульт.';
+        if(/forwarding success|access local server|https?:\/\//i.test(clean))welcomed=true;
+        if(/^(?:permission denied|access denied|too many|limit reached|tunnel limit|authentication failed)/i.test(clean))
+          diagnostic=clean.slice(0,160);
+        for(const candidate of publishedUrls(clean,mode)){
           if(candidate===url)continue;
           clearTimeout(timer);
           failures=0;
