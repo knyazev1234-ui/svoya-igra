@@ -33,7 +33,7 @@ function updateSyncStatusLabel() {
     const stats = active.filter(info=>info.idx===i).map(info=>
       (info.direct ? DIRECT : BACKUP) + (info.rtt == null ? '' : ' · ' + info.rtt + ' мс'));
     el.textContent = (stats.length ? stats.join(' / ') : session?.seenTeams.has(i) ? LOST : 'Ждём подключения')+
-      (session?.diag[i] ? ' · '+session.diag[i] : '');
+      (session?.diag[i] ? ' · '+session.diag[i] : '')+(session?.remote?.[i]||'');
   });
 }
 
@@ -69,7 +69,7 @@ function status() {
     'Сеть доступна. Ждём ведущего. Проверьте код комнаты.';
   const healthy=session.clients.filter(c=>c.verified && Date.now()-c.verified<11000).length;
   if(mobile && directFresh(session) && activeCall?.stage) lastLinkStatus+=' · '+activeCall.stage;
-  else if (!mobile) lastLinkStatus+=' · Серверы '+healthy+'/2';
+  else if (!mobile) lastLinkStatus+=' · Серверы '+(session.clients.filter(c=>c.verified&&Date.now()-c.verified<11000).map(c=>c.serverCode).join('')||'—');
   updateSyncStatusLabel();
   if (mobile && !phoneReady) document.getElementById('mbPressBtn').textContent =
     online ? 'ЖДЁМ ВЕДУЩЕГО' : 'ПОДКЛЮЧЕНИЕ…';
@@ -177,6 +177,8 @@ function hello() {
   const idx = getCurrentMobileTeamIdx();
   const ping = {type:'hello',directOK:directFresh(s),animeDuel:true,movies:true,device,seq,sent:performance.now(),rtt:s.rtt};
   const call=s.calls.get(idx+'-'+device);
+  ping.ice=call?.pc.iceConnectionState || 'idle';
+  ping.brokers=s.clients.map((c,i)=>c.connected && s.ready.has(c) ? c.serverCode : '').join('');
   if (call?.signal && !call.answered && !call.opened) ping.rtc=call.signal;
   publish(idx,ping);
   // An open data channel can silently stop delivering after a Wi-Fi change.
@@ -254,6 +256,8 @@ function receive(idx,msg,channel) {
   const prev = links.get(id);
   const now = Date.now();
   if (msg.type === 'hello') {
+    if(session.remote && ['new','checking','connected','completed','failed','disconnected','closed','idle'].includes(msg.ice) && /^[EH]{0,2}$/.test(msg.brokers))
+      session.remote[idx]=' · Тел. '+msg.ice+' ('+(msg.brokers||'—')+')';
     if (prev && msg.seq<=prev.seq) {
       if (direct && msg.seq===prev.seq && prev.probeSeq!==msg.seq) {
         // A delayed direct request must also get a chance to prove the route.
@@ -314,11 +318,12 @@ async function decodePacket(s,topic,bytes,direct=false,signalOnly=false) {
 function connectBroker(s,url) {
   const c = mqtt.connect(url,{connectTimeout:8000,reconnectPeriod:3500,keepalive:15,
     resubscribe:false,queueQoSZero:false,clientId:'si'+randomKey().slice(0,20)});
+  c.serverCode=url===brokers[0]?'E':'H';
   s.clients.push(c);
   const probe=s.base+'check/'+randomKey();
   const live=()=>s===session && s.clients.includes(c);
   let pendingCheck, since=Date.now(), checked=0;
-  c.checkLink=(now)=>{
+  c.checkLink=(now,reset=false)=>{
     if(!live()) return;
     if(s.ready.has(c) && c.connected && !pendingCheck && now-checked>=4000){
       checked=now;
@@ -326,7 +331,7 @@ function connectBroker(s,url) {
       c.publish(probe,pendingCheck);
     }
     const expired=s.ready.has(c) ? pendingCheck && now-checked>6000 : now-since>15000;
-    if(expired && now-(s.lastRepair||0)>2500){
+    if((expired || reset) && now-(s.lastRepair||0)>2500){
       s.lastRepair=now;
       s.ready.delete(c);
       s.clients.splice(s.clients.indexOf(c),1);
@@ -372,7 +377,7 @@ async function initRoomStream() {
     return updateSyncStatusLabel();
   }
   lastReply=0; revision=0;
-  const s = session = {diag:{},replies:new Map(),calls:new Map(),hint:'Проверяем прямую связь…',seenTeams:new Set(),ack:0,samples:[],channels:new Map(),seq:0,directAt:0,clients:[],ready:new Set(),keys:[],queue:Promise.resolve(),
+  const s = session = {remote:{},diag:{},replies:new Map(),calls:new Map(),hint:'Проверяем прямую связь…',seenTeams:new Set(),ack:0,samples:[],channels:new Map(),seq:0,directAt:0,clients:[],ready:new Set(),keys:[],queue:Promise.resolve(),
     base:'si-v2/'+buzzerState.room+'/',start:Date.now()};
   status();
   try {
@@ -410,6 +415,11 @@ setInterval(()=>{
   startDirect(session);
   if (mobile) {
     if (now-lastReply>6500) phoneReady=false;
+    // A broker can echo its own probe even when team messages stop arriving.
+    if(now-Math.max(session.start,lastReply,session.lastRepair||0)>9000 && session.ready.size){
+      const stale=[...session.ready][0];
+      stale.checkLink(now,true);
+    }
     hello();
     if (pending && (!phoneReady || now-pendingPress.started>4500)) {pending=false;pendingPress=null;}
   } else {
@@ -470,6 +480,43 @@ const rtcFailure = {
   init:'На ПК не удалось запустить WebRTC.',
   failed:'Прямой маршрут не найден. Проверьте общую сеть и VPN.'
 };
+
+
+function lanAddress(){
+  const ip=document.getElementById('lanHost')?.value?.trim() || '';
+  const parts=ip.split('.');
+  if(parts.length!==4 || !parts.every(p=>/^(0|[1-9]\d{0,2})$/.test(p)&&Number(p)<=255)) return '';
+  const [a,b]=parts.map(Number);
+  return a===10 || (a===192&&b===168) || (a===172&&b>=16&&b<=31) ? ip : '';
+}
+
+// The host may explicitly supply its own LAN address when mDNS is unavailable.
+// Keep original browser candidates. Only reuse advertised local UDP ports.
+function hostAnswer(sdp,ip){
+  if(!ip) return {sdp,extra:0};
+  const lines=sdp.split(/\r?\n/), out=[], known=new Set();
+  for(const l of lines){
+    const p=l.split(' ');
+    if(l.startsWith('a=candidate:') && p[2]?.toLowerCase()==='udp' && p[4]===ip) known.add(p[5]);
+  }
+  let extra=0;
+  for(const l of lines){
+    out.push(l);
+    const p=l.split(' ');
+    if(!l.startsWith('a=candidate:') || p[1]!=='1' || p[2]?.toLowerCase()!=='udp' ||
+       p[6]!=='typ'||p[7]!=='host'||!p[4].toLowerCase().endsWith('.local')||
+       !(+p[5]>=1024 && +p[5]<=65535) || known.has(p[5])) continue;
+    known.add(p[5]);
+    p[0]='a=candidate:lan'+(++extra);
+    p[4]=ip;
+    p[3]=String(Math.max(1,Number(p[3])-1));
+    out.push(p.join(' '));
+  }
+  return {sdp:extra ? out.join('\r\n') : sdp,extra};
+}
+function localCount(sdp){
+  return (sdp.match(/^a=candidate:\S+ 1 udp \d+ \S+ \d+ typ host\b/gim)||[]).length;
+}
 
 function signalReply(s,idx,phone,attempt,kind,extra={}) {
   if (s!==session) return;
@@ -537,7 +584,7 @@ async function beginCall(s,idx,phone,attempt,offer,lan) {
     }
     function fail(reason,code="failed") {
       if (!current()) return;
-      if(!mobile) s.diag[idx]=(lan?'LAN':'ICE')+' · '+(call.opened?'канал закрылся':code==='failed'?'нет связи · '+pc.iceConnectionState:rtcFailure[code]||code);
+      if(!mobile) s.diag[idx]=(lan?'LAN':'ICE')+' · '+(call.opened?'канал закрылся':code==='failed'?'нет связи · '+pc.iceConnectionState:rtcFailure[code]||code)+(call.summary||'');
       if (!mobile && !call.opened) signalReply(s,idx,phone,attempt,'error',{code});
       stop();
       if (mobile) {
@@ -555,7 +602,7 @@ async function beginCall(s,idx,phone,attempt,offer,lan) {
     const mode=lan?'LAN':'ICE';
     function report(stage){
       if(!current())return;
-      call.stage=mode+' · '+stage;
+      call.stage=mode+' · '+stage+(!call.opened && call.summary || '');
       if(!mobile) s.diag[idx]=call.stage;
       status();
     }
@@ -628,7 +675,12 @@ async function beginCall(s,idx,phone,attempt,offer,lan) {
       call.signal={type:'rtc',device:phone,attempt,kind:'offer',lan,sdp};
       s.hint='Запрос отправлен. Ждём ПК…';
       await publish(idx,call.signal,true);
-    } else signalReply(s,idx,phone,attempt,'answer',{sdp});
+    } else {
+      const answer=hostAnswer(sdp,lanAddress());
+      call.summary=' · UDP ПК '+localCount(sdp)+' / пульт '+localCount(offer)+(answer.extra?' · +IP':'');
+      report(pc.iceConnectionState);
+      signalReply(s,idx,phone,attempt,'answer',{sdp:answer.sdp});
+    }
   } catch {
     if (call) call.fail('Не удалось согласовать прямую связь.',stage);
     else {
