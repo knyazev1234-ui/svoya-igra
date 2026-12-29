@@ -38,7 +38,7 @@ const service=mode==='lhr'?'localhost.run':mode==='cli'?'Pinggy CLI':'Pinggy SSH
 let gate,publicUrl='',tunnelStatus='Запрашиваем адрес для пультов…';
 const ips=[];
 const failures=new Map();
-let lastVisit=0;
+let lastVisit=0,visitStatus='';
 const local = '127.0.0.1';
 const root = 'http://' + local + ':' + port;
 const secret = randomBytes(24).toString('hex');
@@ -49,7 +49,7 @@ function send(p, data) {
   if (p.res.writableLength > 512000) return p.res.destroy();
   p.res.write(JSON.stringify(data)+'\n');
 }
-setInterval(()=>{for(const p of peers.values()) send(p,p===host?{tick:true,lastVisit,publicUrl,tunnelStatus}:{tick:true});},1500).unref();
+setInterval(()=>{for(const p of peers.values()) send(p,p===host?{tick:true,lastVisit,visitStatus,publicUrl,tunnelStatus}:{tick:true});},1500).unref();
 
 async function route(req,res) {
   const ip = req.socket.localAddress;
@@ -97,7 +97,7 @@ async function route(req,res) {
         .replace('Отсканируйте код и выберите команду','Сканируйте QR или введите в браузере телефона<br><strong id="manualURL" style="font-size:19px;color:white"></strong><br>Код комнаты <b id="manualRoom"></b><br><span id="lanVisit">Ждём открытия страницы на телефоне</span><br>Адрес ПК <select id="wifiIP"></select>')
         .replace(/<label style="[^"]*">IP компьютера[\s\S]*?Базовый адрес[^<]*<\/label>/,'<label>Адрес компьютера для телефонов</label>')
         .replace(' · 🟡 Через интернет','');
-      const view=internet?html.replace('Кабель и Wi-Fi · v12','Интернет · v16.2')
+      const view=internet?html.replace('<div id="hallActions">','<div id="hallActions">'+(mode==='cli'?'<button type="button" class="btn-secondary" id="renewTunnel">Сменить интернет-адрес</button>':'')).replace('Кабель и Wi-Fi · v12','Интернет · v16.3')
         .replace('Сканируйте QR или введите в браузере телефона','Сканируйте QR или скопируйте полную ссылку для игроков')
         .replace('Адрес ПК <select id="wifiIP"></select>','<select id="wifiIP" hidden></select>Через '+service+' · 4G / 5G')
         .replace('Адрес компьютера для телефонов','Временный адрес туннеля')
@@ -128,6 +128,11 @@ async function route(req,res) {
   const {id,token,code,team,credentials,body}=JSON.parse(raw);
   if(!/^[a-f0-9]{32}$/.test(id)||!/^([A-Z2-9]{6})$/.test(code))return fail();
   const admin=pc && token===secret;
+  if(url==='/renew'){
+    if(!internet || !admin || !host || peers.get(id)!==host || code!==room)return fail();
+    if(!gate?.renew?.())return fail(409);
+    return res.writeHead(204).end();
+  }
   if(url==='/stream' && admin) {
     if(!Array.isArray(credentials)||credentials.length!==11)return fail();
     if(room!==code || credentials.join()!==keys.join()){
@@ -183,7 +188,11 @@ async function start(){
     gate=api.gateway({
       active:code=>Boolean(host&&room===code),
       team:token=>keys.indexOf(token),
-      visit:()=>{lastVisit=Date.now();console.log('Открыт интернет-пульт');},
+      visit:stage=>{
+        visitStatus={request:'Запрос получен. Ждём открытия в браузере',browser:'Браузер открыл страницу',key:'Браузер открыл ссылку без ключа',error:'Браузер не смог загрузить пульт',lobby:'Пульт запросил список команд',team:'Пульт подключился к каналу команды'}[stage];
+        lastVisit=Date.now();
+        console.log(visitStatus);
+      },
       receive:(team,body)=>send(host,{team,body})
     });
     console.log('Ведущий '+root+'/');
