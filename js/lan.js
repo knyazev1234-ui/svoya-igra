@@ -11,9 +11,16 @@ function connectLan(s, keys) {
       return;
     }
     if(!picker.options.length) for(const ip of lan.ips)picker.add(new Option(ip,ip));
+    function showAddress(){
+      document.getElementById('manualURL').textContent=addr();
+      document.getElementById('manualRoom').textContent=buzzerState.room;
+      document.getElementById('lanVisit').textContent='Ждём открытия страницы на телефоне';
+    }
+    showAddress();
     getDefaultBaseUrl=addr;
     autoFillBaseUrl=picker.onchange=()=>{
       input.value=addr();
+      showAddress();
       renderQrCards();
       updateSyncStatusLabel();
     };
@@ -48,17 +55,21 @@ function connectLan(s, keys) {
     last=Date.now();
     try{
       const res=await post('/stream',mobile?{}:{credentials:keys},current.signal);
-      const reader=res.body.pipeThrough(new TextDecoderStream()).getReader();
+      const reader=res.body.getReader();
+      const utf8=new TextDecoder();
       let buf='';
       while(session===s){
         const {value,done}=await reader.read();
         if(done||session!==s)break;
         last=Date.now();
-        buf+=value;
+        buf+=utf8.decode(value,{stream:true});
         const lines=buf.split('\n');
         buf=lines.pop();
         for(const line of lines){
-          const {ready,body,team}=JSON.parse(line);
+          const {ready,body,team,lastVisit}=JSON.parse(line);
+          if(!mobile && lastVisit){
+            document.getElementById('lanVisit').textContent='Запрос страницы пульта получен в '+new Date(lastVisit).toLocaleTimeString('ru-RU');
+          }
           if(ready){
             s.ready.add(link);
             s.channels.set(link,true);
