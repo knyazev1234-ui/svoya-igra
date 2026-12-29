@@ -1,0 +1,66 @@
+/* Полноэкранный режим основной игры */
+:fullscreen body,
+:-webkit-full-screen body {
+  min-height: 100vh;
+  height: 100vh;
+  padding: 10px 14px;
+  gap: 10px;
+}
+
+/* Жёсткая подгонка страницы с кнопкой под экран телефона (без скролла) */
+body.buzzer-only-mode {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  height: 100vh;
+  overflow: hidden;
+  padding: 0;
+  margin: 0;
+  gap: 0;
+  overscroll-behavior: none;
+  touch-action: manipulation;
+}
+
+.mobile-buzzer-screen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  gap: 10px;
+}
+
+.mobile-buzzer-screen.active {
+  display: flex;
+}
+
+.buzzer-top-card {
+  flex: 0 0 auto;
+  padding: 12px 14px;
+}
+
+.buzzer-big-btn {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  font-size: clamp(1.35rem, 6vw, 2rem);
+}
+
+.buzzer-reactions-row {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.buzzer-status-box {
+  flex: 0 0 auto;
+  padding: 10px 12px;
+  font-size: 0.92rem;
+}
