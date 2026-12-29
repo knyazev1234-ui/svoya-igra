@@ -36,6 +36,14 @@ function connectLan(s, keys) {
       renderQrCards();
       updateSyncStatusLabel();
     };
+    const renew=document.getElementById('renewTunnel');
+    if(renew)renew.onclick=async()=>{
+      if(!confirm('Сменить адрес пультов? Всем игрокам потребуется новый QR. Счёт и вопросы сохранятся.'))return;
+      renew.disabled=true;
+      try{await post('/renew',{});}
+      catch{document.getElementById('manualURL').textContent='Не удалось сменить адрес. Проверьте окно сервера.';}
+      finally{renew.disabled=false;}
+    };
     input.readOnly=true;
     input.value=addr();
     updateSyncStatusLabel();
@@ -95,7 +103,7 @@ function connectLan(s, keys) {
         const lines=buf.split('\n');
         buf=lines.pop();
         for(const line of lines){
-          const {ready,body,team,lastVisit,publicUrl,tunnelStatus}=JSON.parse(line);
+          const {ready,body,team,lastVisit,visitStatus,publicUrl,tunnelStatus}=JSON.parse(line);
           if(!mobile && lan.internet && typeof publicUrl==='string' && publicUrl!==lan.publicUrl){
             lan.publicUrl=publicUrl;
             document.getElementById('openHall').removeAttribute('href');
@@ -110,7 +118,7 @@ function connectLan(s, keys) {
             document.getElementById('lanVisit').textContent=tunnelStatus;
           }
           if(!mobile && lastVisit){
-            document.getElementById('lanVisit').textContent='Запрос страницы пульта получен в '+new Date(lastVisit).toLocaleTimeString('ru-RU');
+            document.getElementById('lanVisit').textContent=(visitStatus||'Запрос страницы пульта получен')+' · '+new Date(lastVisit).toLocaleTimeString('ru-RU');
           }
           if(ready){
             s.ready.add(link);
