@@ -106,6 +106,9 @@ function connectLan(s, keys) {
             document.getElementById('manualURL').textContent=tunnelStatus;
             document.getElementById('lanVisit').textContent='QR появится после подключения';
           }
+          if(!mobile && lan.internet && publicUrl && tunnelStatus && !lastVisit){
+            document.getElementById('lanVisit').textContent=tunnelStatus;
+          }
           if(!mobile && lastVisit){
             document.getElementById('lanVisit').textContent='Запрос страницы пульта получен в '+new Date(lastVisit).toLocaleTimeString('ru-RU');
           }
