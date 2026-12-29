@@ -32,6 +32,8 @@ function addresses(){
   }
   return [...new Set(candidates.sort((a,b)=>rank(b)-rank(a)).map(a=>a.ip))];
 }
+const internet=process.argv.includes('--internet');
+let gate,publicUrl;
 const ips=[];
 const failures=new Map();
 let lastVisit=0;
@@ -48,6 +50,7 @@ function send(p, data) {
 setInterval(()=>{for(const p of peers.values()) send(p,p===host?{tick:true,lastVisit}:{tick:true});},1500).unref();
 
 async function route(req,res) {
+  if(internet&&!publicUrl)return res.writeHead(503).end('Starting tunnel...');
   const ip = req.socket.localAddress;
   const origin = 'http://' + ip + ':' + port;
   const pc = ip===local && req.socket.remoteAddress===local;
@@ -86,14 +89,19 @@ async function route(req,res) {
       if(!pc && params.get('buzzer')!=='1')return entry();
       if(params.has('buzzer') && (!host || params.get('room')!==room))
         return entry('Комната пока недоступна. Проверьте код на ПК.');
-      const config = pc && !params.has('buzzer') ? {secret,ips,port} : {};
+      const config = pc && !params.has('buzzer') ? {secret,ips,port,internet,publicUrl} : {};
       const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8')
         .replace('<script src="js/mqtt.min.js"></script>', '<script>window.lan='+JSON.stringify(config)+'</script><script src="js/lan.js"></script>')
         .replace('Приоритет Wi-Fi · v10','Кабель и Wi-Fi · v12')
         .replace('Отсканируйте код и выберите команду','Сканируйте QR или введите в браузере телефона<br><strong id="manualURL" style="font-size:19px;color:white"></strong><br>Код комнаты <b id="manualRoom"></b><br><span id="lanVisit">Ждём открытия страницы на телефоне</span><br>Адрес ПК <select id="wifiIP"></select>')
         .replace(/<label style="[^"]*">IP компьютера[\s\S]*?Базовый адрес[^<]*<\/label>/,'<label>Адрес компьютера для телефонов</label>')
         .replace(' · 🟡 Через интернет','');
-      return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(html);
+      const view=internet?html.replace('Кабель и Wi-Fi · v12','Интернет · v13')
+        .replace('Сканируйте QR или введите в браузере телефона','Сканируйте QR или скопируйте полную ссылку для игроков')
+        .replace('Адрес ПК <select id="wifiIP"></select>','<select id="wifiIP" hidden></select>Через Cloudflare · 4G / 5G')
+        .replace('Адрес компьютера для телефонов','Временный адрес туннеля')
+        .replace('Подключите устройства к одной сети и покажите командам их QR-коды. 🟢 Напрямую','Покажите QR участникам. 🟢 Интернет'):html;
+      return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(view);
     }
     if (!/^\/(js|css|vendor|media)\//.test(url) || /[\\:\0]/.test(url) || url.split('/').includes('..')) return fail(404);
     const file=path.join(__dirname,url);
@@ -124,6 +132,7 @@ async function route(req,res) {
     if(room!==code || credentials.join()!==keys.join()){
       for(const p of peers.values())p.res.end();
       peers.clear();
+      gate?.reset();
     }
     host?.res.end();
     if(room!==code){lastVisit=0;console.log('Код комнаты  '+code);}
@@ -150,6 +159,7 @@ async function route(req,res) {
   if(url!=='/send'||peers.get(id)?.idx!==idx||!body)return fail();
   if(admin){
     if(!Number.isInteger(team)||team<0||team>10)return fail();
+    gate?.deliver(team,body);
     for(const [who,p] of peers)if(p.idx===team && (body.type!=='admit'||body.device===who))send(p,{team,body});
   } else {
     if(!host || !(idx===10?['list','enter']:['hello','press','reaction','eggVeto','animeAnswer']).includes(body.type))return fail();
@@ -166,6 +176,21 @@ function listen(ip){
   });
 }
 async function start(){
+  if(internet){
+    const api=require('./internet.cjs');
+    await listen(local);
+    gate=api.gateway({
+      active:code=>Boolean(host&&room===code),
+      team:token=>keys.indexOf(token),
+      visit:()=>{lastVisit=Date.now();console.log('Открыт интернет-пульт');},
+      receive:(team,body)=>send(host,{team,body})
+    });
+    publicUrl=await api.tunnel(gate);
+    console.log('Ведущий '+root+'/');
+    console.log('Покажите QR из игры. Оставьте это окно открытым.');
+    if(process.platform==='win32')execFile('explorer.exe',[root],()=>{});
+    return;
+  }
   const found=addresses();
   if(!found.length)throw Error('Нет локального IPv4. Проверьте подключение к роутеру.');
   const control=await listen(local);
@@ -186,5 +211,5 @@ async function start(){
 }
 start().catch(e=>{
   console.error(e.code==='EADDRINUSE'?'Порт занят. Закройте старое окно игры и повторите запуск.':e.message);
-  process.exitCode=1;
+  process.exit(1);
 });
