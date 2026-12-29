@@ -9,7 +9,7 @@ if errorlevel 1 (
 )
 if not exist "%SystemRoot%\System32\OpenSSH\ssh.exe" goto missing
 if not exist "%SystemRoot%\System32\OpenSSH\ssh-keyscan.exe" goto missing
-echo Интернет v14. Подключаем пульт через localhost.run...
+echo Интернет v14.1. Подключаем пульт через localhost.run...
 node wifi.cjs --internet
 pause
 exit /b
