@@ -24,7 +24,7 @@ function phonePage(){
     ...['lan','buzzer','mobile','reactions','network'].map(f=>read('js/'+f+'.js')),
     'if(joining)openGate();else checkAndInitMobileBuzzerView();'
   ];
-  return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пульт · Интернет v14</title><style>'+
+  return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пульт · Интернет v14.1</title><style>'+
     read('css/game.css')+'</style>'+styles+'</style></head><body>'+screen+
     pieces.map(js=>'<script>'+js+'</script>').join('')+'</body></html>';
 }
@@ -132,8 +132,8 @@ function verifiedKey(output){
 }
 
 function publishedUrls(text){
-  const clean=require('node:util').stripVTControlCharacters(text);
-  return [...clean.matchAll(/https:\/\/([a-z0-9-]+\.(?:lhr\.life|localhost\.run|lhr\.rocks))(?=[\s/]|$)/gi)]
+  const clean=require('node:util').stripVTControlCharacters(text).replaceAll('\\/','/');
+  return [...clean.matchAll(/https:\/\/([a-z0-9-]+\.(?:lhr\.life|localhost\.run|lhr\.rocks))(?=[\s/",'}]|$)/gi)]
     .filter(m=>!(/^(admin|www|blog|docs)\./i.test(m[1])))
     .map(m=>'https://'+m[1].toLowerCase());
 }
@@ -141,8 +141,8 @@ function publishedUrls(text){
 async function tunnel(gate,notify=()=>{}){
   let scan;
   try{
-    scan=require('node:child_process').execFileSync(command('ssh-keyscan'),
-      ['-T','10','-t','ed25519','localhost.run'],{encoding:'utf8',timeout:14000,windowsHide:true,stdio:['ignore','pipe','pipe']});
+    scan=(await require('node:util').promisify(require('node:child_process').execFile)(command('ssh-keyscan'),
+      ['-T','10','-t','ed25519','localhost.run'],{encoding:'utf8',timeout:14000,windowsHide:true})).stdout;
   }catch{
     throw Error('Не удалось проверить localhost.run. Проверьте клиент OpenSSH и доступ к TCP 22 с компьютера.');
   }
@@ -162,40 +162,59 @@ async function tunnel(gate,notify=()=>{}){
     '-o','BatchMode=yes','-o','PubkeyAuthentication=no','-o','ForwardAgent=no','-o','ExitOnForwardFailure=yes',
     '-o','ConnectTimeout=12','-o','ServerAliveInterval=15','-o','ServerAliveCountMax=3',
     '-R','80:127.0.0.1:'+gate.server.address().port,'nokey@localhost.run'];
-  return new Promise((resolve,reject)=>{
-    let online=false, url='', failures=0;
+  return new Promise(resolve=>{
+    let online=false, failures=0;
     function connect(){
-      let buffer='';
-      const proc=child=spawn(command('ssh'),args,{cwd:dir,windowsHide:true,stdio:['ignore','pipe','pipe']});
-      const timer=setTimeout(()=>proc.kill(),35000);
-      proc.stdout.on('data',chunk=>{
-        buffer=(buffer+chunk.toString()).slice(-8192);
-        const lines=buffer.split(/[\r\n]/);
-        buffer=lines.pop();
-        for(const candidate of publishedUrls(lines.join('\n'))){
+      let url='',finished=false,diagnostic='',welcomed=false;
+      const json=failures%2===1;
+      const proc=child=spawn(command('ssh'),json?[...args,'--','--output','json']:args,
+        {cwd:dir,windowsHide:true,stdio:['pipe','pipe','pipe']});
+      const timer=setTimeout(()=>finish(diagnostic || (welcomed?
+        'Сервис ответил, но не выдал адрес пульта.':'Нет ответа от localhost.run.')),25000);
+      function finish(reason){
+        if(finished)return;
+        finished=true;
+        clearTimeout(timer);
+        proc.kill();
+        gate.setOrigin('');
+        const seconds=Math.min(30,3*++failures);
+        notify('',reason+' Повтор через '+seconds+' с.');
+        setTimeout(connect,seconds*1000);
+      }
+      function inspect(line){
+        if(finished)return;
+        const clean=require('node:util').stripVTControlCharacters(line).trim();
+        if(!welcomed && !url && /Welcome to localhost.run|your connection id is/i.test(clean)){
+          welcomed=true;
+          notify('','Сервис ответил. Ждём HTTPS-адрес пульта…');
+        }
+        if(/^(?:ssh: |nokey@|error:|remote port forwarding failed|host key verification failed|connection (closed|refused|timed out))/i.test(clean))
+          diagnostic=clean.slice(0,200);
+        for(const candidate of publishedUrls(clean)){
           if(candidate===url)continue;
           clearTimeout(timer);
           failures=0;
           url=candidate;
           gate.setOrigin(url);
           if(!online){online=true;resolve(url);}
-          else {notify(url);console.log('Новый адрес. Покажите игрокам свежий QR.');}
+          else notify(url,'Новый адрес. Покажите игрокам свежий QR.');
         }
-      });
-      proc.stderr.on('data',chunk=>{
-        const msg=chunk.toString();
-        if(/denied|timed out|failed|refused|closed|changed|resolve/i.test(msg))console.error(msg.trim());
-      });
-      proc.once('error',err=>console.error(err.message));
-      proc.once('close',()=>{
-        clearTimeout(timer);
-        gate.setOrigin('');
-        if(!online)return reject(Error('Нет адреса от localhost.run. Проверьте интернет на ПК и доступ к SSH.'));
-        url='';
-        notify('');
-        console.log('Связь прервалась. Восстанавливаем туннель…');
-        setTimeout(connect,Math.min(30000,3000*++failures));
-      });
+      }
+      for(const stream of [proc.stdout,proc.stderr]){
+        let buffer='',idle;
+        function flush(){clearTimeout(idle);inspect(buffer);buffer='';}
+        stream.setEncoding('utf8');
+        stream.on('data',chunk=>{
+          clearTimeout(idle);
+          const lines=(buffer+chunk).split(/[\r\n]/);
+          buffer=lines.pop().slice(-8192);
+          for(const line of lines)inspect(line);
+          if(buffer)idle=setTimeout(flush,450);
+        });
+        stream.on('end',flush);
+      }
+      proc.once('error',err=>finish('Ошибка запуска SSH: '+err.message));
+      proc.once('close',()=>finish(diagnostic || (url?'Туннель закрыт.':'SSH завершился без адреса.')));
     }
     connect();
   });
