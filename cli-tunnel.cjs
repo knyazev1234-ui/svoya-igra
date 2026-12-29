@@ -72,6 +72,13 @@ async function open(gate,notify){
         notify('',reason+' Повтор через 8 секунд.');
         setTimeout(start,8000);
       }
+      gate.renew=()=>{
+        if(ended||stopping||!last)return false;
+        failures=0;
+        gate.reset();
+        finish('Запрошен новый адрес.');
+        return true;
+      };
       child.once('error',err=>finish('Ошибка запуска Pinggy CLI: '+err.code));
       child.once('exit',code=>finish('Pinggy CLI завершился ('+code+').'));
       async function poll(){
