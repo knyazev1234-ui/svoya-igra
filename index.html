@@ -461,13 +461,16 @@
   <div class="modal-backdrop" id="qrBuzzerModal">
     <div class="modal-box" style="max-width: 980px;">
       <div class="modal-header">
-        <strong style="font-size: 1.2rem; color: var(--accent-gold);">📱 QR-кнопки команд (до 10 команд · Приоритет Wi-Fi · v8)</strong>
+        <strong style="font-size: 1.2rem; color: var(--accent-gold);">📱 QR-кнопки команд (до 10 команд · Приоритет Wi-Fi · v9)</strong>
         <button class="btn-secondary" onclick="closeModal('qrBuzzerModal')">✕</button>
       </div>
 
       <div style="background: rgba(11, 19, 43, 0.7); border: 1px solid rgba(91, 192, 190, 0.3); border-radius: 12px; padding: 12px; display:flex; flex-direction:column; gap:10px;">
         <div class="form-group">
-          <label>Базовый адрес для телефонов (URL на GitHub Pages / локальный сервер):</label>
+          <label style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">IP компьютера в домашней сети
+<input id="lanHost" type="text" autocomplete="off" inputmode="decimal" placeholder="Автоматически" class="form-control" style="width:180px" oninput="this.style.borderColor=this.value&&!lanAddress()?'#ff7373':''"></label>
+<small>Необязательно. Если поиск по имени не работает, укажите локальный IPv4 ведущего до подключения телефона.</small>
+<label>Базовый адрес для телефонов (URL на GitHub Pages / локальный сервер):</label>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <input type="text" class="form-control" id="qrBaseUrlInput" style="flex:1; min-width:240px;"
                    placeholder="https://example.github.io/quiz/"
@@ -574,7 +577,7 @@
   <script src="js/mobile.js?v=teams10"></script>
   <script src="js/cards.js?v=score-cards-20261227-1"></script>
   <script src="js/reactions.js?v=3c"></script>
-  <script src="js/network.js?v=online-wifi8"></script>
+  <script src="js/network.js?v=online-wifi9"></script>
   <script src="js/start.js"></script>
 </body>
 </html>
