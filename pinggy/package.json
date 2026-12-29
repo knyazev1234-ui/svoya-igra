@@ -1,0 +1,7 @@
+{
+  "name": "quiz-phone-transport",
+  "private": true,
+  "dependencies": {
+    "@pinggy/pinggy": "0.6.1"
+  }
+}
