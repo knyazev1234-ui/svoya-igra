@@ -24,7 +24,7 @@ function phonePage(){
     ...['lan','buzzer','mobile','reactions','network'].map(f=>read('js/'+f+'.js')),
     'if(joining)openGate();else checkAndInitMobileBuzzerView();'
   ];
-  return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пульт · Интернет v15</title><style>'+
+  return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Пульт · Интернет v16</title><style>'+
     read('css/game.css')+'</style>'+styles+'</style></head><body>'+screen+
     pieces.map(js=>'<script>'+js+'</script>').join('')+'</body></html>';
 }
@@ -165,8 +165,10 @@ async function tunnel(gate,notify=()=>{},mode='pinggy'){
   try{
     scan=(await require('node:util').promisify(require('node:child_process').execFile)(command('ssh-keyscan'),
       ['-T','10','-p',String(port),'-t',kind,host],{encoding:'utf8',timeout:14000,windowsHide:true})).stdout;
-  }catch{
-    throw Error('Нет ответа от '+host+' на порту '+port+'. Проверьте подключение на ПК.');
+  }catch(e){
+    const detail=String(e.stderr||'').trim().split(/\r?\n/).filter(line=>!line.startsWith('#')).pop();
+    const why=e.killed?'истекло время ожидания':detail||('код завершения '+e.code);
+    throw Error('Не удалось получить ключ '+host+' через ssh-keyscan — '+why.slice(0,200));
   }
   const key=verifiedKey(scan,provider);
   notify('','Ключ '+host+' проверен. Получаем ссылку…');
