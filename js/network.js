@@ -75,7 +75,7 @@ function status() {
   if (!online || (mobile && Date.now()-lastReply>6500)) phoneReady = false;
   lastLinkStatus = mobile && !phoneReady && lastReply ? LOST+' · Переподключение…' : !online ? (Date.now()-session.start < 8500 ? 'Соединяемся…' :
     window.lan?.internet ? 'Проверьте интернет и новый QR ведущего.' : window.lan ? 'Проверьте Wi-Fi и откройте свежий QR.' : 'Сеть не отвечает. Попробуйте другую сеть или отключите VPN.') :
-    window.lan ? (!mobile ? (window.lan.internet?'Интернет-комната готова':'Локальная комната готова') : phoneReady ? route + timing : 'Ждём ведущего…') :
+    window.lan ? (!mobile ? (window.lan.internet?(window.lan.publicUrl?'Интернет-комната готова':'Ведущий запущен · Пульты пока недоступны'):'Локальная комната готова') : phoneReady ? route + timing : 'Ждём ведущего…') :
     !mobile ? 'Комната готова · Автовыбор связи' : phoneReady ? route + timing + (directFresh(session) ? '' : '\n'+(session.channels.size ? 'Проверяем прямую связь…' : session.hint)+phase) :
     'Сеть доступна. Ждём ведущего. Проверьте код комнаты.';
   const healthy=session.clients.filter(c=>c.verified && Date.now()-c.verified<11000).length;
