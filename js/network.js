@@ -1,5 +1,6 @@
 // Ведущий определяет порядок по моменту получения. Телефон показывает только подтверждённое состояние.
 const mobile = isBuzzerModeActive();
+const joining=mobile && getQueryParam("join")==="1";
 const links = new Map();
 let teamKeys, session, revision = 0, pendingPress;
 let pending = false, phoneReady = false, answerShown = false;
@@ -11,7 +12,7 @@ function randomKey() {
 
 function newRoom() {
   buzzerState.room = generateRoomCode();
-  teamKeys = Array.from({length:MAX_TEAMS}, randomKey);
+  teamKeys = Array.from({length:MAX_TEAMS+1}, randomKey);
 }
 
 const DIRECT = '🟢 Напрямую';
@@ -24,9 +25,17 @@ const REBUILD_AFTER=10000;
 const directFresh=s=>!!s.directAt && Date.now()-s.directAt<DIRECT_GRACE;
 const alive = info => Date.now()-info.seen < 6500;
 function updateSyncStatusLabel() {
-  if (mobile) return updateMobileBuzzerUI();
+  if(joining) return;
+  if (mobile) {
+    updateMobileBuzzerUI();
+    const btn=document.getElementById('mbPressBtn');
+    btn.classList.toggle('accepted',phoneReady && buzzerState.isOpen && buzzerState.presses.some(p=>p.teamIdx===getCurrentMobileTeamIdx()));
+    if(canPress()) btn.textContent='ОТВЕТИТЬ';
+    return;
+  }
   const active = [...links.values()].filter(alive);
   document.getElementById('qrSyncStatus').textContent = lastLinkStatus + ' · Телефонов: ' + active.length;
+  renderHall(active);
   state.teams.forEach((team,i) => {
     const el = document.getElementById('presence'+i);
     if (!el) return;
@@ -56,6 +65,7 @@ function loadMqtt() {
 }
 
 function status() {
+  if(joining)return;
   if (!session) return;
   const online = session.ready.size > 0 || session.channels.size > 0;
   const route = directFresh(session) ? DIRECT : BACKUP;
@@ -172,10 +182,11 @@ function sendReaction(emoji, id = randomKey()) {
   if (phoneReady) publish(getCurrentMobileTeamIdx(),{type:'reaction',device,emoji,id});
 }
 function hello() {
+  if(joining) return askHall();
   const s = session;
   const seq = ++s.seq;
   const idx = getCurrentMobileTeamIdx();
-  const ping = {type:'hello',directOK:directFresh(s),animeDuel:true,movies:true,device,seq,sent:performance.now(),rtt:s.rtt};
+  const ping = {type:'hello',nickname:document.getElementById('mbPlayerName')?.value?.trim().slice(0,40)||'',directOK:directFresh(s),animeDuel:true,movies:true,device,seq,sent:performance.now(),rtt:s.rtt};
   const call=s.calls.get(idx+'-'+device);
   ping.ice=call?.pc.iceConnectionState || 'idle';
   ping.brokers=s.clients.map((c,i)=>c.connected && s.ready.has(c) ? c.serverCode : '').join('');
@@ -189,6 +200,8 @@ function hello() {
 }
 
 function receive(idx,msg,channel) {
+  if(idx===MAX_TEAMS){if(!channel) hallMessage(session,msg).catch(()=>{});return;}
+  if(joining)return;
   if (msg.type==='rtc') {
     if (!channel) handleSignal(session,idx,msg);
     return;
@@ -288,7 +301,7 @@ function receive(idx,msg,channel) {
     const recent = (prev?.recent || []).slice(-4);
     if (Number.isFinite(msg.rtt)) recent.push(msg.rtt);
     const recentDirect=!direct && msg.directOK && prev?.channel && session.channels.has(prev.channel);
-    links.set(id,{idx,probeSeq:direct ? msg.seq : null,movies:msg.movies===true,animeDuel:msg.animeDuel===true,seen:now,seq:msg.seq||0,direct:direct || !!recentDirect,channel:recentDirect ? prev.channel : channel,recent,rtt:Number.isFinite(msg.rtt)?msg.rtt:null});
+    links.set(id,{idx,nickname:typeof msg.nickname==='string'?msg.nickname.slice(0,40):'',probeSeq:direct ? msg.seq : null,movies:msg.movies===true,animeDuel:msg.animeDuel===true,seen:now,seq:msg.seq||0,direct:direct || !!recentDirect,channel:recentDirect ? prev.channel : channel,recent,rtt:Number.isFinite(msg.rtt)?msg.rtt:null});
     snapshot(idx,{device:msg.device,sent:msg.sent,seq:msg.seq},!direct);
     updateSyncStatusLabel();
   } else if (prev && msg.type === 'eggVeto') {
@@ -342,7 +355,7 @@ function connectBroker(s,url) {
   };
   c.on('connect',()=>{
     // Subscribe to explicit team topics. Some public brokers filter wildcards.
-    const topics=mobile ? s.base+getCurrentMobileTeamIdx()+'/down' : s.keys.map((_,i)=>s.base+i+'/up');
+    const topics=mobile ? s.base+(joining?MAX_TEAMS:getCurrentMobileTeamIdx())+'/down' : s.keys.map((_,i)=>s.base+i+'/up');
     if(!live()) return;
     c.subscribe([].concat(topics,probe),(err,grants)=>{
       if (!live() || err || !c.connected || grants?.some(g=>g.qos===128)) return;
@@ -371,7 +384,7 @@ function connectBroker(s,url) {
 
 async function initRoomStream() {
   if (session) return;
-  if (!mobile && !teamKeys) { newRoom(); return; }
+  if (!mobile && !teamKeys) newRoom();
   if (mobile && (Number(getQueryParam('team')) >= MAX_TEAMS || !/^[a-f0-9]{32}$/.test(location.hash.slice(1)) || !/^[A-Z2-9]{6}$/.test(getQueryParam('room')))) {
     lastLinkStatus = 'Ссылка неполная. Откройте свежий QR в Chrome или Safari.';
     return updateSyncStatusLabel();
@@ -382,7 +395,7 @@ async function initRoomStream() {
   status();
   try {
     const mqttReady = loadMqtt().then(()=>true,()=>false);
-    const keys = mobile ? {[getCurrentMobileTeamIdx()]:location.hash.slice(1)} : teamKeys;
+    const keys = mobile ? {[joining?MAX_TEAMS:getCurrentMobileTeamIdx()]:location.hash.slice(1)} : teamKeys;
     for (const [i,key] of Object.entries(keys)) {
       const raw = Uint8Array.from(key.match(/../g),pair=>parseInt(pair,16));
       s.keys[i] = await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
@@ -448,6 +461,7 @@ window.addEventListener('pageshow',resumeNetwork);
 // The phone offers a negotiated data channel. SDP travels in the same encrypted
 // per-team packets as the game. A second broker may deliver the same offer.
 function startDirect(s) {
+  if(joining)return;
   const now=Date.now();
   if (!mobile) {
     for (const [id,call] of s.calls) if (now-call.created>18000 && !links.has(id)) call.stop();
@@ -688,5 +702,124 @@ async function beginCall(s,idx,phone,attempt,offer,lan) {
       if (mobile) s.hint='Не удалось запустить WebRTC в этом браузере.';
       else signalReply(s,idx,phone,attempt,'error',{code:'init'});
     }
+  }
+}
+
+const hallEl=id=>document.getElementById(id);
+let hallSignature='', selected=-1, pendingJoin=null, pair, leaving=false, gateSignature='';
+function rosterSummary(){
+  return state.teams.slice(0,MAX_TEAMS).map((t,i)=>({name:t.name||'Команда '+(i+1),color:t.color,count:[...links.values()].filter(p=>alive(p)&&p.idx===i).length}));
+}
+function hallRow(tag,t,sub){
+  const row=document.createElement(tag),dot=document.createElement('i'),title=document.createElement('span'),label=document.createElement('small');
+  dot.style.backgroundColor=t.color||'#69cbff';
+  title.textContent=t.name;
+  label.textContent=sub;
+  row.append(dot,title,label);
+  return row;
+}
+function renderHall(active){
+  if(!teamKeys || !hallEl('hall'))return;
+  const addr=buildTeamBuzzerUrl(MAX_TEAMS);
+  if(!addr)return;
+  const u=new URL(addr);
+  u.searchParams.delete('team');u.searchParams.set('join','1');
+  if(hallEl('openHall').href!==u.href){
+    hallEl('openHall').href=u.href;
+    drawQrIntoElement(hallEl('hallQR'),u.href,304);
+    hallEl('hallRoom').textContent='КОМНАТА  '+buzzerState.room;
+    hallEl('copyHall').onclick=async()=>{
+      try{await navigator.clipboard.writeText(u.href);hallEl('copyHall').textContent='Ссылка скопирована';
+        setTimeout(()=>hallEl('copyHall').textContent='Скопировать ссылку',2000);
+      }catch{prompt('Ссылка для игроков',u.href);}
+    };
+  }
+  const teams=rosterSummary();
+  const sig=JSON.stringify([teams,active.map(p=>[p.idx,p.nickname,p.direct])]);
+  if(sig===hallSignature)return;
+  hallSignature=sig;
+  hallEl('hallCount').textContent='Команд в игре  '+teams.filter(t=>t.count).length+' из '+teams.length+'  ·  Телефонов  '+active.length;
+  hallEl('hallList').replaceChildren(...teams.map((t,i)=>{
+    const players=active.filter(p=>p.idx===i);
+    const names=players.map(p=>p.nickname).filter(Boolean).join(', ');
+    const row=hallRow('div',{...t,name:t.name+(names?' · '+names:'')},!players.length?'Ждём':players.every(p=>p.direct)?'Напрямую':players.some(p=>p.direct)?'Смешанно':'Интернет');
+    row.className='hall-row'+(players.length?' live':'');return row;
+  }));
+}
+function openGate(){
+  document.body.classList.add('buzzer-only-mode');
+  const g=document.createElement('section');g.id='gate';
+  g.innerHTML='<form><div class="hall-tag" id="gateRoom"></div><h2>Выберите команду</h2><div id="teamOptions"></div><label>Ваше имя<input id="gateName" placeholder="Необязательно" maxlength="40" autocomplete="nickname"></label><button id="goPlay" disabled>Войти в игру</button><p class="hall-note" id="gateInfo" role="status">Получаем список команд…</p></form>';
+  document.body.append(g);g.style.setProperty('display','block','important');
+  hallEl('gateRoom').textContent='КОМНАТА  '+buzzerState.room;
+  try{hallEl('gateName').value=localStorage.getItem('svoya_v4_buzzer_player_name')||'';}catch{}
+  const info=hallEl('gateInfo');
+  if(!crypto.subtle || !/^[a-f0-9]{32}$/.test(location.hash.slice(1)) || !/^[A-Z2-9]{6}$/.test(buzzerState.room)){
+    info.textContent='Откройте полный QR в браузере по HTTPS.';return;
+  }
+  g.querySelector('form').onsubmit=async ev=>{
+    ev.preventDefault();
+    if(selected<0 || pendingJoin || hallEl('goPlay').disabled)return;
+    saveBuzzerPlayerName(hallEl('gateName').value.trim());
+    hallEl('goPlay').disabled=true;info.textContent='Подключаем пульт…';
+    try{
+      pair=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},false,['encrypt','decrypt']);
+      const pub=await crypto.subtle.exportKey('jwk',pair.publicKey);
+      pendingJoin={type:'enter',device,idx:selected,pub,nonce:randomKey()};
+      askHall();
+      setTimeout(()=>{if(!leaving){pendingJoin=null;hallEl('goPlay').disabled=selected<0;info.textContent='Нет ответа. Проверьте комнату и повторите вход.';}},14000);
+    }catch{hallEl('goPlay').disabled=false;info.textContent='Не удалось войти. Попробуйте снова.';}
+  };
+  initRoomStream();
+  setTimeout(()=>{if(!gateSignature)info.textContent='Нет ответа от ведущего. Проверьте интернет и код комнаты.';},8500);
+}
+function askHall(){
+  if(!leaving && session?.ready.size)publish(MAX_TEAMS,pendingJoin||{type:'list',device},true);
+}
+async function hallMessage(s,m){
+  if(!s || !/^[a-f0-9]{32}$/.test(m.device))return;
+  if(!mobile){
+    if(!['enter','list'].includes(m.type))return;
+    const teams=rosterSummary();
+    if(m.type==='list' || !Number.isInteger(m.idx) || !teams[m.idx]){
+      if(s.hallSent && Date.now()-s.hallSent<400)return;
+      s.hallSent=Date.now();
+      return publish(MAX_TEAMS,{type:'roster',device,teams},true);
+    }
+    if(!/^[a-f0-9]{32}$/.test(m.nonce)||m.pub?.kty!=='RSA'||m.pub.n?.length!==342||m.pub.e!=='AQAB'||m.pub.d)return;
+    if(s.joinCache?.nonce===m.nonce && s.joinCache.device===m.device) return publish(MAX_TEAMS,s.joinCache,true);
+    const key=await crypto.subtle.importKey('jwk',m.pub,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
+    if(s!==session)return;
+    const wrapped=await crypto.subtle.encrypt({name:'RSA-OAEP'},key,encoder.encode(teamKeys[m.idx]));
+    if(s!==session)return;
+    s.joinCache={type:'admit',idx:m.idx,nonce:m.nonce,device:m.device,wrapped:Array.from(new Uint8Array(wrapped))};
+    return publish(MAX_TEAMS,s.joinCache,true);
+  }
+  if(!joining||leaving)return;
+  lastReply=Date.now();
+  if(m.type==='roster' && !pendingJoin && Array.isArray(m.teams)){
+    const teams=m.teams.slice(0,MAX_TEAMS),sig=JSON.stringify(teams);
+    if(sig===gateSignature)return;
+    gateSignature=sig;
+    if(!teams[selected])selected=-1;
+    hallEl('teamOptions').replaceChildren(...teams.map((t,i)=>{
+      const b=hallRow('button',t,t.count?'В игре · '+t.count:'Свободно');
+      b.type='button';b.setAttribute('aria-pressed',String(selected===i));
+      b.onclick=()=>{
+        if(pendingJoin)return;
+        selected=i;
+        for(const el of b.parentNode.children)el.setAttribute('aria-pressed',String(el===b));
+        hallEl('goPlay').disabled=false;
+      };return b;
+    }));
+    hallEl('goPlay').disabled=selected<0;
+    hallEl('gateInfo').textContent='Если ваша команда уже в игре, можно присоединиться к ней.';
+  }else if(m.type==='admit' && pendingJoin && m.device===device && m.nonce===pendingJoin.nonce && m.idx===pendingJoin.idx){
+    const raw=await crypto.subtle.decrypt({name:'RSA-OAEP'},pair.privateKey,new Uint8Array(m.wrapped));
+    const secret=decoder.decode(raw);
+    if(leaving||!/^[a-f0-9]{32}$/.test(secret))return;
+    leaving=true;
+    const dst=new URL(location.href);dst.searchParams.delete('join');dst.searchParams.set('team',m.idx);dst.hash=secret;
+    location.replace(dst.href);
   }
 }
